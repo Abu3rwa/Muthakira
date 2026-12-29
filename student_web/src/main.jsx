@@ -6,6 +6,7 @@ import { env } from './core/env.js';
 import { watchPrefs } from './core/prefs.js';
 import './theme/tokens.css';
 import './theme/base.css';
+import './theme/manuscript.css';
 
 async function start() {
   watchPrefs();

@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { failureMessage, toFailure } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
+import { playAnswer, playSound } from '../../core/sound.js';
 import { Button, EmptyView, ErrorView, Icon, IconButton, Loading, Page, snack } from '../../ui/index.jsx';
 import { useLoad } from '../../ui/useLoad.js';
 import { FiguresProvider } from '../content/RichText.jsx';
+import { Path, QuestionText, StimulusBlock } from '../exams/QuestionText.jsx';
 import { AnswerInput } from './AnswerInput.jsx';
 import { Marking } from './Marking.jsx';
-import { QuestionCard, ReportDialog } from './SessionScreen.jsx';
-import { hasAnswer, startingAnswer, tidyAnswer } from './answers.js';
+import { ReportDialog, worth } from './SessionScreen.jsx';
+import { INSTRUCTIONS, answersInline, hasAnswer, startingAnswer, tidyAnswer } from './answers.js';
 import { closeAttempt, loadAttempt, nextQuestion, showMarking, submitAnswer } from './practice.js';
 
 /** One question at a time, chosen and matched in difficulty by the server. */
@@ -25,7 +27,7 @@ export function AdaptiveSessionScreen() {
 }
 
 function AdaptiveSession({ attemptId, view, paper, entries, language, step: firstStep }) {
-  const { t } = useApp();
+  const { t, fmt } = useApp();
   const navigate = useNavigate();
   const [step, setStep] = useState(firstStep);
   const [answered, setAnswered] = useState(view.answers.length);
@@ -48,7 +50,9 @@ function AdaptiveSession({ attemptId, view, paper, entries, language, step: firs
     setBusy(false);
   }
   const check = async () => {
-    setRecord(await submitAnswer(attemptId, question.id, tidyAnswer(answer)));
+    const sent = await submitAnswer(attemptId, question.id, tidyAnswer(answer), { adaptive: true });
+    playAnswer(sent.marking_status === 'marked' ? Boolean(sent.correct) : null);
+    setRecord(sent);
     showMarking();
     setAnswered((count) => count + 1);
   };
@@ -60,6 +64,7 @@ function AdaptiveSession({ attemptId, view, paper, entries, language, step: firs
   };
   const finish = async () => {
     await closeAttempt(attemptId);
+    if (answered) playSound('complete');
     navigate(`/practice/session/${attemptId}/result`, { replace: true });
   };
   return (
@@ -68,9 +73,13 @@ function AdaptiveSession({ attemptId, view, paper, entries, language, step: firs
         <FiguresProvider figures={[...(paper.figures ?? []), ...(step.figures ?? [])]}>
           <div className="stack stretch gap-md">
             <p className="row"><span className="t-label-large grow">{t('answeredCount', { count: answered })}</span><span className="t-label-small muted">{t('adaptiveRemaining', { count: step.remaining_count })}</span></p>
-            <QuestionCard key={question.id} entry={entry} answered={Boolean(record)} note={t('adaptiveAutoLevel')}>
-              <AnswerInput key={question.id} question={question} language={language} value={answer} onChange={setTyped} disabled={Boolean(record) || busy} revealedKey={record?.key} />
-            </QuestionCard>
+            {entry.stimulus && <StimulusBlock stimulus={entry.stimulus} />}
+            <div className="stack stretch gap-xs">
+              <p className="row"><Path>{question.path}</Path><span className="t-label-small muted">{worth(t, fmt, question.marks)} · {t('adaptiveAutoLevel')}</span></p>
+              {!answersInline(question) && <QuestionText question={question} withTable={false} />}
+              {INSTRUCTIONS[question.type] && <p className="t-body-small muted">{t(INSTRUCTIONS[question.type])}</p>}
+            </div>
+            <AnswerInput key={question.id} question={question} language={language} value={answer} onChange={setTyped} disabled={Boolean(record) || busy} revealedKey={record?.key} />
             {record && <Marking key={question.id} attemptId={attemptId} record={record} question={question} language={language} offer={view.ai_grading} batch={view.attempt.ai_grading_mode === 'batch'} onChange={setRecord} />}
           </div>
         </FiguresProvider>

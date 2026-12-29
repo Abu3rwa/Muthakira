@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../../core/api.js';
 import { optionLetterAt } from '../../core/bidi.js';
 import { toWesternDigits } from '../../core/digits.js';
 import { failureMessage, toFailure } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
 import { setLastAttempt } from '../../core/prefs.js';
-import { Button, Card, ContentText, EmptyView, ErrorView, Icon, IconButton, Loading, Page, SelectField, Sheet, snack } from '../../ui/index.jsx';
+import { Button, Chevron, ContentText, EmptyView, ErrorView, Icon, IconButton, Loading, Page, SelectField, Sheet, Spinner, snack } from '../../ui/index.jsx';
+import { Enter, LibraryChip, LibraryEmpty, LibraryPage, LibrarySearch, OutlineAction, RecordButton, SectionRule, TopAction, bookFamily } from '../../ui/manuscript.jsx';
 import { useLoad } from '../../ui/useLoad.js';
 import { FiguresProvider, RichText, withoutFigures } from '../content/RichText.jsx';
 import { startAttempt } from '../practice/practice.js';
-import { classLabel, streamLabel } from '../profile/AccountScreens.jsx';
+import { classLabel, streamLabel } from '../profile/labels.js';
 import { refreshWallet, useWallet } from '../wallet/wallet.js';
-import { ExamCard } from './ExamCard.jsx';
+import { ArchiveCard, shortDuration } from './ExamCard.jsx';
 import { Path, QuestionText, StimulusBlock } from './QuestionText.jsx';
 import { canAnswerAll, comparePaths, criterionText, flattenQuestions, getExam, getKeys, keyLines, listExams, loadCatalogue, unlockExam } from './exams.js';
 
@@ -20,7 +22,7 @@ import { canAnswerAll, comparePaths, criterionText, flattenQuestions, getExam, g
 const FILTERS = ['subject', 'session', 'exam_year'];
 
 export function ExamListScreen() {
-  const { t } = useApp();
+  const { t, fmt } = useApp();
   const [params, setParams] = useSearchParams();
   const filter = Object.fromEntries(FILTERS.map((name) => [name, params.get(name)]).filter(([, value]) => value));
   const active = Object.keys(filter).length > 0;
@@ -45,47 +47,65 @@ export function ExamListScreen() {
   const words = toWesternDigits(query.trim().toLowerCase());
   const visible = (list.data?.items ?? []).filter((exam) => !words || String(exam.exam_year) === words
     || [exam.subject, exam.session, classLabel(t, exam.class_level)].some((text) => text?.toLowerCase().includes(words)));
+  const years = [...new Set(visible.map((exam) => exam.exam_year))].sort((a, b) => b - a);
+  const without = (key) => { const { [key]: _, ...rest } = filter; return rest; };
+  const narrowed = Boolean(filter.session || filter.exam_year);
   return (
-    <Page title={t('examsTitle')} actions={<IconButton icon="tune_rounded" label={t('filters')} onClick={() => setChoosing(true)} />}>
-      <div className="stack stretch gap-sm">
-        <div className="search field-box">
-          <Icon name="search_rounded" />
-          <input className="field-input" type="search" value={query} placeholder={t('searchExams')} aria-label={t('searchExams')} onChange={(event) => change(filter, event.target.value)} />
-          {query && <IconButton icon="close_rounded" label={t('clearSearch')} onClick={() => change(filter, '')} />}
-        </div>
-        {active && (
-          <div className="row wrap">
-            {FILTERS.filter((key) => filter[key]).map((key) => (
-              <button key={key} type="button" className="chip t-label-large" aria-label={`${t('removeFilter')}: ${filter[key]}`} onClick={() => { const { [key]: _, ...rest } = filter; change(rest); }}><bdi>{filter[key]}</bdi><Icon name="close_rounded" size={18} /></button>
-            ))}
-            <Button variant="text" onClick={() => change({})}>{t('clearFilters')}</Button>
-          </div>
-        )}
-        {list.status === 'loading' && <Loading count={3} lines={3} />}
-        {list.status === 'failed' && <ErrorView failure={list.failure} onRetry={list.reload} />}
-        {list.data && (visible.length === 0
-          ? <EmptyView title={t('noExams')} message={t('noExamsHint')} icon="menu_book_outlined">{active && <Button wide={false} onClick={() => change({})}>{t('clearFilters')}</Button>}</EmptyView>
-          : <ul className="stack stretch gap-sm">{visible.map((exam) => <li key={exam.id}><ExamCard exam={exam} /></li>)}</ul>)}
-        {list.data && list.data.items.length < list.data.total && <Button variant="outlined" loading={more} onClick={loadMore}>{t('loadMore')}</Button>}
+    <LibraryPage menu title={t('examsTitle')} className="exams" actions={<TopAction icon="tune_rounded" label={t('filters')} badge={narrowed} onClick={() => setChoosing(true)} />}>
+      <div className="search-bar"><LibrarySearch value={query} label={t('searchExamsHint')} onChange={(value) => change(filter, value)} /></div>
+      <div className="lib-chips" role="group" aria-label={t('subject')}>
+        <LibraryChip selected={!filter.subject} onClick={() => change(without('subject'))}>{t('allChip')}</LibraryChip>
+        {[...new Set([...(catalogue.data?.subjects ?? []), ...(filter.subject ? [filter.subject] : [])])].map((subject) => <LibraryChip key={subject} selected={filter.subject === subject} onClick={() => change({ ...filter, subject })}><bdi>{subject}</bdi></LibraryChip>)}
+        {['session', 'exam_year'].filter((key) => filter[key]).map((key) => <LibraryChip key={key} icon="close_rounded" aria-label={`${t('removeFilter')}: ${filter[key]}`} aria-pressed={undefined} onClick={() => change(without(key))}><bdi>{fmt.shape(filter[key])}</bdi></LibraryChip>)}
       </div>
+      {list.status === 'loading' && <ArchiveSkeleton />}
+      {list.status === 'failed' && <ErrorView failure={list.failure} onRetry={list.reload} />}
+      {list.data && visible.length === 0 && (
+        <LibraryEmpty icon="inventory_2_outlined" title={t('noExams')} body={t('noExamsHint')}>{active && <Button onClick={() => change({})}>{t('clearFilters')}</Button>}</LibraryEmpty>
+      )}
+      {list.data && years.map((year) => {
+        const papers = visible.filter((exam) => exam.exam_year === year);
+        return (
+          <section key={year}>
+            <div className="section-rule year-rule"><h2 className="m-year-numeral">{fmt.shape(String(year))}</h2><span className="ms-label">{t('examsInYear', { count: papers.length })}</span></div>
+            <ul className="stack stretch gap-xs">{papers.map((exam) => <li key={exam.id}><ArchiveCard exam={exam} /></li>)}</ul>
+          </section>
+        );
+      })}
+      {list.data && list.data.items.length < list.data.total && <div style={{ paddingBlockStart: 16 }}><Button loading={more} onClick={loadMore}>{t('loadMore')}</Button></div>}
       {choosing && <FilterSheet filter={filter} catalogue={catalogue.data} onClose={() => setChoosing(false)} onApply={(next) => { setChoosing(false); change(next); }} />}
-    </Page>
+    </LibraryPage>
+  );
+}
+
+function ArchiveSkeleton() {
+  const { t } = useApp();
+  return (
+    <div role="status" aria-label={t('loading')} className="stack stretch gap-xs" style={{ paddingBlockStart: 12 }}>
+      <div className="skeleton" style={{ width: 64, height: 18, marginBlockEnd: 4 }} />
+      {[0, 1, 2, 3].map((key) => <div key={key} className="archive-card blank stack gap-xs"><div className="skeleton" style={{ width: 120, height: 12 }} /><div className="skeleton" style={{ width: 180, height: 9 }} /><div className="skeleton" style={{ width: 140, height: 9, marginBlockStart: 'auto' }} /></div>)}
+    </div>
   );
 }
 
 function FilterSheet({ filter, catalogue, onApply, onClose }) {
-  const { t } = useApp();
+  const { t, fmt } = useApp();
   const [draft, setDraft] = useState(filter);
-  const fields = [['subject', 'subject', 'allSubjects', catalogue?.subjects], ['session', 'session', 'allSessions', catalogue?.sessions], ['exam_year', 'year', 'allYears', catalogue?.years]];
+  const fields = [['session', 'session', 'allSessions', catalogue?.sessions], ['exam_year', 'year', 'allYears', catalogue?.years]];
+  const set = (key, value) => setDraft(({ [key]: old, ...rest }) => (value && value !== old ? { ...rest, [key]: value } : rest));
   return (
-    <Sheet title={t('filters')} onClose={onClose}>
-      <div className="stack stretch gap-md">
-        {fields.filter(([, , , values]) => values?.length).map(([key, label, none, values]) => (
-          <SelectField key={key} label={t(label)} noneLabel={t(none)} value={draft[key]} options={values.map((value) => ({ value: String(value), label: String(value) }))}
-            onChange={(value) => setDraft(({ [key]: _, ...rest }) => (value ? { ...rest, [key]: value } : rest))} />
-        ))}
-        <div className="row" style={{ gap: 'var(--space-sm)', paddingBlockStart: 'var(--space-xs)' }}>
-          <Button variant="outlined" className="grow" onClick={() => setDraft({})}>{t('clearFilters')}</Button>
+    <Sheet title={t('filterTitle')} onClose={onClose} className="paper">
+      <div className="stack stretch" style={{ gap: 14 }}>
+        {fields.filter(([, , , values]) => values?.length).map(([key, label, none, values]) => (values.length > 12
+          ? <SelectField key={key} label={t(label)} noneLabel={t(none)} value={draft[key]} options={values.map((value) => ({ value: String(value), label: fmt.shape(String(value)) }))} onChange={(value) => set(key, value)} />
+          : (
+            <div key={key} role="group" aria-label={t(label)}>
+              <p className="m-label">{t(label)}</p>
+              <div className="lib-chips wrap" style={{ '--edge': '0px' }}>{values.map((value) => <LibraryChip key={value} selected={draft[key] === String(value)} onClick={() => set(key, String(value))}><bdi>{fmt.shape(String(value))}</bdi></LibraryChip>)}</div>
+            </div>
+          )))}
+        <div className="row" style={{ paddingBlockStart: 6 }}>
+          <Button variant="text" className="grow accent-ink" onClick={() => setDraft(({ subject }) => (subject ? { subject } : {}))}>{t('clearFilters')}</Button>
           <Button className="grow" onClick={() => onApply(draft)}>{t('apply')}</Button>
         </div>
       </div>
@@ -103,26 +123,46 @@ const useFacts = () => {
   ].filter(Boolean).join(' · ');
 };
 
+/** Finished rounds and the one still open. An older server has no such list, and the paper works without it. */
+const listAttempts = (id, signal) => api.get(`/practice/exams/${id}/attempts`, { signal }).then((body) => body.items ?? [], () => []);
+
 export function ExamDetailScreen() {
   const { t } = useApp();
   const { id } = useParams();
   const { status, data: exam, failure, reload } = useLoad((signal) => getExam(id, { signal }), [id], `exam.${id}`);
   return (
-    <Page title={exam?.subject ?? t('examsTitle')} back="/exams">
-      {status === 'loading' && <Loading count={2} lines={4} />}
+    <LibraryPage back="/exams" name={exam?.subject ?? t('examsTitle')} className="exam">
+      {status === 'loading' && <div style={{ display: 'grid', placeItems: 'center', minHeight: '40dvh' }}><Spinner large label={t('loading')} /></div>}
       {status === 'failed' && <ErrorView failure={failure} onRetry={reload} />}
       {exam && <ExamDetail exam={exam} onUnlocked={reload} />}
-    </Page>
+    </LibraryPage>
+  );
+}
+
+function Cover({ exam }) {
+  const { t, fmt } = useApp();
+  const stats = [
+    exam.leaf_question_count > 0 && [fmt.integer(exam.leaf_question_count), t('statQuestions')],
+    exam.total_marks > 0 && [fmt.marks(exam.total_marks), t('statMarks')],
+    exam.duration_minutes > 0 && [shortDuration(t, exam.duration_minutes), t('statDuration')],
+  ].filter(Boolean);
+  return (
+    <div className={`document-cover book-${bookFamily(exam.subject)}`}>
+      <p className="row" style={{ alignItems: 'baseline', gap: 10 }}><span className="m-year-numeral">{fmt.shape(String(exam.exam_year))}</span><span className="m-meta one-line" dir="auto">{exam.session}</span></p>
+      <ContentText as="h1" className="m-display-title two-lines follow">{exam.subject}</ContentText>
+      {exam.class_level && <p className="m-meta">{classLabel(t, exam.class_level)}</p>}
+      {stats.length > 0 && <dl className="stats">{stats.map(([value, label]) => <div key={label}><dd>{value}</dd><dt className="m-meta">{label}</dt></div>)}</dl>}
+    </div>
   );
 }
 
 function ExamDetail({ exam, onUnlocked }) {
   const { t, fmt } = useApp();
   const navigate = useNavigate();
-  const facts = useFacts();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const unlocked = canAnswerAll(exam);
+  const attempts = useLoad((signal) => listAttempts(exam.id, signal), [exam.id]);
 
   async function run(work) {
     setBusy(true);
@@ -139,33 +179,49 @@ function ExamDetail({ exam, onUnlocked }) {
   const practise = () => run(async () => {
     const attempt = await startAttempt(exam.id);
     setLastAttempt(exam.id, attempt.id);
-    navigate(`/practice/session/${attempt.id}`);
+    navigate(`/practice/session/${attempt.id}/start`);
   });
   return (
-    <div className="stack stretch gap-lg">
-      <div className="stack stretch gap-md">
-        <Card className="row" style={{ gap: 'var(--space-md)' }}>
-          <span className="cover-bar" />
-          <div className="grow"><ContentText as="h2" className="t-headline-small">{exam.subject}</ContentText><ContentText as="p" className="t-body-small muted">{[`${exam.session} ${exam.exam_year}`, classLabel(t, exam.class_level)].filter(Boolean).join(' · ')}</ContentText></div>
-        </Card>
-        <p className="t-body-medium muted">{facts(exam)}</p>
-      </div>
-      {exam.instructions?.trim() && <section className="stack stretch gap-xs"><h2 className="t-title-medium">{t('instructions')}</h2><ExpandableText text={exam.instructions.trim()} /></section>}
-      <div className="stack stretch gap-sm">
+    <div className="stack stretch">
+      <Enter name={`exam.${exam.id}.0`}><Cover exam={exam} /></Enter>
+      <Enter name={`exam.${exam.id}.1`} delay={60} style={{ paddingBlockStart: 16 }}>
         {unlocked
-          ? <Button icon="edit_note_rounded" loading={busy} disabled={!exam.practice_enabled} onClick={practise}>{t('startPractice')}</Button>
-          : (
-            <>
-              <div className="notice-panel stack gap-xs"><p className="row t-title-small"><span className="muted"><Icon name="lock_outline_rounded" size={20} /></span>{t('lockedFor', { count: fmt.integer(exam.unlock_cost) })}</p><p className="t-body-small muted">{t('lockedQuestionHint')}</p></div>
-              <Button loading={busy} onClick={() => setAsking(true)}>{t('unlockFor', { count: fmt.integer(exam.unlock_cost) })}</Button>
-            </>
-          )}
-        {!exam.practice_enabled && <p className="t-body-small muted">{t('practiceDisabledHint')}</p>}
-        <Button variant="outlined" icon="description_outlined" to={`/exams/${exam.id}/paper`}>{t(unlocked ? 'paperViewer' : 'previewQuestions')}</Button>
-        {unlocked && <Button variant="outlined" icon="key_outlined" to={`/exams/${exam.id}/keys`}>{t('viewKeys')}</Button>}
-      </div>
+          ? <RecordButton icon="play_arrow_rounded" loading={busy} disabled={!exam.practice_enabled} onClick={practise}>{t('startPractice')}</RecordButton>
+          : <RecordButton coin icon="monetization_on_outlined" loading={busy} onClick={() => setAsking(true)}>{t('unlockFor', { count: fmt.integer(exam.unlock_cost) })}</RecordButton>}
+        {!exam.practice_enabled && <p className="m-meta" style={{ padding: '6px 2px 0', fontSize: 'calc(12px * var(--text-scale))', lineHeight: 1.6 }}>{t('practiceDisabledHint')}</p>}
+      </Enter>
+      <Enter name={`exam.${exam.id}.2`} delay={120} className="stack stretch gap-xs" style={{ paddingBlockStart: 10 }}>
+        <OutlineAction icon="description_outlined" to={`/exams/${exam.id}/paper`}>{t(unlocked ? 'paperViewer' : 'previewQuestions')}</OutlineAction>
+        {unlocked && <OutlineAction icon="key_outlined" to={`/exams/${exam.id}/keys`}>{t('viewKeys')}</OutlineAction>}
+      </Enter>
+      {attempts.data?.length > 0 && (
+        <section style={{ paddingBlockStart: 24 }}>
+          <SectionRule title={t('attemptHistory')} />
+          <ul className="stack stretch" style={{ gap: 6, paddingBlockStart: 10 }}>{attempts.data.map((attempt) => <li key={attempt.id}><AttemptRow attempt={attempt} total={exam.total_marks} /></li>)}</ul>
+        </section>
+      )}
+      {exam.instructions?.trim() && <section style={{ paddingBlockStart: 24 }}><SectionRule title={t('instructions')} /><div style={{ paddingBlockStart: 10 }}><ExpandableText text={exam.instructions.trim()} /></div></section>}
+      {!unlocked && (
+        <div className="locked-panel">
+          <p className="row"><span className="accent-ink"><Icon name="lock_outline_rounded" size={18} /></span><span className="m-item-title grow">{t('locked')}</span><span className="m-label gold-ink" style={{ fontWeight: 700 }}>{t('creditsCount', { count: exam.unlock_cost ?? 0 })}</span></p>
+          <p className="m-meta" style={{ paddingBlockStart: 6, fontSize: 'calc(12px * var(--text-scale))', lineHeight: 1.6 }}>{t('lockedQuestionHint')}</p>
+        </div>
+      )}
       {asking && <UnlockSheet exam={exam} onUnlock={unlock} onClose={() => setAsking(false)} />}
     </div>
+  );
+}
+
+function AttemptRow({ attempt, total }) {
+  const { t, fmt } = useApp();
+  const open = attempt.status === 'open';
+  const awarded = fmt.marks(attempt.awarded_marks ?? 0);
+  return (
+    <Link className="attempt-row" to={`/practice/session/${attempt.id}${open ? '' : '/result'}`}>
+      <span className={open ? 'gold-ink' : 'accent-ink'}><Icon name={open ? 'play_circle_outline_rounded' : 'check_circle_outline_rounded'} size={18} /></span>
+      <span className="grow"><span className="m-label one-line" style={{ display: 'block', fontWeight: 700, color: 'var(--ms-ink)' }}>{open ? t('attemptInProgress') : total > 0 ? t('attemptScore', { awarded, total: fmt.marks(total) }) : awarded}</span><span className="m-meta">{fmt.date(attempt.closed_at ?? attempt.started_at)}</span></span>
+      <Chevron size={18} />
+    </Link>
   );
 }
 
@@ -174,16 +230,13 @@ function UnlockSheet({ exam, onUnlock, onClose }) {
   const { snapshot } = useWallet();
   const short = snapshot && snapshot.available < exam.unlock_cost;
   return (
-    <Sheet title={t('unlockConfirmTitle')} onClose={onClose}>
-      <div className="stack stretch gap-xs">
-        <ContentText as="p" className="t-body-small muted">{`${exam.subject} · ${exam.session} ${exam.exam_year}`}</ContentText>
-        <p className="row" style={{ paddingBlockStart: 'var(--space-xs)' }}><span className="grow">{t('locked')}</span><span className="t-title-medium" style={{ color: 'var(--primary)' }}>{t('creditsCount', { count: exam.unlock_cost })}</span></p>
-        <p className="row"><span className="grow">{t('availableCredits')}</span><span className="t-title-medium">{snapshot ? fmt.integer(snapshot.available) : '—'}</span></p>
-        <div className="stack stretch gap-xs" style={{ paddingBlockStart: 'var(--space-md)' }}>
-          {short ? <Button to="/packages">{t('topUpBalance')}</Button> : <Button onClick={onUnlock}>{t('unlock')}</Button>}
-          <Button variant="outlined" onClick={onClose}>{t('cancel')}</Button>
-        </div>
-      </div>
+    <Sheet title={t('unlockConfirmTitle')} onClose={onClose} className="paper unlock">
+      <ContentText as="p" className="m-meta follow" style={{ fontSize: 'calc(12px * var(--text-scale))', marginBlockStart: -14 }}>{`${exam.subject} · ${exam.session} ${exam.exam_year}`}</ContentText>
+      <p className="big-price"><span className="gold"><Icon name="monetization_on_outlined" size={26} /></span><span className="m-year-numeral" aria-hidden="true">{fmt.integer(exam.unlock_cost)}</span><span className="sr-only">{t('creditsCount', { count: exam.unlock_cost })}</span></p>
+      <p className="m-meta center" style={{ fontSize: 'calc(12px * var(--text-scale))' }}>{t('locked')}</p>
+      <p className="row m-label" style={{ paddingBlock: '14px 16px', fontSize: 'calc(14px * var(--text-scale))' }}><span className="grow">{t('availableCredits')}</span><b style={{ color: 'var(--ms-ink)' }}>{snapshot ? fmt.integer(snapshot.available) : '—'}</b></p>
+      {short ? <RecordButton icon="add_card_rounded" to="/packages">{t('topUpBalance')}</RecordButton> : <RecordButton icon="lock_open_rounded" onClick={onUnlock}>{t('unlock')}</RecordButton>}
+      <Button variant="text" wide className="accent-ink" onClick={onClose}>{t('cancel')}</Button>
     </Sheet>
   );
 }
@@ -201,7 +254,7 @@ function ExpandableText({ text }) {
     </div>
   );
 }
-const ContentTextBox = ({ refTo, text, open }) => <p ref={refTo} dir="auto" className={`t-body-medium content ${open ? '' : 'four-lines'}`} style={{ lineHeight: 1.6 }}>{text}</p>;
+const ContentTextBox = ({ refTo, text, open }) => <p ref={refTo} dir="auto" className={`t-body-medium content ${open ? '' : 'four-lines'}`} style={{ lineHeight: 1.8, color: 'var(--ms-ink-soft)' }}>{text}</p>;
 
 /* ------------------------------------------------------------ reading paper */
 

@@ -29,6 +29,12 @@ export function creditOf({ marking_status: status, awarded_marks: awarded }, tot
   return awarded > 0 ? 'partial' : 'zero';
 }
 
+/** The server is marking this answer now, or has it in its queue. */
+export const markingNow = (record) => Boolean(record.ai_inflight || (record.marking_status === 'pending_ai' && ['queued', 'replayed'].includes(record.ai_auto?.status)));
+
+/** Questions with one known answer, marked at once. */
+export const isObjective = ({ type }) => ['mcq', 'multi_select', 'true_false', 'matching_item', 'fill_blank', 'table_fill', 'matrix_input', 'truth_table'].includes(type);
+
 /** `___`, `.....` and `…` each stand for one blank. */
 export const splitBlanks = (text) => String(text ?? '').split(/_{3,}|\.{3,}|…+/);
 

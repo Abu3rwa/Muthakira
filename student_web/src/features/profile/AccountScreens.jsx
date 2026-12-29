@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { appInfo, env } from '../../core/env.js';
 import { useApp } from '../../core/l10n.js';
+import { playSound } from '../../core/sound.js';
 import { MAX_TEXT_SCALE, MIN_TEXT_SCALE, clearUserPrefs, setPref, usePrefs } from '../../core/prefs.js';
 import { storage } from '../../core/storage.js';
 import { useOnline } from '../../ui/useOnline.js';
-import { AppMark, Button, Card, ConfirmDialog, CopyField, Icon, IconButton, Page, SectionHeader, Segmented, Tile, snack } from '../../ui/index.jsx';
+import { AppMark, Button, Card, ConfirmDialog, CopyField, Icon, IconButton, Page, SectionHeader, Segmented, Switch, Tile, snack } from '../../ui/index.jsx';
 import { signOut, useSession } from '../auth/session.js';
 import { waitingAnswers } from '../practice/practice.js';
-
-export const classLabel = (t, value) => (['secondary_1', 'secondary_2', 'secondary_3'].includes(value) ? t(value.replace('_', '')) : value || null);
-export const streamLabel = (t, value) => ({ science: t('streamScience'), literary: t('streamLiterary') })[value] ?? (value || null);
+import { classLabel, streamLabel } from './labels.js';
 
 const Section = ({ title, children }) => <section><SectionHeader title={title} />{children}</section>;
 const Lines = ({ children }) => <Card pad={false}>{children.flatMap((child, index) => (index ? [<hr key={`line-${index}`} className="divider" />, child] : [child]))}</Card>;
@@ -21,7 +20,7 @@ export function ProfileScreen() {
   const name = user?.name?.trim() ?? '';
   const pills = [classLabel(t, profile?.class_level), streamLabel(t, profile?.stream)].filter(Boolean);
   return (
-    <Page title={t('profileTitle')}>
+    <Page title={t('profileTitle')} back="/home">
       <div className="stack stretch gap-lg">
         <Card className="primary row" style={{ gap: 'var(--space-md)' }}>
           <span className="t-title-large avatar" aria-hidden="true">{[...name][0] ?? '?'}</span>
@@ -61,7 +60,7 @@ export function ProfileScreen() {
 
 export function SettingsScreen() {
   const { t, fmt } = useApp();
-  const { locale, theme, textScale, digits } = usePrefs();
+  const { locale, theme, textScale, digits, sound } = usePrefs();
   const { user } = useSession();
   const [clearing, setClearing] = useState(false);
   function clearSaved() {
@@ -87,6 +86,9 @@ export function SettingsScreen() {
             </div>
             <p className="t-body-small muted">{t('appearanceHint')}</p>
           </Card>
+        </Section>
+        <Section title={t('groupSound')}>
+          <Card><Switch icon="graphic_eq_rounded" checked={sound} label={t('soundEffects')} hint={t('soundEffectsHint')} onChange={(on) => { setPref('sound', on); if (on) playSound('sent'); }} /></Card>
         </Section>
         <Section title={t('groupReading')}>
           <Card className="stack stretch gap-sm">

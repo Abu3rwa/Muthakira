@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppFailure, failureMessage, toFailure } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
+import { setLastAttempt } from '../../core/prefs.js';
 import { Button, Card, Checkbox, EmptyView, ErrorView, Icon, IconButton, Loading, Notice, Page, TextField, snack } from '../../ui/index.jsx';
 import { useLoad } from '../../ui/useLoad.js';
 import { useSession } from '../auth/session.js';
 import { loadCatalogue } from '../exams/exams.js';
+import { startAttempt } from '../practice/practice.js';
 import { sizeLabel } from '../payments/payments.js';
 import { useBlobUrl } from '../payments/ReceiptViewer.jsx';
 import { refreshWallet } from '../wallet/wallet.js';
@@ -31,7 +33,7 @@ export function MaterialsScreen() {
   return (
     <Page title={t('myMaterials')} back="/practice">
       <div className="stack stretch gap-lg">
-        <div className="stack stretch gap-md"><p className="t-body-medium muted">{t('materialsAbout')}</p><Button icon="note_add_outlined" to="/practice/materials/add">{t('materialAdd')}</Button></div>
+        <div className="stack stretch gap-md"><p className="t-body-medium muted">{t('materialsEntryHint')}</p><Button icon="note_add_outlined" to="/practice/materials/add">{t('materialAdd')}</Button></div>
         {failure && <ErrorView failure={failure} onRetry={reload} />}
         {!data && !failure && <Loading count={2} lines={3} />}
         {data?.length === 0 && <EmptyView title={t('materialsEmpty')} message={t('materialsEmptyHint')} icon="library_books_outlined" />}
@@ -59,7 +61,7 @@ function MaterialCard({ material, job }) {
         {['working', 'review'].includes(job?.status)
           ? <Button variant="text" icon="hourglass_top_rounded" iconSize={18} to={`/practice/materials/generations/${job.id}`}>{t('generationStatusTitle')}</Button>
           : job?.status === 'ready' && job.examId
-            ? <Button wide={false} icon="menu_book_rounded" iconSize={18} to={`/exams/${job.examId}`}>{t('generationOpen')}</Button>
+            ? <Button variant="tonal" wide={false} icon="menu_book_rounded" iconSize={18} to={`/exams/${job.examId}`}>{t('generationOpen')}</Button>
             : <Button variant="text" icon="auto_awesome_outlined" iconSize={18} to={`/practice/materials/${material.id}/generate`}>{t('materialGenerate')}</Button>}
       </div>
     </Card>
@@ -130,12 +132,13 @@ export function AddMaterialScreen() {
           {errors.grade && <p className="t-body-small error-text" role="alert">{errors.grade}</p>}
         </Card>
         <Card className="stack stretch gap-sm">
+          <h2 className="t-title-medium">{t('subject')}</h2>
           <TextField label={t('subject')} hint={t('materialSubjectHint')} value={subject} maxLength={120} error={errors.subject} onChange={(value) => { setSubject(value); clear('subject'); }} />
           {catalogue.data?.subjects.length > 0 && <div className="row wrap">{catalogue.data.subjects.map((name) => <button key={name} type="button" className="chip t-label-large" onClick={() => { setSubject(name); clear('subject'); }}><bdi>{name}</bdi></button>)}</div>}
         </Card>
         <Card className="stack stretch gap-sm">
           <h2 className="t-title-medium">{t('materialSource')}</h2>
-          <Chips label={t('materialSource')} options={SOURCES.map(([id, key]) => [id, t(key)])} value={source} onChange={(id) => { setSource(id); clear('source'); }} />
+          <div className="row wrap"><Chips label={t('materialSource')} options={SOURCES.map(([id, key]) => [id, t(key)])} value={source} onChange={(id) => { setSource(id); clear('source'); }} /><button type="button" className="chip t-label-large" disabled>PDF</button></div>
           <p className="row t-body-small muted" style={{ alignItems: 'flex-start' }}><Icon name="info_outline_rounded" size={18} /><span className="grow">{t('materialPdfDisabled')}</span></p>
           {source === 'paste'
             ? <TextField label={t('materialTextLabel')} hint={t('materialTextHint')} value={text} multiline rows={8} onChange={(value) => { setText(value); clear('source'); }} />
@@ -268,6 +271,16 @@ export function GenerationScreen({ every = 4000 }) {
 
 function JobCard({ job }) {
   const { t } = useApp();
+  const navigate = useNavigate();
+  const [starting, setStarting] = useState(false);
+  async function start() {
+    setStarting(true);
+    try {
+      const attempt = await startAttempt(job.examId);
+      setLastAttempt(job.examId, attempt.id);
+      navigate(`/practice/session/${attempt.id}/start`);
+    } catch (error) { snack(failureMessage(t, toFailure(error))); setStarting(false); }
+  }
   const look = LOOKS[job.status];
   const facts = [job.subject, job.classLevel && gradeText(t, job.classLevel), job.count && t('questionCount', { count: job.count })].filter(Boolean);
   const charge = job.charged > 0 ? t('generationCharged', { credits: job.charged }) : ['failed', 'ready'].includes(job.status) ? t('generationNoCharge') : null;
@@ -279,7 +292,12 @@ function JobCard({ job }) {
       {facts.length > 0 && <p dir="auto" className="t-body-small muted">{facts.join(' · ')}</p>}
       {job.status === 'ready' && <p className="t-body-small muted">{t('generationMadeBy')}</p>}
       {charge && <p className="t-label-medium">{charge}</p>}
-      {job.status === 'ready' && job.examId && <Button icon="menu_book_rounded" to={`/exams/${job.examId}`}>{t('generationOpen')}</Button>}
+      {job.status === 'ready' && job.examId && (
+        <div className="stack stretch gap-xs" style={{ paddingBlockStart: 12 }}>
+          <Button icon="play_arrow_rounded" loading={starting} onClick={start}>{t('startPractice')}</Button>
+          <Button variant="outlined" icon="menu_book_rounded" to={`/exams/${job.examId}`}>{t('generationOpen')}</Button>
+        </div>
+      )}
     </Card>
   );
 }

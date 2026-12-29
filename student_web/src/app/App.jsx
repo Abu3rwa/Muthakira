@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom';
 import { ForgotPasswordScreen, LoginScreen, RecoveryCodeScreen, SignupScreen, WelcomeScreen } from '../features/auth/AuthScreens.jsx';
+import { OnboardingScreen } from '../features/auth/OnboardingScreen.jsx';
 import { restoreSession, useSession } from '../features/auth/session.js';
 import { HomeScreen } from '../features/home/HomeScreen.jsx';
+import { LanguageScreen } from '../features/profile/LanguageScreen.jsx';
 import { sendWaiting } from '../features/practice/practice.js';
 import { AboutScreen, DiagnosticsScreen, ProfileScreen, SettingsScreen, SupportScreen } from '../features/profile/AccountScreens.jsx';
+import { SubjectsScreen } from '../features/subjects/SubjectsScreen.jsx';
 import { BlockedScreen, BrokenScreen, MaintenanceScreen, NotFoundScreen, PrivacyScreen, SplashScreen, TermsScreen } from '../features/system/SystemScreens.jsx';
 import { SnackHost } from '../ui/index.jsx';
 import { AppShell, OpenFrame, RequireStudent, VisitorsOnly, useScrollMemory } from './AppShell.jsx';
@@ -45,6 +48,7 @@ export const routes = [{
     {
       element: <VisitorsOnly />,
       children: [
+        { path: '/onboarding', element: <OnboardingScreen /> },
         { path: '/welcome', element: <WelcomeScreen /> },
         { path: '/login', element: <LoginScreen /> },
         { path: '/signup', element: <SignupScreen /> },
@@ -61,6 +65,7 @@ export const routes = [{
       children: [
         { path: '/activities', lazy: screen(activities, 'ActivityListScreen') },
         { path: '/activities/:id', lazy: screen(activities, 'ActivityDetailScreen') },
+        { path: '/language', element: <LanguageScreen /> },
         { path: '/settings', element: <SettingsScreen /> },
         { path: '/support', element: <SupportScreen /> },
         { path: '/about', element: <AboutScreen /> },
@@ -74,27 +79,29 @@ export const routes = [{
         element: <AppShell />,
         children: [
           { path: '/home', element: <HomeScreen /> },
+          { path: '/subjects', element: <SubjectsScreen /> },
           { path: '/exams', lazy: screen(exams, 'ExamListScreen') },
           { path: '/exams/:id', lazy: screen(exams, 'ExamDetailScreen') },
           { path: '/exams/:id/paper', lazy: screen(exams, 'PaperScreen') },
           { path: '/exams/:id/keys', lazy: screen(exams, 'AnswerKeysScreen') },
           { path: '/practice', lazy: screen(practice, 'PracticeHubScreen') },
-          { path: '/practice/session/:attemptId', lazy: screen(practice, 'SessionScreen') },
-          { path: '/practice/session/:attemptId/result', lazy: screen(practice, 'ResultScreen') },
           { path: '/practice/adaptive', lazy: screen(practice, 'AdaptiveSetupScreen') },
-          { path: '/practice/adaptive/:attemptId', lazy: screen(practice, 'AdaptiveSessionScreen') },
           { path: '/practice/materials', lazy: screen(materials, 'MaterialsScreen') },
           { path: '/practice/materials/add', lazy: screen(materials, 'AddMaterialScreen') },
           { path: '/practice/materials/generations/:id', lazy: screen(materials, 'GenerationScreen') },
           { path: '/practice/materials/:id/generate', lazy: screen(materials, 'GenerationConfirmScreen') },
           { path: '/wallet', lazy: screen(wallet, 'WalletScreen') },
-          { path: '/profile', element: <ProfileScreen /> },
+          { path: '/wallet/ledger', lazy: screen(wallet, 'LedgerScreen') },
         ],
       }, {
         // These cover the tabs on a phone, as in the phone app.
         element: <AppShell pushed />,
         children: [
-          { path: '/wallet/ledger', lazy: screen(wallet, 'LedgerScreen') },
+          { path: '/practice/session/:attemptId/start', lazy: screen(practice, 'StartScreen') },
+          { path: '/practice/session/:attemptId', lazy: screen(practice, 'SessionScreen') },
+          { path: '/practice/session/:attemptId/result', lazy: screen(practice, 'ResultScreen') },
+          { path: '/practice/adaptive/:attemptId', lazy: screen(practice, 'AdaptiveSessionScreen') },
+          { path: '/profile', element: <ProfileScreen /> },
           { path: '/packages', lazy: screen(payments, 'PackagesScreen') },
           { path: '/payments', lazy: screen(payments, 'PaymentsScreen') },
           { path: '/payments/:id', lazy: screen(payments, 'PaymentDetailScreen') },

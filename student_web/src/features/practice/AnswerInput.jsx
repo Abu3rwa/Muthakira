@@ -45,7 +45,7 @@ function Choices({ question, language, value, onChange, disabled, revealedKey })
         return (
           <label key={letter} className={`choice ${tone} ${disabled ? 'locked' : ''}`}>
             <input className="sr-only" type={many ? 'checkbox' : 'radio'} name={name} checked={selected} disabled={disabled} onChange={() => toggle(letter)} />
-            <span className="t-label-large" style={{ fontWeight: 600 }}>{letter}.</span>
+            <span className="letter t-label-large">{letter}</span>
             <RichText className="grow t-body-large">{option}</RichText>
             <Icon name={icon} />
           </label>

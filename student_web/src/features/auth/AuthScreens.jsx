@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { failureMessage, toFailure } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
-import { setPref } from '../../core/prefs.js';
+import { seen, setPref } from '../../core/prefs.js';
 import { AppMark, AuthPage, Button, Checkbox, CopyField, Dialog, Icon, Notice, PasswordField, Segmented, SelectField, TextField, snack, usePageTitle } from '../../ui/index.jsx';
 import { clearRecoveryCode, requestResetCode, resetWithCode, resetWithRecoveryCode, signIn, signUp, useSession } from './session.js';
 import { groupCode, validate } from './validation.js';
@@ -43,6 +43,8 @@ export function WelcomeScreen() {
   const { t, locale } = useApp();
   const from = useReturnTo();
   usePageTitle(null);
+  // The intro comes once, before the first welcome.
+  if (!seen('onboarding')) return <Navigate to="/onboarding" state={{ from }} replace />;
   const point = (icon, text) => (
     <li className="row" style={{ alignItems: 'flex-start', gap: 'var(--space-sm)', paddingBlock: 'var(--space-xs)' }}>
       <span className="mark" style={{ width: 36, height: 36, borderRadius: 'var(--radius-input)' }}><Icon name={icon} size={20} /></span>
@@ -70,7 +72,7 @@ export function WelcomeScreen() {
       <div className="stack stretch gap-xs" style={{ paddingBlockStart: 'var(--space-xl)' }}>
         <Button icon="arrow_forward_rounded" to="/signup" state={{ from }}>{t('getStarted')}</Button>
         <Button variant="outlined" icon="extension_outlined" to="/activities">{t('browseActivities')}</Button>
-        <Button variant="text" to="/login" state={{ from }}>{t('haveAccount')}</Button>
+        <div className="row wrap" style={{ justifyContent: 'center', gap: 0 }}><span className="t-body-medium muted">{t('haveAccount')}</span><Button variant="text" to="/login" state={{ from }}>{t('signIn')}</Button></div>
       </div>
     </main>
   );
@@ -127,7 +129,7 @@ export function SignupScreen() {
   }
   return (
     <AuthPage back title={t('signupTitle')} subtitle={t('signupSubtitle')}
-      footer={<Button variant="text" to="/login" state={{ from }}>{t('haveAccount')}</Button>}>
+      footer={<><span className="t-body-medium">{t('haveAccount')}</span><Button variant="text" to="/login" state={{ from }}>{t('signIn')}</Button></>}>
       <form className="stack stretch gap-md" onSubmit={submit} noValidate>
         <TextField label={t('name')} hint={t('nameHint')} autoComplete="name" value={form.name} onChange={set('name')} error={shown.name} />
         <TextField label={t('email')} hint={t('emailHint')} type="email" autoComplete="email" dir="ltr" westernDigits value={form.email} onChange={set('email')} error={shown.email} />

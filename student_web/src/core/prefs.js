@@ -9,7 +9,11 @@ const KEYS = {
   theme: 'settings.theme',
   textScale: 'settings.text_scale',
   digits: 'settings.digits',
+  sound: 'settings.sound',
 };
+/** Things shown once on this device, such as the introduction. */
+export const seen = (name) => storage.get(`seen.${name}`) === '1';
+export const markSeen = (name) => storage.set(`seen.${name}`, '1');
 const LAST_ATTEMPTS = 'practice.last_attempts';
 
 const clampScale = (value) => {
@@ -24,6 +28,7 @@ function load() {
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
     textScale: clampScale(storage.get(KEYS.textScale) ?? 1),
     digits: storage.get(KEYS.digits) === 'western' ? 'western' : 'arabic',
+    sound: storage.get(KEYS.sound) !== 'false',
   };
 }
 
@@ -55,8 +60,9 @@ export function applyPrefs() {
   root.dir = locale === 'ar' ? 'rtl' : 'ltr';
   root.dataset.theme = dark ? 'dark' : 'light';
   root.style.setProperty('--text-scale', String(textScale));
+  root.classList.toggle('big-text', textScale > 1.3);
   root.style.setProperty('--tracking', locale === 'ar' ? '0' : '1');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14262b' : '#f7f4ed');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1e1720' : '#fbf5f2');
 }
 
 export function watchPrefs() {

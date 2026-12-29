@@ -31,9 +31,9 @@ const open = (path) => {
 const at = (router, path) => waitFor(() => expect(router.state.location.pathname).toBe(path));
 const asked = (method, pattern) => server.store.requests.filter((item) => item.method === method && pattern.test(item.path));
 
-test('home shows the balance, shortcuts, new papers and activities', async () => {
+test('home shows the balance, the shelf and new papers; the menu reaches payments', async () => {
   open('/home');
-  expect(await screen.findByText('24')).toBeInTheDocument();
+  expect((await screen.findAllByText('24')).length).toBeGreaterThan(0);
   expect(await screen.findByRole('link', { name: /English Language.*10 credits/s })).toHaveAttribute('href', '/exams/e3');
   expect(screen.getByRole('link', { name: 'My payments' })).toHaveAttribute('href', '/payments');
   expect(asked('GET', /^\/exams$/)[0]).toBeTruthy();

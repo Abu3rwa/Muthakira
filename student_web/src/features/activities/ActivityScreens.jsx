@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toFailure } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
-import { Button, Card, ConfirmDialog, ContentText, EmptyView, ErrorView, Icon, IconButton, Loading, Notice, Page, Spinner, usePageTitle } from '../../ui/index.jsx';
+import { Button, Card, ConfirmDialog, ContentText, EmptyView, ErrorView, Icon, IconButton, Loading, Notice, Page, SelectField, Sheet, Spinner, usePageTitle } from '../../ui/index.jsx';
 import { useLoad } from '../../ui/useLoad.js';
 import { useSession } from '../auth/session.js';
 import { clearProgress, createAttemptSync, getActivity, getFreeContent, isPaid, listActivities, listSubjects, loadProgress, saveProgress } from './activities.js';
@@ -10,7 +10,7 @@ import { AccessBadge, ActivityCard, useFacts } from './ActivityCard.jsx';
 import { FRAME_PERMISSIONS, listenToFrame, mergeTasks, prepareDocument } from './bridge.js';
 
 export function ActivityListScreen() {
-  const { t } = useApp();
+  const { t, fmt } = useApp();
   const { status } = useSession();
   const [search, setSearch] = useSearchParams();
   const subject = search.get('subject') ?? '';
@@ -32,32 +32,27 @@ export function ActivityListScreen() {
   }
   const choose = (value) => setSearch(value ? { subject: value } : {}, { replace: true });
   const groups = subjects.data?.items ?? [];
-  const chip = (value, label, count) => (
-    <button key={value} type="button" className="chip t-label-large" aria-pressed={subject === value} onClick={() => choose(value)}>
-      <span dir="auto">{label}</span>{count !== undefined && <span className="muted">{t('plainNumber', { count })}</span>}
-    </button>
-  );
   const hasMore = list.data && list.data.skip + list.data.limit < list.data.total;
   return (
     <Page title={t('activitiesTitle')} back={signedOut ? '/welcome' : '/home'}
-      actions={signedOut ? <Button variant="text" to="/login" state={{ from: '/activities' }}>{t('signIn')}</Button> : null}>
+      actions={(
+        <>
+          {signedOut && <Button variant="text" to="/login" state={{ from: '/activities' }}>{t('signIn')}</Button>}
+          <IconButton icon="refresh_rounded" label={t('activitiesRefresh')} disabled={list.status === 'loading'} onClick={() => { subjects.reload(); list.reload(); }} />
+        </>
+      )}>
       <div className="stack stretch gap-md">
-        <p className="t-body-medium muted">{t('activitiesIntro')}</p>
-        {groups.length > 1 && (
-          <div className="chips" role="group" aria-label={t('subject')}>
-            {chip('', t('allActivities'))}
-            {groups.map((group) => chip(group.id ?? 'general', group.name ?? t('generalActivities'), group.count))}
-          </div>
-        )}
+        {groups.length > 1 && <SelectField label={t('subject')} icon="menu_book_outlined" value={subject} noneLabel={t('allActivities')} onChange={choose} options={groups.map((group) => ({ value: group.id ?? 'general', label: group.name ?? t('activitiesGeneral') }))} />}
         {list.status === 'loading' && <Loading count={4} lines={2} />}
         {list.status === 'failed' && <ErrorView failure={list.failure} onRetry={list.reload} />}
         {list.status === 'ready' && (list.data.items.length === 0
-          ? <EmptyView title={t('activitiesEmpty')} message={t('activitiesEmptyHint')} icon="extension_outlined" />
+          ? <EmptyView title={t('activitiesEmpty')} message={t(subject ? 'activitiesSubjectEmptyHint' : 'activitiesEmptyHint')} icon="widgets_outlined" />
           : (
             <>
-              <ul className="stack stretch gap-sm">{list.data.items.map((activity) => <li key={activity.id}><ActivityCard activity={activity} /></li>)}</ul>
+              <ul className="stack stretch gap-xs">{list.data.items.map((activity) => <li key={activity.id}><ActivityCard activity={activity} /></li>)}</ul>
+              <p className="t-body-small muted center">{t('activitiesLoaded', { loaded: fmt.integer(list.data.items.length), total: fmt.integer(list.data.total) })}</p>
               {more.failure && <ErrorView compact failure={more.failure} onRetry={loadMore} />}
-              {hasMore && !more.failure && <Button variant="outlined" loading={more.busy} onClick={loadMore}>{t('loadMore')}</Button>}
+              {hasMore && !more.failure && <div className="center"><Button variant="outlined" wide={false} icon="expand_more_rounded" loading={more.busy} onClick={loadMore}>{t('activitiesLoadMore')}</Button></div>}
             </>
           ))}
       </div>
@@ -151,6 +146,9 @@ export function ActivityPlayScreen() {
   const progress = useRef(null);
   const [run, setRun] = useState(0);
   const [asking, setAsking] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [summary, setSummary] = useState(null);
   const page = useMemo(() => {
     if (!data) return null;
     progress.current = loadProgress(userId, id);
@@ -169,7 +167,11 @@ export function ActivityPlayScreen() {
     const stop = listenToFrame(() => frame.current, {
       onTask: (task) => { keep({ tasks: mergeTasks(progress.current.tasks, task) }); sync?.add(task); },
       onStorage: (all) => keep({ storage: all }),
-      onComplete: (tasks) => { if (tasks) keep({ tasks: mergeTasks(progress.current.tasks, tasks) }); void sync?.complete(tasks); },
+      onComplete: (tasks) => {
+        if (tasks) keep({ tasks: mergeTasks(progress.current.tasks, tasks) });
+        void sync?.complete(tasks);
+        setSummary(summaryOf(progress.current.tasks));
+      },
     });
     const leaving = () => { if (document.visibilityState === 'hidden') void sync?.flush(); };
     document.addEventListener('visibilitychange', leaving);
@@ -180,28 +182,77 @@ export function ActivityPlayScreen() {
     };
   }, [page, id, userId]);
 
+  // The page covers itself until it is drawn; a slow one offers to load again.
+  useEffect(() => {
+    if (!page || shown) return undefined;
+    const timer = setTimeout(() => setSlow(true), 12_000);
+    return () => clearTimeout(timer);
+  }, [page, shown, run]);
+
   const exit = useCallback(() => {
     if (window.history.state?.idx > 0) navigate(-1);
     else navigate(`/activities/${id}`, { replace: true });
   }, [navigate, id]);
+  const again = () => { setShown(false); setSlow(false); setRun((value) => value + 1); };
   const restart = () => {
     clearProgress(userId, id);
     setAsking(false);
-    setRun((value) => value + 1);
+    setSummary(null);
+    again();
   };
 
   if (failure?.code === 'ACTIVITY_LOGIN_REQUIRED') return <Navigate to={`/activities/${id}`} replace />;
   return (
     <main id="content" className="player">
       <header className="app-bar has-back">
-        <IconButton icon="close_rounded" label={t('exitActivity')} onClick={exit} />
-        <h1 className="t-title-small player-title" dir="auto">{data?.activity.title ?? t('activities')}</h1>
-        {page && <IconButton icon="replay_rounded" label={t('restartActivity')} onClick={() => setAsking(true)} />}
+        <IconButton icon="arrow_back_rounded" label={t('exitActivity')} onClick={exit} />
+        <h1 className="t-title-large player-title follow" dir="auto">{data?.activity.title ?? t('activities')}</h1>
+        {page && <IconButton icon="restart_alt_rounded" label={t('restartActivity')} onClick={() => setAsking(true)} />}
       </header>
       {loading === 'loading' && <div className="player-wait"><Spinner large /><p className="t-title-medium" role="status">{t('openingActivity')}</p><p className="t-body-small muted">{t('serverWakingHint')}</p></div>}
       {loading === 'failed' && <div className="player-wait"><ErrorView failure={failure} onRetry={reload} /></div>}
-      {page && <iframe key={run} ref={frame} title={data.activity.title} srcDoc={page} sandbox={FRAME_PERMISSIONS} allow="autoplay; fullscreen" referrerPolicy="no-referrer" />}
+      {page && (
+        <div className="player-stage">
+          <iframe key={run} ref={frame} title={data.activity.title} srcDoc={page} sandbox={FRAME_PERMISSIONS} allow="autoplay; fullscreen" referrerPolicy="no-referrer" onLoad={() => setShown(true)} />
+          {!shown && (
+            <div className="player-wait player-cover">
+              <Spinner large /><p role="status">{t('activityLoading')}</p>
+              {slow && <><p className="t-body-small muted">{t('activitySlowLoad')}</p><Button variant="text" icon="refresh_rounded" onClick={again}>{t('activityReload')}</Button></>}
+            </div>
+          )}
+        </div>
+      )}
+      {summary && <SummarySheet summary={summary} onAgain={restart} onClose={exit} onDismiss={() => setSummary(null)} />}
       {asking && <ConfirmDialog title={t('restartConfirmTitle')} body={t('restartConfirmBody')} confirm={t('restartActivity')} onConfirm={restart} onClose={() => setAsking(false)} />}
     </main>
+  );
+}
+
+/** The same counting as the phone app and the server. */
+const summaryOf = (tasks) => ({
+  total: tasks.length,
+  first: tasks.filter((task) => task.status === 'correct' && task.attempts <= 1).length,
+  review: tasks.filter((task) => task.status !== 'correct').length,
+  hints: tasks.reduce((sum, task) => sum + (task.hints ?? 0), 0),
+  reveals: tasks.reduce((sum, task) => sum + (task.reveals ?? 0), 0),
+});
+
+function SummarySheet({ summary, onAgain, onClose, onDismiss }) {
+  const { t, fmt } = useApp();
+  const row = (icon, key, count) => <li className="row t-body-medium" style={{ paddingBlock: 4 }}><span className="muted"><Icon name={icon} size={18} /></span><span className="grow">{t(key, { count: fmt.integer(count) })}</span></li>;
+  return (
+    <Sheet title={t('activityFinishedTitle')} onClose={onDismiss}>
+      <ul>
+        {row('checklist_rounded', 'activitySummaryTotal', summary.total)}
+        {row('check_circle_outline_filled', 'activitySummaryFirstTry', summary.first)}
+        {row('flag_outlined', 'activitySummaryReview', summary.review)}
+        {row('lightbulb_outlined', 'activitySummaryHints', summary.hints)}
+        {row('visibility_outlined', 'activitySummaryReveals', summary.reveals)}
+      </ul>
+      <div className="stack stretch gap-xs" style={{ paddingBlockStart: 16 }}>
+        <Button icon="refresh_rounded" onClick={onAgain}>{t('activityTryAgain')}</Button>
+        <Button variant="outlined" onClick={onClose}>{t('activityClose')}</Button>
+      </div>
+    </Sheet>
   );
 }

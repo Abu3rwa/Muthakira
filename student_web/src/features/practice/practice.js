@@ -11,6 +11,8 @@ const AI_GRADE_TIMEOUT = 150_000;
 
 export const startAttempt = async (examId) => (await api.post('/practice/attempts', { examId })).attempt;
 export const closeAttempt = async (id) => (await api.post(`/practice/attempts/${id}/close`)).attempt;
+export const setAiMarking = (id, on) => api.patch(`/practice/attempts/${id}/ai-marking`, { aiMarking: on });
+export const setModelAnswer = (id, show) => api.patch(`/practice/attempts/${id}/model-answer`, { show });
 export const nextQuestion = (id, options) => api.get(`/practice/attempts/${id}/next-question`, options);
 export const getAttempt = (id, options) => readThrough(`practice.view.${id}`, () => api.get(`/practice/attempts/${id}`, options));
 
@@ -44,14 +46,39 @@ export async function loadOpenPapers({ signal } = {}) {
   return { papers: papers.filter(Boolean), failed: papers.filter((paper) => !paper).length };
 }
 
+/** Practices begun on this device and not finished yet, newest first. */
+export async function loadOpenAttempts({ signal } = {}) {
+  const ids = [...new Set(Object.values(storage.getJson('practice.last_attempts', {})))].reverse().slice(0, 5);
+  const found = await Promise.all(ids.map(async (id) => {
+    try {
+      const { attempt } = await getAttempt(id, { signal });
+      return attempt.status === 'open' ? { id, subject: (await getExam(attempt.exam_id, { signal })).subject } : null;
+    } catch { return null; }
+  }));
+  return found.filter(Boolean);
+}
+
 /* ------------------------------------------- answers kept on this device */
 
 const draftsKey = (attemptId) => cacheKey(`practice.drafts.${attemptId}`);
 export const loadDrafts = (attemptId) => (draftsKey(attemptId) ? storage.getJson(draftsKey(attemptId), {}) : {});
 
+/* What was worked on and on which days. The server lists neither, so home reads them from this device. */
+const workKey = () => cacheKey('practice.work');
+export const readWork = () => ({ attempts: {}, days: [], ...(workKey() ? storage.getJson(workKey(), {}) : {}) });
+export const dayNumber = (time = new Date()) => Math.floor(Date.UTC(time.getFullYear(), time.getMonth(), time.getDate()) / 86_400_000);
+
+function noteWork(attemptId, answered = false) {
+  if (!workKey()) return;
+  const { attempts, days } = readWork();
+  const recent = Object.entries({ ...attempts, ...(attemptId ? { [attemptId]: Date.now() } : {}) }).sort((a, b) => b[1] - a[1]).slice(0, 20);
+  storage.setJson(workKey(), { attempts: Object.fromEntries(recent), days: answered ? [...new Set([...days, dayNumber()])].slice(-400) : days });
+}
+
 export function saveDraft(attemptId, questionId, answer) {
   const key = draftsKey(attemptId);
   if (!key) return;
+  if (hasAnswer(answer)) noteWork(attemptId);
   const { [questionId]: _, ...rest } = loadDrafts(attemptId);
   const next = hasAnswer(answer) ? { ...rest, [questionId]: answer } : rest;
   if (Object.keys(next).length) storage.setJson(key, next);
@@ -71,8 +98,10 @@ const send = async ({ attemptId, questionId, answer }) => {
 };
 
 /** Sends one answer for marking, or keeps it to send when the connection returns. */
-export async function submitAnswer(attemptId, questionId, answer) {
+export async function submitAnswer(attemptId, questionId, answer, { adaptive = false } = {}) {
   const item = { attemptId, questionId, answer };
+  // Home offers to go on with a paper, not with an adaptive round.
+  noteWork(adaptive ? null : attemptId, true);
   try {
     const record = await send(item);
     dequeue(item);

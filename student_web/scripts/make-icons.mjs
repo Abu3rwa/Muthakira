@@ -17,6 +17,11 @@ const aliases = {
   lock_outline_rounded: 'outlined/lock',
 };
 
+// Material icons that the installed set leaves out.
+const drawn = {
+  eco_rounded: '<path d="M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z"/>',
+};
+
 const files = (await readdir(resolve(root, 'src'), { recursive: true, withFileTypes: true }))
   .filter((entry) => entry.isFile() && /\.jsx?$/.test(entry.name) && !entry.name.includes('.generated.'))
   .map((entry) => resolve(entry.parentPath, entry.name));
@@ -28,6 +33,7 @@ for (const file of files) {
 
 const icons = {};
 for (const name of [...names].sort()) {
+  if (drawn[name]) { icons[name] = drawn[name]; continue; }
   const [, base, style] = name.match(/^(.*)_(rounded|outlined|filled)$/);
   const svg = await readFile(resolve(root, `node_modules/@material-design-icons/svg/${aliases[name] ?? `${folders[style]}/${base}`}.svg`), 'utf8');
   icons[name] = svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');

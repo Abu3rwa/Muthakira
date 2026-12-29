@@ -5,6 +5,7 @@
  */
 import { fakeActivities } from './fakeActivities.js';
 import { examRoutes, fakeExams } from './fakeExams.js';
+import { fakeLibrary } from './fakeLibrary.js';
 import { fakeMoney, moneyRoutes } from './fakeMoney.js';
 import { fakePractice, practiceRoutes } from './fakePractice.js';
 
@@ -22,6 +23,7 @@ export function createFakeServer({ latency = 0 } = {}) {
     activities: fakeActivities(),
     attempts: new Map(),
     exams: fakeExams(),
+    library: fakeLibrary(),
     unlocked: new Set(),
     ...fakeMoney(),
     ...fakePractice(),
@@ -98,6 +100,7 @@ export function createFakeServer({ latency = 0 } = {}) {
   const student = [
     ['GET', /^\/auth\/me$/, () => [200, { ...session(), wallet: store.wallet }]],
     ['GET', /^\/wallet$/, () => [200, store.wallet]],
+    ['GET', /^\/library$/, () => [200, { subjects: store.library }]],
     ...moneyRoutes(store, FakeError),
     ...examRoutes(store, FakeError),
     ...practiceRoutes(store, FakeError),

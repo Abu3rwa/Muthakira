@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { toFailure } from '../../core/errors.js';
 import { hasText, useApp } from '../../core/l10n.js';
-import { Button, Card, EmptyView, ErrorView, Icon, Loading, Page, SectionHeader } from '../../ui/index.jsx';
+import { Button, Card, EmptyView, ErrorView, Icon, Loading, Page, SectionHeader, Tile } from '../../ui/index.jsx';
 import { useLoad } from '../../ui/useLoad.js';
 import { listLedger, refreshWallet, useWallet } from './wallet.js';
 
@@ -51,6 +51,7 @@ export function WalletScreen() {
           {ledger.status === 'failed' && <ErrorView compact failure={ledger.failure} onRetry={ledger.reload} />}
           {ledger.data && (ledger.data.items.length ? <Card pad={false}>{ledger.data.items.map((entry) => <LedgerRow key={entry.id} entry={entry} />)}</Card> : <NoMovements />)}
         </section>
+        <Card pad={false}><Tile icon="receipt_long_outlined" title={t('paymentsTitle')} to="/payments" /></Card>
       </div>
     </Page>
   );

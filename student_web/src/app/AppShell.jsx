@@ -1,16 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useApp } from '../core/l10n.js';
-import { AppMark, Icon } from '../ui/index.jsx';
+import { Icon } from '../ui/index.jsx';
+import { WIDE } from '../ui/manuscript.jsx';
+import { useMedia } from '../ui/useMedia.js';
 import { useOnline } from '../ui/useOnline.js';
 import { useSession } from '../features/auth/session.js';
+import { Drawer } from './Drawer.jsx';
 
 const TABS = [
   { to: '/home', label: 'home', icon: 'home_outlined', active: 'home_rounded' },
-  { to: '/exams', label: 'exams', icon: 'menu_book_outlined', active: 'menu_book_rounded' },
-  { to: '/practice', label: 'practice', icon: 'edit_note_outlined', active: 'edit_note_rounded' },
-  { to: '/wallet', label: 'wallet', icon: 'account_balance_wallet_outlined', active: 'account_balance_wallet_rounded' },
-  { to: '/profile', label: 'profile', icon: 'person_outline_rounded', active: 'person_rounded' },
+  { to: '/subjects', label: 'navSubjects', icon: 'auto_stories_outlined', active: 'auto_stories_filled' },
+  { to: '/exams', label: 'exams', icon: 'inventory_2_outlined', active: 'inventory_2_filled' },
+  { to: '/practice', label: 'practice', icon: 'edit_note_outlined', active: 'edit_note_filled' },
+  { to: '/wallet', label: 'wallet', icon: 'account_balance_wallet_outlined', active: 'account_balance_wallet_filled' },
 ];
 
 export function OfflineBanner() {
@@ -31,27 +34,29 @@ export function useScrollMemory() {
   }, [key]);
 }
 
+/** `pushed` pages cover the tabs on a phone, as in the phone app. */
 export function AppShell({ pushed = false }) {
   const { t } = useApp();
+  const wide = useMedia(WIDE);
   return (
-    <div className={pushed ? 'shell pushed' : 'shell'}>
+    <div className={`shell ${pushed ? 'pushed' : ''}`}>
       <a className="skip-link" href="#content">{t('skipToContent')}</a>
-      <nav className="nav" aria-label={t('mainMenu')}>
-        <div className="nav-brand"><AppMark size={40} /><span className="t-title-large">{t('appName')}</span></div>
-        {TABS.map((tab) => (
-          <NavLink key={tab.to} to={tab.to}>
-            {({ isActive }) => <><span className="pill"><Icon name={isActive ? tab.active : tab.icon} size={22} /></span><span className="nav-label">{t(tab.label)}</span></>}
-          </NavLink>
-        ))}
-      </nav>
+      <Drawer pinned={wide} />
       <main id="content"><OfflineBanner /><Outlet /></main>
+      {!wide && !pushed && (
+        <nav className="tabs" aria-label={t('mainMenu')}>
+          {TABS.map((tab) => (
+            <NavLink key={tab.to} to={tab.to}>{({ isActive }) => <><Icon name={isActive ? tab.active : tab.icon} size={22} /><span>{t(tab.label)}</span></>}</NavLink>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }
 
 /**
  * Pages that open with or without an account, such as the activities. On a
- * phone they cover the tabs, as in the phone app; a wide screen keeps its menu.
+ * phone they cover the tabs; a wide screen keeps its menu.
  */
 export function OpenFrame() {
   const { status } = useSession();

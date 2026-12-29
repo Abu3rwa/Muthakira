@@ -1,9 +1,7 @@
 {
   "ar": {
     "activities": "الأنشطة",
-    "activitiesIntro": "تعلّم بالخرائط والتجارب والألعاب. الأنشطة المجانية تفتح مباشرة بدون تسجيل.",
     "allActivities": "كل الأنشطة",
-    "generalActivities": "أنشطة عامة",
     "activityNotFound": "هذا النشاط غير متاح",
     "activityNotFoundHint": "ربما أُوقف نشره أو تغيّر رابطه.",
     "startActivity": "ابدأ النشاط",
@@ -14,11 +12,6 @@
     "signInToOpen": "سجّل الدخول لفتحه",
     "paidActivityBody": "هذا نشاط مدفوع. سجّل الدخول لتستخدم رصيدك.",
     "paidActivityOnPhone": "الأنشطة المدفوعة تفتح الآن من تطبيق باكر على هاتفك.",
-    "kindMap": "خريطة",
-    "kindExperiment": "تجربة",
-    "kindMatching": "مطابقة وألعاب",
-    "kindFillIn": "إكمال",
-    "kindOther": "نشاط",
     "difficultyEasy": "سهل",
     "difficultyMedium": "متوسط",
     "difficultyHard": "متقدم",
@@ -56,7 +49,6 @@
     "errorAiSourceTooShort": "المادة قصيرة جدًا لإعداد أسئلة منها.",
     "errorAiSourceTooLong": "المادة طويلة جدًا. أضفها على أجزاء.",
     "errorAiInsufficientSource": "لا تكفي المادة لهذا العدد من الأسئلة. اختر عددًا أقل أو أضف نصًا أطول.",
-    "materialsAbout": "حوّل دروسك إلى أسئلة تدريب.",
     "materialStatusWorking": "قيد الإعداد",
     "generationWorkingBody": "نُعد أسئلتك الآن. يمكنك مغادرة الصفحة والعودة لاحقًا.",
     "generationReadyNow": "مجموعتك الخاصة جاهزة. افتحها وابدأ التدريب.",
@@ -64,13 +56,15 @@
     "generationNoWaste": "لا يُخصم الرصيد إلا إذا جهزت الأسئلة.",
     "generationUnderstood": "أفهم أن الأسئلة من إعداد الذكاء الاصطناعي وقد تحتوي على أخطاء.",
     "generationMadeBy": "أُعدّت من مادتك بالذكاء الاصطناعي وفُحصت آليًا، وليست امتحانًا رسميًا.",
-    "generationOff": "إعداد الأسئلة غير متاح الآن."
+    "generationOff": "إعداد الأسئلة غير متاح الآن.",
+    "listComma": "،",
+    "lessonsOnPhone": "الدروس تُفتح الآن من تطبيق باكر على هاتفك.",
+    "subjectsEmptyWeb": "لم تنشر مدرستك مواد لصفك بعد.",
+    "skipForward": "السؤال الذي يليه"
   },
   "en": {
     "activities": "Activities",
-    "activitiesIntro": "Learn with maps, experiments and games. Free activities open right away, with no sign-in.",
     "allActivities": "All activities",
-    "generalActivities": "General activities",
     "activityNotFound": "This activity is not available",
     "activityNotFoundHint": "It may have been unpublished, or its link has changed.",
     "startActivity": "Start activity",
@@ -81,11 +75,6 @@
     "signInToOpen": "Sign in to open",
     "paidActivityBody": "This is a paid activity. Sign in to use your credits.",
     "paidActivityOnPhone": "Paid activities open in the Bakir app on your phone for now.",
-    "kindMap": "Map",
-    "kindExperiment": "Experiment",
-    "kindMatching": "Matching and games",
-    "kindFillIn": "Fill in",
-    "kindOther": "Activity",
     "difficultyEasy": "Easy",
     "difficultyMedium": "Medium",
     "difficultyHard": "Hard",
@@ -123,7 +112,6 @@
     "errorAiSourceTooShort": "The material is too short to make questions from.",
     "errorAiSourceTooLong": "The material is too long. Add it in smaller parts.",
     "errorAiInsufficientSource": "The material does not hold enough for this many questions. Choose fewer or add a longer text.",
-    "materialsAbout": "Turn your lessons into practice questions.",
     "materialStatusWorking": "In progress",
     "generationWorkingBody": "Your questions are being made. You can leave this page and come back.",
     "generationReadyNow": "Your private set is ready. Open it to practise.",
@@ -131,6 +119,10 @@
     "generationNoWaste": "Your credits are only used if the questions are ready.",
     "generationUnderstood": "I understand that AI makes these questions and they can contain mistakes.",
     "generationMadeBy": "Made from your material by AI and checked automatically. It is not an official exam.",
-    "generationOff": "Making questions is not available right now."
+    "generationOff": "Making questions is not available right now.",
+    "listComma": ",",
+    "lessonsOnPhone": "Lessons open in the Bakir app on your phone for now.",
+    "subjectsEmptyWeb": "Your school has not published any subjects for your class yet.",
+    "skipForward": "Skip to the next question"
   }
 }

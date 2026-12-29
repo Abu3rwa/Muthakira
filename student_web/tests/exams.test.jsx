@@ -41,11 +41,16 @@ test('the catalogue pages, filters, searches, and is as it was after coming back
   await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(26));
   expect(asked('GET', /^\/exams$/)).toHaveLength(calls);
 
-  await user.click(screen.getByRole('button', { name: 'Filters' }));
-  await user.selectOptions(screen.getByLabelText('Subject'), 'التاريخ');
-  await user.click(screen.getByRole('button', { name: 'Apply' }));
+  const subjects = within(screen.getByRole('group', { name: 'Subject' }));
+  await user.click(subjects.getByRole('button', { name: 'التاريخ' }));
   await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
-  await user.click(screen.getByRole('button', { name: /Remove filter/ }));
+  await user.click(subjects.getAllByRole('button')[0]);
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  const years = within(within(screen.getByRole('dialog')).getByRole('group', { name: 'Year' }));
+  await user.click(years.getAllByRole('button')[0]);
+  await user.click(screen.getByRole('button', { name: 'Apply' }));
+  await waitFor(() => expect(asked('GET', /^\/exams$/).length).toBeGreaterThan(calls + 1));
+  await user.click(await screen.findByRole('button', { name: /Remove filter/ }));
   await user.type(screen.getByRole('searchbox'), '٢٠٢٣');
   await waitFor(() => expect(screen.queryAllByRole('listitem').length).toBeLessThan(26));
 });

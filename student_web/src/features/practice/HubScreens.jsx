@@ -8,8 +8,8 @@ import { useLoad } from '../../ui/useLoad.js';
 import { useSession } from '../auth/session.js';
 import { ExamCard } from '../exams/ExamCard.jsx';
 import { listExams } from '../exams/exams.js';
-import { classLabel } from '../profile/AccountScreens.jsx';
-import { loadOpenPapers, startAttempt } from './practice.js';
+import { classLabel } from '../profile/labels.js';
+import { loadOpenAttempts, loadOpenPapers, startAttempt } from './practice.js';
 
 const PAGE = 8;
 
@@ -29,17 +29,20 @@ const NoPapers = () => {
 export function PracticeHubScreen() {
   const { t } = useApp();
   const { data, failure, reload } = useLoad((signal) => loadOpenPapers({ signal }), []);
+  const open = useLoad((signal) => loadOpenAttempts({ signal }), []);
   const [shown, setShown] = useState(PAGE);
   return (
     <Page title={t('practiceTitle')}>
       <div className="stack stretch gap-md">
+        {data?.failed > 0 && <Notice>{t('partialPapersFailed', { count: data.failed })} <Button variant="text" onClick={reload}>{t('retry')}</Button></Notice>}
         <div className="stack stretch gap-xs">
+          {open.data?.map(({ id, subject: name }) => <Link key={id} className="card primary row continue-card" to={`/practice/session/${id}`}><Icon name="play_circle_outline_rounded" /><span className="grow"><span className="t-title-small" style={{ display: 'block' }}>{t('continueLabel')}</span><span className="t-body-small">{t('continueBody', { paper: name })}</span></span><Chevron /></Link>)}
+          <Entry to="/subjects" icon="library_books_outlined" title={t('subjectsTitle')} body={t('subjectsEntryHint')} />
           <Entry to="/practice/adaptive" icon="insights_outlined" title={t('adaptivePractice')} body={t('adaptiveEntryHint')} />
-          <Entry to="/practice/materials" icon="auto_awesome_mosaic_outlined" title={t('myMaterials')} body={t('materialsAbout')} />
+          <Entry to="/practice/materials" icon="auto_awesome_mosaic_outlined" title={t('myMaterials')} body={t('materialsEntryHint')} />
         </div>
         {!data && !failure && <Loading count={2} lines={3} />}
         {failure && <ErrorView failure={failure} onRetry={reload} />}
-        {data?.failed > 0 && <Notice>{t('partialPapersFailed', { count: data.failed })} <Button variant="text" onClick={reload}>{t('retry')}</Button></Notice>}
         {data && data.papers.length === 0 && data.failed === 0 && <NoPapers />}
         {data?.papers.length > 0 && (
           <section className="stack stretch gap-sm">

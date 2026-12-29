@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { failureMessage, toFailure } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
+import { playAnswer, playSound } from '../../core/sound.js';
 import { Button, Card, Dialog, EmptyView, ErrorView, Icon, IconButton, Loading, Page, Sheet, TextField, snack } from '../../ui/index.jsx';
 import { useLoad } from '../../ui/useLoad.js';
 import { FiguresProvider, RichText, withoutFigures } from '../content/RichText.jsx';
@@ -9,7 +10,8 @@ import { resumeIndex } from '../exams/exams.js';
 import { Path, QuestionText, StimulusBlock } from '../exams/QuestionText.jsx';
 import { AnswerInput } from './AnswerInput.jsx';
 import { Marking } from './Marking.jsx';
-import { INSTRUCTIONS, answersInline, creditOf, hasAnswer, startingAnswer, tidyAnswer } from './answers.js';
+import { OptionsSheet } from './Options.jsx';
+import { INSTRUCTIONS, answersInline, creditOf, hasAnswer, markingNow, startingAnswer, tidyAnswer } from './answers.js';
 import { closeAttempt, getAttempt, loadAttempt, loadDrafts, recordsOf, reportQuestion, saveDraft, sendWaiting, showMarking, submitAnswer, useSentRound, waitingAnswers } from './practice.js';
 
 export function SessionScreen() {
@@ -27,10 +29,11 @@ export function SessionScreen() {
 
 const waitingFor = (attemptId) => new Map(waitingAnswers().filter((item) => item.attemptId === attemptId).map((item) => [item.questionId, item.answer]));
 
-function Session({ attemptId, view, paper, entries, language }) {
+function Session({ attemptId, view: firstView, paper, entries, language }) {
   const { t } = useApp();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [view, setView] = useState(firstView);
   const [records, setRecords] = useState(() => recordsOf(view));
   const [typed, setTyped] = useState(() => ({ ...loadDrafts(attemptId), ...Object.fromEntries(waitingFor(attemptId)) }));
   const [waiting, setWaiting] = useState(() => waitingFor(attemptId));
@@ -53,7 +56,9 @@ function Session({ attemptId, view, paper, entries, language }) {
 
   const setRecord = (next) => setRecords((old) => new Map(old).set(next.question_id, next));
   const refresh = useCallback(async () => {
-    const next = recordsOf(await getAttempt(attemptId));
+    const fresh = await getAttempt(attemptId);
+    const next = recordsOf(fresh);
+    setView(fresh);
     setWaiting(waitingFor(attemptId));
     // The key arrives once, with the answer, so it is carried over.
     setRecords((old) => new Map([...next].map(([id, fresh]) => {
@@ -62,10 +67,10 @@ function Session({ attemptId, view, paper, entries, language }) {
     })));
   }, [attemptId]);
   useEffect(() => { if (sentRound) refresh().catch(() => {}); }, [sentRound, refresh]);
-  const inFlight = [...records.values()].some((item) => item.ai_inflight);
+  const inFlight = [...records.values()].some(markingNow);
   useEffect(() => {
     if (!inFlight) return undefined;
-    const timer = setInterval(() => refresh().catch(() => {}), 5000);
+    const timer = setInterval(() => refresh().catch(() => {}), 3000);
     return () => clearInterval(timer);
   }, [inFlight, refresh]);
 
@@ -78,7 +83,9 @@ function Session({ attemptId, view, paper, entries, language }) {
   async function check() {
     setBusy(true);
     try {
-      setRecord(await submitAnswer(attemptId, question.id, tidyAnswer(answer)));
+      const sent = await submitAnswer(attemptId, question.id, tidyAnswer(answer));
+      playAnswer(sent.marking_status === 'marked' ? Boolean(sent.correct) : null);
+      setRecord(sent);
       showMarking();
       leave(setAgain);
       leave(setWaiting);
@@ -108,6 +115,7 @@ function Session({ attemptId, view, paper, entries, language }) {
     setBusy(true);
     try {
       await closeAttempt(attemptId);
+      if (records.size) playSound('complete');
       navigate(`/practice/session/${attemptId}/result`, { replace: true });
     } catch (error) {
       snack(failureMessage(t, toFailure(error)));
@@ -116,10 +124,16 @@ function Session({ attemptId, view, paper, entries, language }) {
     }
   }
   const state = record ? null : waiting.has(question.id) ? 'waiting' : question.id in typed && ready ? 'draft' : null;
-  const mayRetry = record && !record.ai_inflight && creditOf(record, question.marks) !== 'full';
+  const mayRetry = record && !markingNow(record) && creditOf(record, question.marks) !== 'full';
+  const batch = view.attempt.ai_grading_mode === 'batch';
+  const turn = (step) => { go(index + step); window.scrollTo(0, 0); };
   return (
     <Page title={paper.subject ?? t('practiceTitle')} back="/practice" actions={(
-      <><IconButton icon="grid_view_rounded" label={t('questionNavigator')} onClick={() => setOpen('map')} /><IconButton icon="report_gmailerrorred_rounded" label={t('reportQuestion')} onClick={() => setOpen('report')} /></>
+      <>
+        <IconButton icon="tune_rounded" label={t('sessionOptionsTitle')} onClick={() => setOpen('options')} />
+        <IconButton icon="grid_view_rounded" label={t('questionNavigator')} onClick={() => setOpen('map')} />
+        <MoreMenu items={[['reportQuestion', () => setOpen('report')]]} />
+      </>
     )}>
       <FiguresProvider figures={paper.figures}>
         <div className="stack stretch gap-md">
@@ -127,27 +141,26 @@ function Session({ attemptId, view, paper, entries, language }) {
             <p className="row"><span className="t-label-large grow">{t('questionOf', { current: index + 1, total: entries.length })}</span><span className="t-label-small muted">{t('answeredCount', { count: records.size })}</span></p>
             <div className="bar" aria-hidden="true"><span style={{ width: `${(records.size / entries.length) * 100}%` }} /></div>
           </div>
-          <QuestionCard key={question.id} entry={entry} answered={Boolean(record)}>
+          <Passage stimulus={entry.stimulus} />
+          <QuestionCard key={question.id} entry={entry} number={index + 1}>
             <AnswerInput key={question.id} question={question} language={language} value={answer} onChange={change} disabled={Boolean(record) || busy} revealedKey={record?.key} />
+            {record && <Marking key={`${question.id}.${record.answered_at}`} attemptId={attemptId} record={record} question={question} language={language} offer={view.ai_grading} batch={batch} onChange={setRecord} />}
+            {mayRetry && <div><Button variant="text" icon="refresh_rounded" iconSize={18} onClick={tryAgain}>{t('tryAgain')}</Button></div>}
           </QuestionCard>
-          <p className={`answer-state row t-body-small ${state === 'waiting' ? 'ink-warning' : 'ink-info'}`} role="status">{state && <><Icon name={state === 'waiting' ? 'cloud_off_rounded' : 'edit_note_rounded'} size={18} />{t(state === 'waiting' ? 'waitingToSend' : 'savedOnDevice')}</>}</p>
-          {record && <Marking key={`${question.id}.${record.answered_at}`} attemptId={attemptId} record={record} question={question} language={language} offer={view.ai_grading} batch={view.attempt.ai_grading_mode === 'batch'} onChange={setRecord} />}
-          {mayRetry && <div><Button variant="text" icon="refresh_rounded" iconSize={18} onClick={tryAgain}>{t('tryAgain')}</Button></div>}
-          {last && <Button variant="outlined" onClick={askFinish}>{t('finishPractice')}</Button>}
         </div>
       </FiguresProvider>
-      <div className="bottom-action stack stretch gap-xs">
-        {!record && (
-          <>
-            <Button loading={busy} disabled={!ready} onClick={check}>{t('checkAnswer')}</Button>
-            {!ready && <p className="t-body-small muted center">{t('checkDisabledHint')}</p>}
-          </>
-        )}
+      <div className="bottom-action ruled stack stretch gap-xxs">
+        <p className={`answer-state row t-body-small ${state === 'waiting' ? 'ink-warning' : 'ink-info'}`} role="status">{state && <><Icon name={state === 'waiting' ? 'cloud_off_rounded' : 'edit_note_rounded'} size={18} />{t(state === 'waiting' ? 'waitingToSend' : 'savedOnDevice')}</>}</p>
         <div className="row" style={{ gap: 'var(--space-sm)' }}>
-          <IconButton icon="arrow_back_rounded" label={t('previousQuestion')} tonal disabled={index === 0} onClick={() => go(index - 1)} />
-          <Button variant="outlined" className="grow" disabled={last} onClick={() => go(index + 1)}><span className="row">{t('nextQuestion')}<Icon name="arrow_forward_rounded" size={20} /></span></Button>
+          <IconButton icon="arrow_back_rounded" label={t('previousQuestion')} tonal disabled={index === 0} onClick={() => turn(-1)} />
+          {!record ? <Button className="grow" loading={busy} disabled={!ready} onClick={check}>{t('checkAnswer')}</Button>
+            : last ? <Button className="grow" loading={busy} onClick={askFinish}>{t('finishPractice')}</Button>
+              : <Button className="grow" icon="arrow_forward_rounded" onClick={() => turn(1)}>{t('nextQuestion')}</Button>}
+          <IconButton icon="arrow_forward_rounded" label={record && !last ? t('skipForward') : t('nextQuestion')} tonal disabled={last} onClick={() => turn(1)} />
         </div>
+        {!record && !ready && <p className="t-body-small muted center">{t('checkDisabledHint')}</p>}
       </div>
+      {open === 'options' && <OptionsSheet attempt={view.attempt} offer={view.ai_grading} onChange={async (attempt) => { setView((old) => ({ ...old, attempt: { ...old.attempt, ...attempt } })); await refresh().catch(() => {}); }} onClose={() => setOpen(null)} />}
       {open === 'map' && <QuestionMap entries={entries} records={records} waiting={waiting} current={index} onSelect={(next) => { setOpen(null); go(next); }} onFinish={askFinish} onClose={() => setOpen(null)} />}
       {open === 'report' && <ReportDialog question={question} onClose={() => setOpen(null)} />}
       {open === 'finish' && (
@@ -163,26 +176,58 @@ function Session({ attemptId, view, paper, entries, language }) {
   );
 }
 
-/** The passage, the headings, the question and its answer. */
 /** "Worth 2 marks", counted properly for whole marks. */
-const worth = (t, fmt, marks) => (Number.isInteger(Number(marks)) ? t('marksWorth', { value: Number(marks) }) : t('marksWorthDecimal', { value: fmt.marks(marks) }));
+export const worth = (t, fmt, marks) => (Number.isInteger(Number(marks)) ? t('marksWorth', { value: Number(marks) }) : t('marksWorthDecimal', { value: fmt.marks(marks) }));
 
-export function QuestionCard({ entry: { question, sections, stimulus }, answered, note, children }) {
+/** The text or drawing a question is about. */
+export function Passage({ stimulus }) {
+  const { t } = useApp();
+  if (!stimulus) return null;
+  if (stimulus.kind === 'figure') return <StimulusBlock stimulus={stimulus} />;
+  return <Card className="stack stretch gap-sm"><h2 className="t-title-small">{t('stimulusTitle')}</h2><StimulusBlock stimulus={stimulus} /></Card>;
+}
+
+const TYPES = { mcq: 'exerciseTypeMcq', true_false: 'exerciseTypeTrueFalse', fill_blank: 'exerciseTypeFillBlank', short_answer: 'exerciseTypeShort', essay: 'exerciseTypeEssay' };
+
+/** The headings, the question and its answer, on one card. */
+export function QuestionCard({ entry: { question, sections }, number, children }) {
   const { t, fmt } = useApp();
   const inline = answersInline(question);
-  const given = answered && <p className="t-label-small muted">{t('yourAnswer')}</p>;
+  const type = TYPES[question.type];
   return (
-    <>
-      {stimulus && <Card className="stack stretch gap-sm"><h2 className="t-title-medium">{t('stimulusTitle')}</h2><StimulusBlock stimulus={stimulus} /></Card>}
-      <Card className="stack stretch gap-xs">
-        <p className="row"><Path>{question.path}</Path><span className="t-label-small muted">{[worth(t, fmt, question.marks), note].filter(Boolean).join(' · ')}</span></p>
-        {sections.map((section) => section.text && <RichText key={section.id} className="t-title-small">{section.text}</RichText>)}
-        {!inline && <QuestionText question={question} withTable={false} />}
-        {INSTRUCTIONS[question.type] && <p className="t-body-small muted">{t(INSTRUCTIONS[question.type])}</p>}
-        {inline && <>{given}{children}</>}
-      </Card>
-      {!inline && <Card className="stack stretch gap-xs">{given}{children}</Card>}
-    </>
+    <Card className="stack stretch gap-sm question-card">
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <span className="number t-label-large" aria-hidden="true">{fmt.integer(number)}</span>
+        <span className="grow">{type && <span className="t-label-large" style={{ display: 'block' }}>{t(type)}</span>}{(!type || question.path.includes('.')) && <bdi className="t-label-small muted">{question.path}</bdi>}</span>
+        <span className="t-label-small muted" style={{ textAlign: 'end' }}>{worth(t, fmt, question.marks)}</span>
+      </div>
+      {sections.some((section) => section.text) && <div className="stack stretch gap-xs">{sections.map((section) => section.text && <RichText key={section.id} className="t-title-small">{section.text}</RichText>)}</div>}
+      {!inline && <QuestionText question={question} withTable={false} className="t-title-medium question-words" />}
+      {INSTRUCTIONS[question.type] && <p className="t-body-small muted">{t(INSTRUCTIONS[question.type])}</p>}
+      {!inline && <p className="t-label-small muted" style={{ marginBlockEnd: -4 }}>{t('yourAnswer')}</p>}
+      {children}
+    </Card>
+  );
+}
+
+/** The three dots at the end of the bar. */
+function MoreMenu({ items }) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (event) => { if (!box.current?.contains(event.target)) setOpen(false); };
+    const escape = (event) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+  }, [open]);
+  return (
+    <span ref={box} style={{ position: 'relative' }}>
+      <IconButton icon="more_vert_rounded" label={t('showMore')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      {open && <div className="pop-menu plain t-body-medium" role="menu">{items.map(([key, run]) => <button key={key} type="button" role="menuitem" onClick={() => { setOpen(false); run(); }}>{t(key)}</button>)}</div>}
+    </span>
   );
 }
 

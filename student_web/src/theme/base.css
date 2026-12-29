@@ -11,7 +11,7 @@
   --gutter: var(--space-screen);
   --content-width: 720px;
   --bar-height: 56px;
-  --nav-height: 76px;
+  --nav-height: 57px;
   --ease: cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 @media (max-width: 320px) { :root { --gutter: var(--space-screen-narrow); } }
@@ -211,11 +211,7 @@ button.package[aria-checked='true'] { background: var(--primary-container); bord
 .balance-figure { font-size: calc(57px * var(--text-scale)); font-weight: 700; line-height: 1.1; }
 .terrace { position: absolute; inset-block-start: 0; inset-inline-end: 0; fill: none; stroke: currentColor; stroke-width: 1.2; opacity: 0.14; }
 [dir='rtl'] .terrace { transform: scaleX(-1); }
-.home-balance { border: 0; }
-.home-balance .btn { color: inherit; margin-block: -8px; }
 .credit-bar { display: block; width: 40px; height: 3px; margin-block: 4px var(--space-xs); background: var(--credit); }
-.btn.shortcut { min-height: 60px; padding-inline: var(--space-md); color: var(--on-surface); text-align: start; }
-.btn.shortcut > span { flex: 1; }
 
 /* Papers and their drawings */
 .content { white-space: pre-line; text-align: start; }
@@ -318,13 +314,6 @@ textarea.answer-box { display: block; resize: vertical; min-height: 130px; }
 
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
 .shell > main { flex: 1; min-width: 0; padding-block-end: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
-.nav { position: fixed; inset-block-end: 0; inset-inline: 0; z-index: 10; display: flex; height: calc(var(--nav-height) + env(safe-area-inset-bottom)); padding-block-end: env(safe-area-inset-bottom); background: var(--surface-container-low); }
-.nav a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--on-surface-variant); font-size: calc(var(--nav-label-size) * min(var(--text-scale), 1.2)); font-weight: 500; }
-.nav .pill { display: grid; place-items: center; width: 60px; height: 32px; border-radius: var(--radius-button); transition: background-color 220ms var(--ease); }
-.nav a[aria-current] { color: var(--primary); font-weight: 700; }
-.nav a[aria-current] .pill { background: var(--primary-container); }
-.nav .nav-brand { display: none; }
-.nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The buttons stay in reach at the bottom, even under a short question. */
 .page-body:has(> .bottom-action) { min-height: calc(100dvh - var(--bar-height)); display: flex; flex-direction: column; }
@@ -333,7 +322,6 @@ textarea.answer-box { display: block; resize: vertical; min-height: 130px; }
 @media (max-width: 899px) {
   .shell:not(.pushed) .page-body:has(> .bottom-action) { min-height: calc(100dvh - var(--bar-height) - var(--nav-height) - env(safe-area-inset-bottom)); }
   .shell:not(.pushed) .page-body > .bottom-action { inset-block-end: calc(var(--nav-height) + env(safe-area-inset-bottom)); padding-block-end: var(--space-xs); }
-  .shell.pushed .nav { display: none; }
   .shell.pushed > main { padding-block-end: 0; }
 }
 
@@ -342,11 +330,6 @@ textarea.answer-box { display: block; resize: vertical; min-height: 130px; }
 @media (min-width: 900px) {
   .shell { flex-direction: row; }
   .shell > main { padding-block-end: 0; }
-  .nav { position: sticky; inset: 0 auto auto auto; inset-block-start: 0; flex: none; flex-direction: column; justify-content: flex-start; gap: 4px; width: 232px; height: 100dvh; padding: var(--space-md) var(--space-sm); border-inline-end: 1px solid var(--outline-variant); }
-  .nav a { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-sm); min-height: 52px; padding-inline: var(--space-sm); border-radius: var(--radius-button); font-size: calc(15px * var(--text-scale)); }
-  .nav a[aria-current] { background: var(--primary-container); }
-  .nav .pill, .nav a[aria-current] .pill { width: 24px; background: transparent; }
-  .nav .nav-brand { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-sm) var(--space-md); }
   .app-bar { max-width: calc(var(--content-width) + 2 * var(--gutter)); margin-inline: auto; }
   .app-bar.has-back { padding-inline-start: calc(var(--gutter) - 12px); }
 }

@@ -57,6 +57,9 @@ export function practiceRoutes(store, FakeError) {
       });
       return [200, { attempt: present(attempt), answers, questions: paper, stimuli, figures, ai_grading: offer(store.aiPrice) }];
     }],
+    ['PATCH', /^\/practice\/attempts\/([^/]+)\/ai-marking$/, ({ params: [id], body }) => [200, { attempt: present(Object.assign(find(id), { ai_marking_consent: body.aiMarking })), queued: 0 }]],
+    ['PATCH', /^\/practice\/attempts\/([^/]+)\/model-answer$/, ({ params: [id], body }) => [200, { attempt: present(Object.assign(find(id), { show_model_answer: body.show })) }]],
+    ['GET', /^\/practice\/exams\/([^/]+)\/attempts$/, ({ params: [id] }) => [200, { items: [...store.practice.values()].filter((item) => item.exam_id === id).map(present).reverse() }]],
     ['POST', /^\/practice\/attempts\/([^/]+)\/answers$/, ({ params: [id], body }) => {
       const attempt = find(id);
       if (attempt.status !== 'open') throw new FakeError(409, 'ATTEMPT_CLOSED');

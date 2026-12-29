@@ -49,6 +49,10 @@ const sentAnswer = () => asked('POST', /answers$/).at(-1).body.answer;
 test('practice starts from the paper, checks an answer, explains it, and moves on', async () => {
   const router = open('/exams/e1');
   await user.click(await screen.findByRole('button', { name: 'Start practice' }));
+  // The two choices come before the first question; AI marking is off until asked for.
+  expect(await screen.findByText('Before you start')).toBeInTheDocument();
+  expect(screen.getByRole('switch', { name: /automatic/i })).not.toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Start practice' }));
   expect(await screen.findByText(`Question 1 of ${answerable.length}`)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Check answer' })).toBeDisabled();
   await user.click(screen.getByRole('radio', { name: /مدني/ }));
@@ -171,8 +175,21 @@ test('with too few credits AI marking points to the packages, and when off it sa
   router.unmount();
   server.store.aiPrice = 0;
   open(`/practice/session/p1?question=${at('4.1')}`);
-  expect(await screen.findByText('AI marking is unavailable right now.')).toBeInTheDocument();
+  expect(await screen.findByText('AI tools are not available right now.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'AI marking' })).toBeNull();
+});
+
+test('automatic AI marking asks first, and model answers can be hidden', async () => {
+  await practise('1.1');
+  await user.click(screen.getByRole('button', { name: 'Session options' }));
+  await user.click(await screen.findByRole('switch', { name: /Automatic AI marking/ }));
+  expect(asked('PATCH', /ai-marking$/)).toHaveLength(0);
+  await user.click(within(screen.getAllByRole('dialog').at(-1)).getByRole('button', { name: 'Automatic AI marking' }));
+  await waitFor(() => expect(asked('PATCH', /ai-marking$/).map((item) => item.body)).toEqual([{ aiMarking: true }]));
+  await waitFor(() => expect(screen.getByRole('switch', { name: /Automatic AI marking/ })).toBeChecked());
+  const before = asked('PATCH', /model-answer$/).length;
+  await user.click(screen.getByRole('switch', { name: /model answer/i }));
+  await waitFor(() => expect(asked('PATCH', /model-answer$/)).toHaveLength(before + 1));
 });
 
 test('the map jumps, a report is sent, and finishing leads to the result', async () => {
@@ -180,7 +197,8 @@ test('the map jumps, a report is sent, and finishing leads to the result', async
   await user.click(screen.getByRole('radio', { name: /الخرطوم/ }));
   await check();
   await screen.findByText('Correct');
-  await user.click(screen.getByRole('button', { name: 'Report a question' }));
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Report a question' }));
   const report = within(screen.getByRole('dialog'));
   await user.click(report.getByRole('radio', { name: 'A typo in the text' }));
   await user.type(report.getByRole('textbox'), 'abc');

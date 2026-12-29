@@ -74,10 +74,51 @@ function typeScale(theme, tokens) {
   return scale;
 }
 
+/** The "Manuscript Library" look: its colours for one theme and its type roles. */
+function manuscript(source, tokens, colours, mode) {
+  const body = mustMatch(source, /static ManuscriptTheme _build\(([\s\S]*?)\n  \}\n/, 'manuscript theme')[1];
+  const values = {};
+  const value = (text) => {
+    const literal = text.match(/Color\((0x[0-9A-Fa-f]{8})\)/);
+    return literal ? hex(literal[1]) : colours[text.match(/AppColors\.(\w+)/)?.[1]];
+  };
+  const set = (name, text) => {
+    const [, dark, light] = text.match(/isDark\s*\?\s*([\s\S]+?)\s*:\s*([\s\S]+)/) ?? [null, text, text];
+    const colour = value(mode === 'dark' ? dark : light);
+    if (colour) values[kebab(name)] ??= colour;
+  };
+  for (const [, name, text] of body.matchAll(/(?:final|const) Color (\w+) = ([^;]+);/g)) set(name, text);
+  for (const [, name, text] of body.matchAll(/^      (\w+): ((?:isDark|const Color|Color)[^,]*?),$/gm)) set(name, text);
+  // The home tab names a few more of the same family.
+  const home = namedColours(mustMatch(tokens, new RegExp(`ManuscriptColors ${mode} = ManuscriptColors\\(([\\s\\S]*?)\\n  \\);`), `${mode} home colours`)[1], colours);
+  for (const name of ['gold-light', 'resume-track', 'resume-on-gold', 'resume-shadow']) values[name] = home[name];
+  return values;
+}
+
+function manuscriptType(source) {
+  const roles = {};
+  for (const [, name, args] of source.matchAll(/^      (\w+): _reading\(([\s\S]*?)\),$/gm)) {
+    const [family, size, ink] = args.split(',').map((part) => part.trim());
+    roles[kebab(name)] = {
+      display: family === 'naskh', size: Number(size), ink: kebab(ink),
+      weight: Number(args.match(/FontWeight\.w(\d+)/)?.[1] ?? 700), height: Number(args.match(/height: ([\d.]+)/)[1]),
+    };
+  }
+  return roles;
+}
+
+/** The five jewel-toned book covers, and the tab colour of each on an exam card. */
+function books(tokens, studyUi) {
+  const result = {};
+  for (const [, name, cover, muted] of tokens.matchAll(/BookPalette (\w+) = BookPalette\(\s*background: Color\((\w+)\),\s*muted: Color\((\w+)\)/g)) result[name] = { cover: hex(cover), muted: hex(muted) };
+  for (const [, name, light, dark] of studyUi.matchAll(/BookPalette\.(\w+),\s*Color\((\w+)\),\s*Color\((\w+)\)/g)) Object.assign(result[name], { light: hex(light), dark: hex(dark) });
+  return result;
+}
+
 export async function readDesign() {
-  const [tokens, semantic, theme] = await Promise.all(
-    ['tokens.dart', 'semantic_colors.dart', 'app_theme.dart'].map((file) =>
-      readFile(resolve(flutter, 'lib/core/theme', file), 'utf8')),
+  const [tokens, semantic, theme, pages, studyUi] = await Promise.all(
+    ['core/theme/tokens.dart', 'core/theme/semantic_colors.dart', 'core/theme/app_theme.dart', 'core/theme/manuscript.dart', 'features/subjects/presentation/study_ui.dart'].map((file) =>
+      readFile(resolve(flutter, 'lib', file), 'utf8')),
   );
   const colours = constantColours(tokens);
   const scheme = (mode) => namedColours(
@@ -91,6 +132,8 @@ export async function readDesign() {
     radii: numbers(tokens, 'AppRadii'),
     type: numbers(tokens, 'AppType'),
     scale: typeScale(theme, tokens),
+    manuscript: { light: manuscript(pages, tokens, colours, 'light'), dark: manuscript(pages, tokens, colours, 'dark'), type: manuscriptType(pages) },
+    books: books(tokens, studyUi),
   };
 }
 
@@ -103,10 +146,18 @@ export function renderCss(design) {
   font-weight: ${value.weight};
   letter-spacing: ${value.tracking ? `calc(${value.tracking}px * var(--tracking))` : 'normal'};
 }`).join('\n\n');
+  const pages = (mode) => Object.entries(design.manuscript[mode]).map(([name, value]) => `  --ms-${name}: ${value};`).join('\n');
+  const covers = Object.entries(design.books).map(([name, { cover, muted }]) => `.book-${name} { --cover: ${cover}; --cover-muted: ${muted}; --tab: var(--tab-${name}); }`).join('\n');
+  const tabs = (mode) => Object.entries(design.books).map(([name, book]) => `  --tab-${name}: ${book[mode]};`).join('\n');
+  const roles = Object.entries(design.manuscript.type).map(([name, role]) => `.m-${name} { ${role.display ? 'font-family: var(--display-font); ' : ''}font-size: calc(${role.size}px * var(--text-scale)); line-height: ${role.height}; font-weight: ${role.weight}; letter-spacing: 0; color: var(--ms-${role.ink}); }`).join('\n');
   return `/* Generated from the Flutter app by scripts/sync-from-flutter.mjs. Do not edit. */
 :root {
   color-scheme: light;
 ${colours(design.light)}
+
+${pages('light')}
+
+${tabs('light')}
 
 ${lengths('space', design.spacing)}
 
@@ -121,9 +172,17 @@ ${lengths('radius', design.radii)}
 :root[data-theme='dark'] {
   color-scheme: dark;
 ${colours(design.dark)}
+
+${pages('dark')}
+
+${tabs('dark')}
 }
 
 ${type}
+
+${roles}
+
+${covers}
 `;
 }
 

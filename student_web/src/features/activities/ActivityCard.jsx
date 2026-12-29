@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../../core/l10n.js';
-import { Badge, ContentText, Icon } from '../../ui/index.jsx';
+import { Chevron, ContentText, Icon } from '../../ui/index.jsx';
 import { isPaid } from './activities.js';
 
 const KINDS = {
-  map: ['kindMap', 'public_outlined'], experiment: ['kindExperiment', 'science_outlined'], matching: ['kindMatching', 'extension_outlined'],
-  fill_in: ['kindFillIn', 'edit_note_outlined'], other: ['kindOther', 'auto_awesome_outlined'],
+  map: ['activityKindMap', 'public_outlined'], experiment: ['activityKindExperiment', 'science_outlined'], matching: ['activityKindMatching', 'extension_outlined'],
+  fill_in: ['activityKindFillIn', 'edit_note_outlined'], other: ['activityKindOther', 'widgets_outlined'],
 };
 const DIFFICULTY = { easy: 'difficultyEasy', medium: 'difficultyMedium', hard: 'difficultyHard' };
 
@@ -20,27 +20,30 @@ export function useFacts(activity) {
   const price = isPaid(activity) && activity.price_credits
     ? t('activityPrice', { credits: t('creditsCount', { count: activity.price_credits }), days: t('daysCount', { count: activity.duration_days ?? 0 }) })
     : null;
-  return { facts: facts.join(' · '), icon, price, fmt };
+  const brief = [t(kind), activity.minutes ? t('activityMinutes', { minutes: fmt.integer(activity.minutes) }) : null].filter(Boolean).join(' · ');
+  return { facts: facts.join(' · '), brief, icon, price };
 }
 
 export const AccessBadge = ({ activity }) => {
   const { t } = useApp();
-  return isPaid(activity)
-    ? <Badge tone="credit" icon="lock_outline_rounded">{activity.price_credits ? t('creditsCount', { count: activity.price_credits }) : t('locked')}</Badge>
-    : <Badge tone="success" icon="lock_open_rounded">{t('free')}</Badge>;
+  const locked = isPaid(activity);
+  return <span className={`activity-badge t-label-small ${locked ? 'locked' : ''}`}><Icon name={locked ? 'lock_outline_rounded' : 'check_circle_outline_filled'} size={14} />{t(locked ? 'activityBadgeLocked' : 'activityBadgeFree')}</span>;
 };
 
 export function ActivityCard({ activity }) {
-  const { facts, icon } = useFacts(activity);
+  const { t, fmt } = useApp();
+  const { brief, icon } = useFacts(activity);
   return (
     <Link className="card" to={`/activities/${activity.id}`}>
       <div className="row" style={{ alignItems: 'flex-start', gap: 'var(--space-sm)' }}>
-        <span className="mark" style={{ width: 44, height: 44, borderRadius: 'var(--radius-input)' }}><Icon name={icon} size={24} /></span>
-        <div className="grow stack gap-xxs">
-          <ContentText as="h3" className="t-title-medium">{activity.title}</ContentText>
-          <p className="t-body-small muted">{facts}</p>
-          <div style={{ paddingBlockStart: 4 }}><AccessBadge activity={activity} /></div>
+        <span className="mark" style={{ width: 48, height: 48, borderRadius: 'var(--radius-card)' }}><Icon name={icon} size={24} /></span>
+        <div className="grow stack" style={{ gap: 2 }}>
+          <ContentText as="h3" className="t-title-medium two-lines">{activity.title}</ContentText>
+          <p className="t-body-small muted one-line">{activity.subject?.name ?? t('activitiesGeneral')}</p>
+          <p className="row wrap t-body-small muted" style={{ gap: '4px 8px', paddingBlockStart: 6 }}><AccessBadge activity={activity} />{brief}</p>
+          {isPaid(activity) && activity.price_credits > 0 && activity.duration_days && <p className="t-body-small error-text">{t('activityLockedNote', { credits: fmt.integer(activity.price_credits), days: fmt.integer(activity.duration_days) })}</p>}
         </div>
+        <span className="muted"><Chevron size={24} /></span>
       </div>
     </Link>
   );

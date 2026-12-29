@@ -61,17 +61,18 @@ export function PasswordField(props) {
   );
 }
 
-export function SelectField({ label, value, options, onChange, error, hint, noneLabel }) {
+export function SelectField({ label, value, options, onChange, error, hint, noneLabel, icon }) {
   const id = useId();
   return (
     <div className={`field ${error ? 'invalid' : ''}`}>
-      <div className="field-box">
+      <div className={`field-box ${icon ? 'with-icon' : ''}`}>
+        {icon && <Icon name={icon} className="field-icon" />}
         <select id={id} className="field-input" value={value ?? ''} aria-invalid={Boolean(error)} onChange={(event) => onChange(event.target.value || null)}>
           <option value="" disabled={!noneLabel}>{noneLabel ?? hint ?? ''}</option>
           {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
         <label className={`field-label t-body-medium up`} htmlFor={id}>{label}</label>
-        <Icon name="expand_more_rounded" className="select-arrow" />
+        <Icon name="arrow_drop_down_filled" className="select-arrow" />
       </div>
       {error && <span className="field-note t-body-small" role="alert">{error}</span>}
     </div>
@@ -90,6 +91,14 @@ export const Segmented = ({ label, options, value, onChange, wide }) => (
 
 export const Checkbox = ({ checked, onChange, children }) => (
   <label className="check"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} /><span>{children}</span></label>
+);
+
+export const Switch = ({ checked, onChange, label, hint, icon, disabled }) => (
+  <label className={`switch-row ${disabled ? 'off' : ''}`}>
+    {icon && <span className="muted"><Icon name={icon} /></span>}
+    <span className="grow"><span className="t-body-large" style={{ display: 'block' }}>{label}</span>{hint && <span className="t-body-small muted">{hint}</span>}</span>
+    <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+  </label>
 );
 
 export const Card = ({ children, className = '', pad = true, ...rest }) => <div className={`card ${pad ? 'pad' : ''} ${className}`} {...rest}>{children}</div>;
@@ -254,7 +263,7 @@ export const AppMark = ({ size = 48 }) => (
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex="0"]';
 
-function Modal({ label, onClose, className, bottom, children }) {
+export function Modal({ label, onClose, className, bottom, scrim = bottom ? 'bottom' : '', children }) {
   const box = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -281,7 +290,7 @@ function Modal({ label, onClose, className, bottom, children }) {
     };
   }, []);
   return createPortal(
-    <div className={`scrim ${bottom ? 'bottom' : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
+    <div className={`scrim ${scrim}`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
       <div ref={box} className={className} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>{children}</div>
     </div>, document.body);
 }
@@ -294,8 +303,8 @@ export const Dialog = ({ title, onClose, actions, wide, children }) => (
   </Modal>
 );
 
-export const Sheet = ({ title, onClose, children }) => (
-  <Modal label={title} onClose={onClose} className="sheet" bottom>
+export const Sheet = ({ title, onClose, className = '', children }) => (
+  <Modal label={title} onClose={onClose} className={`sheet ${className}`} bottom>
     {title && <h2 className="t-title-large" style={{ paddingBlockEnd: 'var(--space-md)' }}>{title}</h2>}
     {children}
   </Modal>

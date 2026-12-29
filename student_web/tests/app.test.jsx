@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, test } from 'vitest';
 import { App, routes } from '../src/app/App.jsx';
 import { setTransport, tokens } from '../src/core/api.js';
-import { reloadPrefs, setPref } from '../src/core/prefs.js';
+import { markSeen, prefs, reloadPrefs, setPref } from '../src/core/prefs.js';
 import { createFakeServer } from '../src/dev/fakeServer.js';
 import { session } from '../src/features/auth/session.js';
 import { saveProgress } from '../src/features/activities/activities.js';
@@ -52,20 +52,37 @@ test('a visitor meets sign-in on a paid activity and returns to it', async () =>
   await at(router, '/activities/a5');
 });
 
-test('subject chips filter the list', async () => {
+test('the subject menu filters the list', async () => {
   open('/activities');
-  await user.click(await screen.findByRole('button', { name: /English Literature/ }));
+  await user.selectOptions(await screen.findByLabelText('Subject'), 'English Literature');
   await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
   expect(screen.getByText('Things Fall Apart: Chapter 1')).toBeInTheDocument();
 });
 
 test('student pages send a visitor to welcome', async () => {
+  markSeen('onboarding');
   for (const path of ['/home', '/exams', '/practice', '/wallet', '/payments', '/profile']) {
     const router = createMemoryRouter(routes, { initialEntries: [path] });
     const view = render(<App router={router} />);
     await at(router, '/welcome');
     view.unmount();
   }
+});
+
+test('the intro comes once: a question to try, then sign-up', async () => {
+  const router = open('/');
+  await at(router, '/onboarding');
+  await user.click(await screen.findByRole('button', { name: 'التالي' }));
+  await user.click(screen.getByRole('button', { name: 'التالي' }));
+  await user.click(screen.getByRole('button', { name: /فاعل مرفوع/ }));
+  expect(screen.getByText('ليست هذه. الصحيح: «مبتدأ مرفوع».')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'إعادة السؤال' }));
+  await user.click(screen.getByRole('button', { name: /مبتدأ مرفوع/ }));
+  expect(screen.getByText(/أحسنت/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'ابدأ الآن' }));
+  await at(router, '/signup');
+  await act(() => router.navigate('/welcome'));
+  await at(router, '/welcome');
 });
 
 test('a signed-in student skips welcome; a blocked one stays on the blocked page', async () => {
@@ -103,6 +120,8 @@ test('answers of a signed-in student reach the account; a visitor\'s stay in the
   say('task', { id: 'q1', status: 'correct', attempts: 1 });
   say('complete', undefined);
   await waitFor(() => expect(asked('POST', /complete$/)).toHaveLength(1));
+  // The same summary as on the phone.
+  expect(await screen.findByText('Correct first try: 1')).toBeInTheDocument();
   expect([...server.store.attempts.values()][0].tasks).toEqual([{ id: 'q1', status: 'correct', attempts: 1 }]);
 });
 
