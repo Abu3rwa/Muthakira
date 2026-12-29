@@ -12,6 +12,13 @@ node_modules/
 /.pdf_pages/
 /.preview/
 /student_app/screenshots/
+# Local planning notes
+/*_PLAN.md
+/*_PROMPT.md
+/EXERCISES_REVIEW.md
+/PLATFORM_REVIEW_AND_TEACHER_REVIEWS.md
+/SUBJECTS_FEATURE.md
+.firebase/
 .env
 .env.local
 *.log
