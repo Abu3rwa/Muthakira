@@ -286,8 +286,8 @@ function Modal({ label, onClose, className, bottom, children }) {
     </div>, document.body);
 }
 
-export const Dialog = ({ title, onClose, actions, children }) => (
-  <Modal label={title} onClose={onClose} className="dialog">
+export const Dialog = ({ title, onClose, actions, wide, children }) => (
+  <Modal label={title} onClose={onClose} className={wide ? 'dialog wide' : 'dialog'}>
     <h2 className="t-title-large" style={{ paddingBlockEnd: 'var(--space-md)' }}>{title}</h2>
     <div className="t-body-medium stack gap-sm">{children}</div>
     <div className="actions">{actions}</div>

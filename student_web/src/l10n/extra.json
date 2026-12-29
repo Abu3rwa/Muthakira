@@ -46,7 +46,11 @@
     "entryReferral": "رصيد دعوة",
     "entryRefund": "رصيد مسترد",
     "zoomIn": "تكبير الصورة",
-    "zoomOut": "تصغير الصورة"
+    "zoomOut": "تصغير الصورة",
+    "clearSearch": "مسح البحث",
+    "removeFilter": "إزالة التصفية",
+    "figure": "رسم توضيحي",
+    "figureMissing": "الرسم غير متاح"
   },
   "en": {
     "activities": "Activities",
@@ -95,6 +99,10 @@
     "entryReferral": "Referral credits",
     "entryRefund": "Credits returned",
     "zoomIn": "Enlarge image",
-    "zoomOut": "Shrink image"
+    "zoomOut": "Shrink image",
+    "clearSearch": "Clear search",
+    "removeFilter": "Remove filter",
+    "figure": "Figure",
+    "figureMissing": "Figure not available"
   }
 }

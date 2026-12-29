@@ -15,8 +15,10 @@ const THIRTY_DAYS = 30 * 86_400_000;
 function LedgerRow({ entry, showDate = true }) {
   const { t, fmt } = useApp();
   const credit = entry.amount > 0;
-  const key = ENTRY[entry.entry_type];
-  const reason = (entry.reason ?? '').trim();
+  // The server marks what credits were spent on as `exam_unlock:<paper>`.
+  const [, code] = /^([a-z_]+):/.exec(entry.reason ?? '') ?? [];
+  const key = ENTRY[code] ?? ENTRY[entry.entry_type];
+  const reason = code ? '' : (entry.reason ?? '').trim();
   return (
     <div className="ledger-row">
       <span style={{ color: credit ? 'var(--primary)' : 'var(--error)' }}><Icon name={credit ? 'add_circle_outline_filled' : 'remove_circle_outline_filled'} /></span>

@@ -14,8 +14,8 @@ export function HomeScreen() {
   const { t } = useApp();
   const { user, profile } = useSession();
   const navigate = useNavigate();
-  const papers = useLoad((signal) => listExams({ limit: 6, signal }), []);
-  const activities = useLoad((signal) => listActivities({ subject: '', signal }), []);
+  const papers = useLoad((signal) => listExams({ limit: 6, signal }), [], 'home.papers');
+  const activities = useLoad((signal) => listActivities({ subject: '', signal }), [], 'home.activities');
   const context = [classLabel(t, profile?.class_level), streamLabel(t, profile?.stream)].filter(Boolean).join(' · ');
   return (
     <Page title={t('appName')} actions={<IconButton icon="settings_outlined" label={t('settingsTitle')} onClick={() => navigate('/settings')} />}>

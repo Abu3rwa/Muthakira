@@ -1,6 +1,7 @@
 import { api, setSessionExpiredHandler, tokens } from '../../core/api.js';
 import { toWesternDigits } from '../../core/digits.js';
 import { AppFailure, toFailure } from '../../core/errors.js';
+import { forget } from '../../core/kept.js';
 import { clearUserPrefs } from '../../core/prefs.js';
 import { createStore, useStore } from '../../core/store.js';
 import { loadWallet, resetWallet } from '../wallet/wallet.js';
@@ -23,6 +24,7 @@ function adopt({ user, profile }) {
 function leave(status) {
   tokens.clear();
   clearUserPrefs();
+  forget();
   resetWallet(session.get().user?.id);
   session.set({ ...empty, status });
 }

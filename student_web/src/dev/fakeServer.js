@@ -4,7 +4,7 @@
  * only bundled when VITE_FAKE_API=1, never in a production build.
  */
 import { fakeActivities } from './fakeActivities.js';
-import { fakeExams } from './fakeExams.js';
+import { examRoutes, fakeExams } from './fakeExams.js';
 import { fakeMoney, moneyRoutes } from './fakeMoney.js';
 
 class FakeError extends Error {
@@ -21,6 +21,7 @@ export function createFakeServer({ latency = 0 } = {}) {
     activities: fakeActivities(),
     attempts: new Map(),
     exams: fakeExams(),
+    unlocked: new Set(),
     ...fakeMoney(),
     validAccess: new Set(),
     validRefresh: new Set(),
@@ -96,13 +97,7 @@ export function createFakeServer({ latency = 0 } = {}) {
     ['GET', /^\/auth\/me$/, () => [200, { ...session(), wallet: store.wallet }]],
     ['GET', /^\/wallet$/, () => [200, store.wallet]],
     ...moneyRoutes(store, FakeError),
-    ['GET', /^\/exams$/, ({ query }) => {
-      const limit = Number(query.get('limit') ?? 20);
-      const skip = Number(query.get('skip') ?? 0);
-      const rows = store.exams.filter((exam) => ['subject', 'class_level', 'stream', 'language'].every((key) => !query.get(key) || exam[key] === query.get(key))
-        && (!query.get('exam_year') || exam.exam_year === Number(query.get('exam_year'))));
-      return [200, { items: rows.slice(skip, skip + limit), total: rows.length, limit, skip }];
-    }],
+    ...examRoutes(store, FakeError),
     ['POST', /^\/simulations\/([^/]+)\/attempts$/, ({ params: [id] }) => {
       const current = [...store.attempts.values()].find((item) => item.simulation_id === id && item.status === 'open');
       const attempt = current ?? { id: `att_${store.attempts.size + 1}`, simulation_id: id, status: 'open', tasks: [], state: null };

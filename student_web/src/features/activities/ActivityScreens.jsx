@@ -56,8 +56,8 @@ export function ActivityListScreen() {
   const { status } = useSession();
   const [search, setSearch] = useSearchParams();
   const subject = search.get('subject') ?? '';
-  const subjects = useLoad((signal) => listSubjects({ signal }), []);
-  const list = useLoad((signal) => listActivities({ subject, signal }), [subject]);
+  const subjects = useLoad((signal) => listSubjects({ signal }), [], 'activities.subjects');
+  const list = useLoad((signal) => listActivities({ subject, signal }), [], `activities.list.${subject}`);
   const [more, setMore] = useState({ busy: false, failure: null });
   const signedOut = status !== 'signedIn';
 

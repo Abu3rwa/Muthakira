@@ -7,6 +7,7 @@ import { restoreSession, useSession } from '../features/auth/session.js';
 import { PackagesScreen, PaymentDetailScreen, PaymentsScreen } from '../features/payments/PaymentScreens.jsx';
 import { SubmitReceiptScreen } from '../features/payments/SubmitReceiptScreen.jsx';
 import { LedgerScreen, WalletScreen } from '../features/wallet/WalletScreens.jsx';
+import { AnswerKeysScreen, ExamDetailScreen, ExamListScreen, PaperScreen } from '../features/exams/ExamScreens.jsx';
 import { HomeScreen } from '../features/home/HomeScreen.jsx';
 import { AboutScreen, DiagnosticsScreen, ProfileScreen, SettingsScreen, SupportScreen } from '../features/profile/AccountScreens.jsx';
 import { BlockedScreen, MaintenanceScreen, NotFoundScreen, PrivacyScreen, SplashScreen, TermsScreen } from '../features/system/SystemScreens.jsx';
@@ -69,7 +70,10 @@ export const routes = [{
         element: <AppShell />,
         children: [
           { path: '/home', element: <HomeScreen /> },
-          { path: '/exams/*', element: <ComingPhase title="examsTitle" /> },
+          { path: '/exams', element: <ExamListScreen /> },
+          { path: '/exams/:id', element: <ExamDetailScreen /> },
+          { path: '/exams/:id/paper', element: <PaperScreen /> },
+          { path: '/exams/:id/keys', element: <AnswerKeysScreen /> },
           { path: '/practice/*', element: <ComingPhase title="practiceTitle" /> },
           { path: '/wallet', element: <WalletScreen /> },
           { path: '/profile', element: <ProfileScreen /> },
