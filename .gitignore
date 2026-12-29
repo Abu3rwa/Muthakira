@@ -19,6 +19,8 @@ node_modules/
 /PLATFORM_REVIEW_AND_TEACHER_REVIEWS.md
 /SUBJECTS_FEATURE.md
 .firebase/
+# The server is its own repository (Muthakira_server).
+/api/
 .env
 .env.local
 *.log
