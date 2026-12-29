@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { appInfo } from '../../core/env.js';
 import { useApp } from '../../core/l10n.js';
 import { AppMark, Button, CopyField, Icon, Page, Spinner, usePageTitle } from '../../ui/index.jsx';
+import { useOnline } from '../../ui/useOnline.js';
 import { signOut } from '../auth/session.js';
 
 export function SplashScreen() {
@@ -75,3 +76,14 @@ function LegalScreen({ title, body }) {
 export const TermsScreen = () => <LegalScreen title="termsTitle" body="termsBody" />;
 export const PrivacyScreen = () => <LegalScreen title="privacyTitle" body="privacyBody" />;
 
+
+/** A part of the app could not be fetched, or something went wrong while drawing it. */
+export function BrokenScreen() {
+  const { t } = useApp();
+  const online = useOnline();
+  return (
+    <MessageScreen icon={online ? 'error_outline_filled' : 'wifi_off_outlined'} title={t('errorTitle')} body={t(online ? 'errorUnknown' : 'errorNetworkError')}>
+      <Button icon="refresh_filled" onClick={() => window.location.reload()}>{t('retry')}</Button>
+    </MessageScreen>
+  );
+}

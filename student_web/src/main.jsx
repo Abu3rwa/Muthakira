@@ -17,3 +17,8 @@ async function start() {
 }
 
 void start();
+
+// The offline copy is fetched after the page is up, never in its way.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}

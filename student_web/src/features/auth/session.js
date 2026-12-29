@@ -3,6 +3,7 @@ import { toWesternDigits } from '../../core/digits.js';
 import { AppFailure, toFailure } from '../../core/errors.js';
 import { forget } from '../../core/kept.js';
 import { clearUserPrefs } from '../../core/prefs.js';
+import { storage } from '../../core/storage.js';
 import { createStore, useStore } from '../../core/store.js';
 import { loadWallet, resetWallet } from '../wallet/wallet.js';
 
@@ -13,16 +14,22 @@ const empty = { status: 'unknown', user: null, profile: null, recoveryCode: null
 export const session = createStore(empty);
 export const useSession = () => useStore(session);
 
+/** Who used the app last, so it opens at once while the server is asked. */
+const LAST = 'auth.last_session';
+
 const normaliseEmail = (raw) => toWesternDigits(raw.trim()).toLowerCase();
 
 function adopt({ user, profile }) {
   const blocked = user?.status === 'blocked';
   session.set({ status: blocked ? 'blocked' : 'signedIn', user, profile: profile ?? session.get().profile });
-  if (!blocked) void loadWallet(user.id);
+  if (blocked) return;
+  storage.setJson(LAST, { user, profile: session.get().profile });
+  void loadWallet(user.id);
 }
 
 function leave(status) {
   tokens.clear();
+  storage.remove(LAST);
   clearUserPrefs();
   forget();
   resetWallet(session.get().user?.id);
@@ -34,6 +41,12 @@ setSessionExpiredHandler((code) => leave(code === 'ACCOUNT_BLOCKED' ? 'blocked' 
 export async function restoreSession() {
   if (!tokens.access()) {
     session.set({ status: 'signedOut' });
+    return;
+  }
+  const last = storage.getJson(LAST, null);
+  if (last?.user?.id) {
+    adopt(last);
+    void refreshProfile();
     return;
   }
   try {

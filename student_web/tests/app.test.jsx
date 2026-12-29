@@ -116,3 +116,30 @@ test('starting again clears only this activity', async () => {
   await waitFor(() => expect(screen.getByTitle('عواصم الولايات السودانية').getAttribute('srcdoc')).not.toContain('{"stars":"3"}'));
   expect(JSON.stringify(localStorage)).toContain('stars');
 });
+
+test('a known student opens the app without a connection and stays signed in', async () => {
+  signedIn();
+  const first = createMemoryRouter(routes, { initialEntries: ['/exams/e1'] });
+  const view = render(<App router={first} />);
+  await screen.findByRole('button', { name: 'Start practice' });
+  view.unmount();
+  session.set({ status: 'unknown', user: null, profile: null });
+  setTransport(() => Promise.reject(new TypeError('offline')));
+  const router = open('/exams/e1');
+  expect(await screen.findByRole('button', { name: 'Start practice' })).toBeInTheDocument();
+  await at(router, '/exams/e1');
+  expect(session.get().status).toBe('signedIn');
+});
+
+test('a session that ended elsewhere closes here too, with nothing left behind', async () => {
+  signedIn();
+  const first = createMemoryRouter(routes, { initialEntries: ['/exams/e1'] });
+  const view = render(<App router={first} />);
+  await screen.findByRole('button', { name: 'Start practice' });
+  view.unmount();
+  session.set({ status: 'unknown', user: null, profile: null });
+  tokens.save({ access_token: 'ended', refresh_token: 'ended' });
+  const router = open('/exams/e1');
+  await at(router, '/welcome');
+  expect(Object.keys(localStorage).filter((key) => /^(auth|cache)\./.test(key))).toEqual([]);
+});

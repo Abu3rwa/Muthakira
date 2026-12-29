@@ -3,7 +3,7 @@ import { useApp } from '../../core/l10n.js';
 import { useLoad } from '../../ui/useLoad.js';
 import { Button, Chevron, EmptyView, ErrorView, Icon, IconButton, Loading, Page, SectionHeader, Spinner } from '../../ui/index.jsx';
 import { listActivities } from '../activities/activities.js';
-import { ActivityCard } from '../activities/ActivityScreens.jsx';
+import { ActivityCard } from '../activities/ActivityCard.jsx';
 import { useSession } from '../auth/session.js';
 import { ExamCard } from '../exams/ExamCard.jsx';
 import { listExams } from '../exams/exams.js';
