@@ -53,21 +53,22 @@ test('leaving asks first', async () => {
   await waitFor(() => expect(session.get().status).toBe('signedOut'));
 });
 
-test('subjects stand on a shelf for each class; lessons say they are on the phone', async () => {
-  open('/subjects');
-  const book = await screen.findByRole('button', { name: /الرياضيات/ });
+test('subjects stand on a shelf for each class, and a book opens', async () => {
+  const router = open('/subjects');
+  const book = await screen.findByRole('link', { name: /الرياضيات/ });
   expect(screen.getAllByRole('list').filter((list) => list.className.includes('shelf-grid'))).toHaveLength(2);
   await user.click(book);
-  expect(await screen.findByText(/lessons.*phone/i)).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 2, name: 'الرياضيات' })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe('/subjects/lib-math');
 });
 
 test('the shelf still shows when the server cannot be reached', async () => {
   const router = open('/subjects');
-  await screen.findByRole('button', { name: /الرياضيات/ });
+  await screen.findByRole('link', { name: /الرياضيات/ });
   setTransport(() => Promise.reject(new TypeError('offline')));
   await act(() => router.navigate('/exams'));
   await act(() => router.navigate('/subjects'));
-  expect(await screen.findByRole('button', { name: /الرياضيات/ })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: /الرياضيات/ })).toBeInTheDocument();
 });
 
 test('the language page changes the whole app at once', async () => {

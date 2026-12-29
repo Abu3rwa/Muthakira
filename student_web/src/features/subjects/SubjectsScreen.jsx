@@ -1,20 +1,36 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { failureMessage } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
-import { Button, Icon, IconButton, snack } from '../../ui/index.jsx';
-import { BookCover, LibraryPage, LibrarySearch, Plank, SectionRule, TopAction, bookFamily } from '../../ui/manuscript.jsx';
+import { Button, Icon, IconButton } from '../../ui/index.jsx';
+import { BookCover, GoldProgress, LibraryPage, LibrarySearch, Plank, SectionRule, TopAction, bookFamily } from '../../ui/manuscript.jsx';
 import { useSession } from '../auth/session.js';
 import { classLabel } from '../profile/labels.js';
 import { useLibrary } from './library.js';
+import { bookStats, useStudy } from './study.js';
 
-/** Lessons are still read in the phone app, so a book says so instead of opening. */
-export function Book({ book, status }) {
-  const { t } = useApp();
-  const lessons = t('subjectsLessonCount', { count: book.lessons });
+/** What a book's cover and its voice label say about how far the student is. */
+export function useProgress() {
+  const { t, fmt } = useApp();
+  const { index } = useLibrary();
+  const study = useStudy();
+  return (book) => {
+    const stats = index?.[book.id] ? bookStats(study, index[book.id]) : { lessons: book.lessons, done: 0, progress: 0 };
+    const percent = fmt.integer(Math.round(stats.progress * 100));
+    const said = [book.name, t('subjectsLessonCount', { count: stats.lessons }), stats.lessons > 0 && t('completedPercent', { count: percent })].filter(Boolean).join(t('listComma') + ' ');
+    return { ...stats, percent, said };
+  };
+}
+
+/** A book on the home shelf: its cover says how much of it is read. */
+export function ShelfBook({ book }) {
+  const { t, fmt } = useApp();
+  const stats = useProgress()(book);
   return (
-    <button type="button" className="book-button" aria-label={`${book.name}${t('listComma')} ${lessons}`} onClick={() => snack(t('lessonsOnPhone'))}>
-      <BookCover family={bookFamily(book.id, book.family)} title={book.name} status={status && lessons} />
-    </button>
+    <Link className="book-button" to={`/subjects/${book.id}`} aria-label={stats.said}>
+      <BookCover family={bookFamily(book.id, book.family)} title={book.name} progress={stats.lessons > 0 ? stats.progress : undefined}
+        status={stats.lessons > 0 ? t('homeBookLessons', { done: fmt.integer(stats.done), total: fmt.integer(stats.lessons) }) : t('subjectsLessonCount', { count: 0 })} />
+    </Link>
   );
 }
 
@@ -34,6 +50,7 @@ export function SubjectsScreen() {
   const { t } = useApp();
   const { profile } = useSession();
   const { books, checking, failure, refresh } = useLibrary();
+  const progress = useProgress();
   const [query, setQuery] = useState(null);
   const own = String(profile?.class_level ?? '').replace('secondary_', '') || '1';
   const wanted = (query ?? '').trim().toLowerCase();
@@ -48,7 +65,7 @@ export function SubjectsScreen() {
         <>
           {query !== null && <div style={{ paddingBlockEnd: 8 }}><LibrarySearch autoFocus value={query} onChange={setQuery} label={t('search')} /></div>}
           {failure && <StaleLine failure={failure} busy={checking} onRetry={refresh} />}
-          {visible.length === 0 && <p className="m-label center" style={{ paddingBlock: 40 }}>{t('subjectsNoMatches')}</p>}
+          {visible.length === 0 && <div className="center" style={{ paddingBlock: 40, color: 'var(--ms-ink-faint)' }}><Icon name="search_off_rounded" size={32} /><p className="m-label" style={{ paddingBlockStart: 10 }}>{t('subjectsNoMatches')}</p></div>}
           {levels.map((level, index) => {
             const shelf = visible.filter((book) => book.classLevel === level);
             const label = classLabel(t, level);
@@ -56,18 +73,24 @@ export function SubjectsScreen() {
               <section key={level} style={{ paddingBlockStart: index ? 26 : 2 }}>
                 <SectionRule title={label ? t('shelfOf', { level: label }) : t('navSubjects')} meta={t('subjectsCount', { count: shelf.length })} />
                 <ul className="shelf-grid" style={{ paddingBlockStart: 16 }}>
-                  {shelf.map((book) => (
-                    <li key={book.id} className="shelf-book">
-                      <Book book={book} />
-                      <div style={{ paddingBlock: '6px 10px' }}><Plank /></div>
-                      <p className="m-meta">{t('bookMeta', { books: 1, lessons: book.lessons })}</p>
-                    </li>
-                  ))}
+                  {shelf.map((book) => {
+                    const stats = progress(book);
+                    return (
+                      <li key={book.id}>
+                        <Link className="shelf-book" to={`/subjects/${book.id}`} aria-label={stats.said}>
+                          <BookCover family={bookFamily(book.id, book.family)} title={book.name} />
+                          <span style={{ display: 'block', paddingBlock: '6px 10px' }}><Plank /></span>
+                          <span className="m-meta two-lines" style={{ lineHeight: 1.5 }}>{t('bookMeta', { books: 1, lessons: stats.lessons })}</span>
+                          {stats.lessons > 0 && <span style={{ display: 'block', paddingBlockStart: 6 }}><GoldProgress value={stats.progress} /></span>}
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             );
           })}
-          <PhoneNote />
+          <PrivateNote />
         </>
       ) : checking && !failure ? <ShelfSkeleton /> : (
         <div className="stack stretch center" style={{ paddingBlockStart: 12 }}>
@@ -76,16 +99,16 @@ export function SubjectsScreen() {
           <h2 className="m-screen-title" style={{ paddingBlock: '24px 8px' }}>{t(failure ? 'subjectsSyncFailedTitle' : 'subjectsEmpty')}</h2>
           <p className="m-label" style={{ fontWeight: 400, lineHeight: 1.6, paddingBlockEnd: 20 }}>{failure ? <>{t('subjectsSyncFailedHint')} {failureMessage(t, failure)}</> : t('subjectsEmptyWeb')}</p>
           <Button icon="refresh_rounded" loading={checking} onClick={refresh}>{t(failure ? 'retry' : 'subjectsRefresh')}</Button>
-          <PhoneNote />
+          <PrivateNote />
         </div>
       )}
     </LibraryPage>
   );
 }
 
-const PhoneNote = () => {
+const PrivateNote = () => {
   const { t } = useApp();
-  return <p className="quiet-line" style={{ paddingBlockStart: 24, alignItems: 'flex-start', textAlign: 'start' }}><Icon name="smartphone_outlined" size={14} /><span>{t('lessonsOnPhone')}</span></p>;
+  return <p className="quiet-line private-note"><Icon name="lock_outline_rounded" size={16} /><span>{t('subjectsPrivateWeb')}</span></p>;
 };
 
 function ShelfSkeleton() {

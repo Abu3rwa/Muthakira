@@ -12,8 +12,10 @@ const folders = { rounded: 'round', outlined: 'outlined', filled: 'filled' };
 
 // Flutter names that Google's own set files under another name.
 const aliases = {
+  bookmark_outline_rounded: 'round/bookmark_border',
   copy_rounded: 'round/content_copy',
   info_outline_rounded: 'outlined/info',
+  lightbulb_outline_rounded: 'outlined/lightbulb',
   lock_outline_rounded: 'outlined/lock',
 };
 

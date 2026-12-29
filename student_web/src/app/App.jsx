@@ -36,6 +36,8 @@ const receipt = () => import('../features/payments/SubmitReceiptScreen.jsx');
 const wallet = () => import('../features/wallet/WalletScreens.jsx');
 const exams = () => import('../features/exams/ExamScreens.jsx');
 const practice = () => import('../features/practice/screens.js');
+const subjects = () => import('../features/subjects/SubjectScreen.jsx');
+const lessons = () => import('../features/subjects/LessonScreen.jsx');
 const materials = () => import('../features/materials/MaterialScreens.jsx');
 const screen = (load, name) => async () => ({ Component: (await load())[name] });
 
@@ -80,6 +82,8 @@ export const routes = [{
         children: [
           { path: '/home', element: <HomeScreen /> },
           { path: '/subjects', element: <SubjectsScreen /> },
+          { path: '/subjects/:id', lazy: screen(subjects, 'SubjectScreen') },
+          { path: '/subjects/:id/lessons/:lessonId', lazy: screen(lessons, 'LessonScreen') },
           { path: '/exams', lazy: screen(exams, 'ExamListScreen') },
           { path: '/exams/:id', lazy: screen(exams, 'ExamDetailScreen') },
           { path: '/exams/:id/paper', lazy: screen(exams, 'PaperScreen') },

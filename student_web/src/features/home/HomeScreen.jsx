@@ -8,7 +8,7 @@ import { useLoad } from '../../ui/useLoad.js';
 import { useSession } from '../auth/session.js';
 import { listExams } from '../exams/exams.js';
 import { classLabel, streamLabel } from '../profile/labels.js';
-import { Book, StaleLine } from '../subjects/SubjectsScreen.jsx';
+import { ShelfBook, StaleLine } from '../subjects/SubjectsScreen.jsx';
 import { useLibrary } from '../subjects/library.js';
 import { refreshWallet, useWallet } from '../wallet/wallet.js';
 import { loadProgress, timeAgo } from './progress.js';
@@ -124,7 +124,7 @@ function SubjectShelf() {
     <section style={{ paddingBlockStart: 16 }}>
       <div style={{ paddingInlineStart: 16, paddingInlineEnd: 4 }}><Head title={t('shelfTitle')} to="/subjects" /></div>
       {failure && <div style={{ paddingInline: 16 }}>{books?.length ? <StaleLine failure={failure} busy={checking} onRetry={refresh} /> : <ErrorView compact failure={failure} onRetry={refresh} />}</div>}
-      {books?.length ? <div className="book-row">{books.map((book) => <Book key={book.id} book={book} status />)}</div>
+      {books?.length ? <div className="book-row">{books.map((book) => <ShelfBook key={book.id} book={book} />)}</div>
         : checking ? <div style={{ height: 140, display: 'grid', placeItems: 'center' }}><Spinner large label={t('loading')} /></div>
           : !failure && <p className="t-body-small muted" style={{ paddingInline: 16 }}>{t('subjectsEmpty')} <Button variant="text" to="/subjects">{t('subjectsTitle')}</Button></p>}
     </section>

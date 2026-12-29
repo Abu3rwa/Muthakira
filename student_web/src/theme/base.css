@@ -241,6 +241,8 @@ button.package[aria-checked='true'] { background: var(--primary-container); bord
 /* Drawings are made for white paper, so they keep it in the dark theme. */
 .figure-paper { overflow: auto; padding: var(--space-xs); border: 1px solid var(--outline-variant); border-radius: var(--radius-input); background: #fff; color: #1c2b2e; }
 .figure-paper iframe { display: block; width: 100%; height: min(70dvh, 560px); border: 0; }
+.figure-page iframe { height: 70dvh; }
+.figure .figure-zoom { align-self: flex-start; min-height: 40px; }
 .figure-large { max-height: 70dvh; }
 .figure-large > div { width: max(100%, 700px); }
 .figure-missing { display: inline-flex; align-items: center; gap: 4px; }

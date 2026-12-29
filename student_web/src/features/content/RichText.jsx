@@ -34,10 +34,10 @@ export function RichText({ children, className = '', style }) {
   );
 }
 
-export function FigureByKey({ name }) {
+export function FigureByKey({ name, display }) {
   const { t } = useApp();
   const figure = useContext(Figures).get(name);
-  return figure ? <FigureView figure={figure} /> : <span className="figure-missing t-body-small muted"><Icon name="image_outlined" size={18} />{t('figureMissing')}</span>;
+  return figure ? <FigureView figure={display ? { ...figure, display } : figure} /> : <span className="figure-missing t-body-small muted"><Icon name="image_outlined" size={18} />{t('figureMissing')}</span>;
 }
 
 /**
@@ -62,7 +62,7 @@ function Drawing({ content }) {
   useEffect(() => {
     const root = host.current.shadowRoot ?? host.current.attachShadow({ mode: 'open' });
     const base = document.createElement('style');
-    base.textContent = ':host{display:block;font-family:PlexArabic,system-ui,sans-serif;line-height:1.6}svg{display:block;max-width:100%;height:auto;margin:auto}table{border-collapse:collapse;max-width:100%}';
+    base.textContent = ':host{display:block;--fig-ink:#3a2430;--fig-bg:#fff;--fig-accent:#8e3b52;--fig-land:#356c54;--fig-water:#2f5d78;font-family:PlexArabic,system-ui,sans-serif;line-height:1.6}svg{display:block;max-width:100%;height:auto;margin:auto}table{border-collapse:collapse;max-width:100%}';
     root.replaceChildren(base, safeFragment(content));
   }, [content]);
   return <div ref={host} />;
@@ -86,10 +86,10 @@ export function FigureView({ figure }) {
       {figure.title && <figcaption className="t-title-small" dir="auto">{figure.title}</figcaption>}
       <div className="figure-paper">{drawing}</div>
       {figure.caption && <figcaption className="t-body-small muted" dir="auto">{figure.caption}</figcaption>}
-      {figure.display === 'zoomable' && !page && <Button variant="text" icon="zoom_in_rounded" onClick={() => setOpen(true)}>{t('zoomIn')}</Button>}
+      {(page || figure.display !== 'inline') && <Button variant="text" className="figure-zoom" iconSize={16} icon="zoom_out_map_filled" onClick={() => setOpen(true)}>{t('figureZoom')}</Button>}
       {open && (
         <Dialog title={label} wide onClose={() => setOpen(false)} actions={<Button variant="text" onClick={() => setOpen(false)}>{t('close')}</Button>}>
-          <div className="figure-paper figure-large" tabIndex={0} ref={centre}><div><Drawing content={figure.content} /></div></div>
+          {page ? <div className="figure-paper figure-page">{drawing}</div> : <div className="figure-paper figure-large" tabIndex={0} ref={centre}><div><Drawing content={figure.content} /></div></div>}
         </Dialog>
       )}
     </figure>

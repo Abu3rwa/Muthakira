@@ -58,9 +58,11 @@
     "generationMadeBy": "أُعدّت من مادتك بالذكاء الاصطناعي وفُحصت آليًا، وليست امتحانًا رسميًا.",
     "generationOff": "إعداد الأسئلة غير متاح الآن.",
     "listComma": "،",
-    "lessonsOnPhone": "الدروس تُفتح الآن من تطبيق باكر على هاتفك.",
     "subjectsEmptyWeb": "لم تنشر مدرستك مواد لصفك بعد.",
-    "skipForward": "السؤال الذي يليه"
+    "skipForward": "السؤال الذي يليه",
+    "subjectsPrivateWeb": "هذه الكتب تنشرها مدرستك. ما تقرؤه وبطاقاتك محفوظ في هذا المتصفح وحده، فلا يظهر في تطبيق الهاتف ولا على جهاز آخر.",
+    "downloadsHintWeb": "تُحفظ الصور والأصوات والمستندات في هذا المتصفح لهذا الحساب وحده.",
+    "readerMissingWeb": "لم تنشر مدرستك نص هذا الدرس بعد."
   },
   "en": {
     "activities": "Activities",
@@ -121,8 +123,10 @@
     "generationMadeBy": "Made from your material by AI and checked automatically. It is not an official exam.",
     "generationOff": "Making questions is not available right now.",
     "listComma": ",",
-    "lessonsOnPhone": "Lessons open in the Bakir app on your phone for now.",
     "subjectsEmptyWeb": "Your school has not published any subjects for your class yet.",
-    "skipForward": "Skip to the next question"
+    "skipForward": "Skip to the next question",
+    "subjectsPrivateWeb": "These books are published by your school. Your progress and cards are saved in this browser only, so they do not show in the phone app or on another device.",
+    "downloadsHintWeb": "Figures, audio and documents are stored in this browser for this account only.",
+    "readerMissingWeb": "Your school has not published the text of this lesson yet."
   }
 }
