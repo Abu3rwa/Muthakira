@@ -89,7 +89,7 @@ async function renew(staleAccess) {
     } catch (failure) {
       // A dropped connection says nothing about the session, so keep it.
       if (failure.isOffline || failure.kind === 'server') throw failure;
-      return expire(failure.code);
+      return expire(failure.status === 403 ? 'ACCOUNT_BLOCKED' : failure.code);
     }
   };
   return navigator.locks?.request ? navigator.locks.request('bakir-session', work) : work();
@@ -102,6 +102,18 @@ function renewOnce(staleAccess) {
 
 async function request(method, path, options = {}) {
   if (needsNoSession(path)) return send(method, path, options);
+  try {
+    return await withSession(method, path, options);
+  } catch (failure) {
+    if (failure.isBlocked) {
+      tokens.clear();
+      onSessionExpired(failure.code);
+    }
+    throw failure;
+  }
+}
+
+async function withSession(method, path, options) {
   const attempt = async () => {
     const access = tokens.access();
     // Phone-signed calls need a fresh signature for each try.

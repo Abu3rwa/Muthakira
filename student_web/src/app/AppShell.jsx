@@ -31,10 +31,10 @@ export function useScrollMemory() {
   }, [key]);
 }
 
-export function AppShell() {
+export function AppShell({ pushed = false }) {
   const { t } = useApp();
   return (
-    <div className="shell">
+    <div className={pushed ? 'shell pushed' : 'shell'}>
       <a className="skip-link" href="#content">{t('skipToContent')}</a>
       <nav className="nav" aria-label={t('mainMenu')}>
         <div className="nav-brand"><AppMark size={40} /><span className="t-title-large">{t('appName')}</span></div>
@@ -49,8 +49,14 @@ export function AppShell() {
   );
 }
 
-/** Pages that open with or without an account, such as the activities. */
-export const OpenFrame = () => <main id="content"><OfflineBanner /><Outlet /></main>;
+/**
+ * Pages that open with or without an account, such as the activities. On a
+ * phone they cover the tabs, as in the phone app; a wide screen keeps its menu.
+ */
+export function OpenFrame() {
+  const { status } = useSession();
+  return status === 'signedIn' ? <AppShell pushed /> : <main id="content"><OfflineBanner /><Outlet /></main>;
+}
 
 /** Sends a visitor to sign in and brings them back to the page they wanted. */
 export function RequireStudent() {

@@ -1,17 +1,19 @@
-/** localStorage that never throws: private windows and full disks fall back to memory. */
+/**
+ * localStorage that never throws. Memory holds only what could not be saved, so
+ * signing out in one tab is seen by the others.
+ */
 const memory = new Map();
 
 export const storage = {
   get(key) {
-    try {
-      const value = window.localStorage.getItem(key);
-      if (value !== null) return value;
-    } catch { /* use memory */ }
-    return memory.get(key) ?? null;
+    if (memory.has(key)) return memory.get(key);
+    try { return window.localStorage.getItem(key); } catch { return null; }
   },
   set(key, value) {
-    memory.set(key, value);
-    try { window.localStorage.setItem(key, value); } catch { /* kept in memory */ }
+    try {
+      window.localStorage.setItem(key, value);
+      memory.delete(key);
+    } catch { memory.set(key, value); }
   },
   remove(key) {
     memory.delete(key);

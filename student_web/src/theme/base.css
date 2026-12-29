@@ -191,6 +191,11 @@ a.card, button.card { display: block; width: 100%; text-align: start; cursor: po
 .nav .nav-brand { display: none; }
 .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+@media (max-width: 899px) {
+  .shell.pushed .nav { display: none; }
+  .shell.pushed > main { padding-block-end: 0; }
+}
+
 .offline { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--gutter); background: var(--surface-container-highest); color: var(--on-surface-variant); }
 
 @media (min-width: 900px) {
