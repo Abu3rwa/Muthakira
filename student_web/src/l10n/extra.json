@@ -40,7 +40,13 @@
     "skipToContent": "انتقل إلى المحتوى",
     "mainMenu": "القائمة الرئيسية",
     "recoverySavedWay": "أدخل بريدك ورمز الاسترجاع الذي حفظته عند إنشاء حسابك، ثم اختر كلمة مرور جديدة.",
-    "plainNumber": "{count}"
+    "plainNumber": "{count}",
+    "entryFreeGrant": "رصيد مجاني",
+    "entryPromo": "رصيد ترويجي",
+    "entryReferral": "رصيد دعوة",
+    "entryRefund": "رصيد مسترد",
+    "zoomIn": "تكبير الصورة",
+    "zoomOut": "تصغير الصورة"
   },
   "en": {
     "activities": "Activities",
@@ -83,6 +89,12 @@
     "skipToContent": "Skip to content",
     "mainMenu": "Main menu",
     "recoverySavedWay": "Enter your email and the recovery code you saved when you signed up, then choose a new password.",
-    "plainNumber": "{count}"
+    "plainNumber": "{count}",
+    "entryFreeGrant": "Free credits",
+    "entryPromo": "Promotional credits",
+    "entryReferral": "Referral credits",
+    "entryRefund": "Credits returned",
+    "zoomIn": "Enlarge image",
+    "zoomOut": "Shrink image"
   }
 }

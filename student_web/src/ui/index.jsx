@@ -124,7 +124,7 @@ export function CopyField({ label, value, display, strong, mono }) {
     <div className={`copy-field ${strong ? 'strong' : ''} ${mono ? 'mono' : ''}`}>
       <div className="grow">
         <div className={`t-label-medium ${strong ? '' : 'muted'}`}>{label}</div>
-        <div dir="ltr" className={strong ? 't-headline-small' : 't-title-medium'} style={{ textAlign: 'start' }}>{isolateLtr(display ?? value)}</div>
+        <div dir="ltr" className={strong ? 't-headline-small' : 't-title-medium'} style={{ width: 'fit-content' }}>{isolateLtr(display ?? value)}</div>
       </div>
       <IconButton icon="copy_rounded" label={t('copy')} tonal onClick={() => copyText(value).then((ok) => ok && snack(t('copied')))} />
     </div>

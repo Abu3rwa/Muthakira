@@ -4,6 +4,8 @@
  * only bundled when VITE_FAKE_API=1, never in a production build.
  */
 import { fakeActivities } from './fakeActivities.js';
+import { fakeExams } from './fakeExams.js';
+import { fakeMoney, moneyRoutes } from './fakeMoney.js';
 
 class FakeError extends Error {
   constructor(status, code, details) { super(code); Object.assign(this, { status, code, details }); }
@@ -18,6 +20,8 @@ export function createFakeServer({ latency = 0 } = {}) {
     wallet: { balance: 24, reserved: 0, available: 24, next_expiry_at: new Date(Date.now() + 30 * 86_400_000).toISOString() },
     activities: fakeActivities(),
     attempts: new Map(),
+    exams: fakeExams(),
+    ...fakeMoney(),
     validAccess: new Set(),
     validRefresh: new Set(),
     requests: [],
@@ -57,6 +61,7 @@ export function createFakeServer({ latency = 0 } = {}) {
       store.validRefresh.delete(body.refreshToken);
       return [200, { user: store.user, tokens: issue() }];
     }],
+    ['GET', /^\/packages$/, () => [200, { items: store.packages }]],
     ['POST', /^\/auth\/password\/forgot$/, () => [200, { expires_in: 900 }]],
     ['POST', /^\/auth\/password\/reset$/, ({ body }) => {
       if (body.code === '000000') throw new FakeError(422, 'INVALID_RESET_CODE');
@@ -90,6 +95,14 @@ export function createFakeServer({ latency = 0 } = {}) {
   const student = [
     ['GET', /^\/auth\/me$/, () => [200, { ...session(), wallet: store.wallet }]],
     ['GET', /^\/wallet$/, () => [200, store.wallet]],
+    ...moneyRoutes(store, FakeError),
+    ['GET', /^\/exams$/, ({ query }) => {
+      const limit = Number(query.get('limit') ?? 20);
+      const skip = Number(query.get('skip') ?? 0);
+      const rows = store.exams.filter((exam) => ['subject', 'class_level', 'stream', 'language'].every((key) => !query.get(key) || exam[key] === query.get(key))
+        && (!query.get('exam_year') || exam.exam_year === Number(query.get('exam_year'))));
+      return [200, { items: rows.slice(skip, skip + limit), total: rows.length, limit, skip }];
+    }],
     ['POST', /^\/simulations\/([^/]+)\/attempts$/, ({ params: [id] }) => {
       const current = [...store.attempts.values()].find((item) => item.simulation_id === id && item.status === 'open');
       const attempt = current ?? { id: `att_${store.attempts.size + 1}`, simulation_id: id, status: 'open', tasks: [], state: null };

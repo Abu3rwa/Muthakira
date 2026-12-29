@@ -4,6 +4,9 @@ import { useApp } from '../core/l10n.js';
 import { ActivityDetailScreen, ActivityListScreen, ActivityPlayScreen } from '../features/activities/ActivityScreens.jsx';
 import { ForgotPasswordScreen, LoginScreen, RecoveryCodeScreen, SignupScreen, WelcomeScreen } from '../features/auth/AuthScreens.jsx';
 import { restoreSession, useSession } from '../features/auth/session.js';
+import { PackagesScreen, PaymentDetailScreen, PaymentsScreen } from '../features/payments/PaymentScreens.jsx';
+import { SubmitReceiptScreen } from '../features/payments/SubmitReceiptScreen.jsx';
+import { LedgerScreen, WalletScreen } from '../features/wallet/WalletScreens.jsx';
 import { HomeScreen } from '../features/home/HomeScreen.jsx';
 import { AboutScreen, DiagnosticsScreen, ProfileScreen, SettingsScreen, SupportScreen } from '../features/profile/AccountScreens.jsx';
 import { BlockedScreen, MaintenanceScreen, NotFoundScreen, PrivacyScreen, SplashScreen, TermsScreen } from '../features/system/SystemScreens.jsx';
@@ -68,9 +71,18 @@ export const routes = [{
           { path: '/home', element: <HomeScreen /> },
           { path: '/exams/*', element: <ComingPhase title="examsTitle" /> },
           { path: '/practice/*', element: <ComingPhase title="practiceTitle" /> },
-          { path: '/wallet/*', element: <ComingPhase title="walletTitle" /> },
-          { path: '/payments/*', element: <ComingPhase title="paymentsTitle" /> },
+          { path: '/wallet', element: <WalletScreen /> },
           { path: '/profile', element: <ProfileScreen /> },
+        ],
+      }, {
+        // These cover the tabs on a phone, as in the phone app.
+        element: <AppShell pushed />,
+        children: [
+          { path: '/wallet/ledger', element: <LedgerScreen /> },
+          { path: '/packages', element: <PackagesScreen /> },
+          { path: '/payments', element: <PaymentsScreen /> },
+          { path: '/payments/:id', element: <PaymentDetailScreen /> },
+          { path: '/payments/:id/submit', element: <SubmitReceiptScreen /> },
         ],
       }],
     },

@@ -10,6 +10,8 @@ const cacheKey = (userId) => `cache.${userId}.wallet`;
 export const wallet = createStore(empty);
 export const useWallet = () => useStore(wallet);
 
+export const listLedger = ({ limit = 50, cursor, signal } = {}) => api.get('/wallet/ledger', { query: { limit, cursor }, signal });
+
 export async function loadWallet(userId) {
   const saved = storage.getJson(cacheKey(userId), null);
   wallet.set({ userId, ...(saved ? { state: 'data', snapshot: saved.snapshot, updatedAt: saved.updatedAt } : {}) });
@@ -36,6 +38,7 @@ export async function refreshWallet() {
 }
 
 export function resetWallet(userId) {
-  if (userId) storage.remove(cacheKey(userId));
+  // Everything saved for this student goes, on a shared computer above all.
+  if (userId) storage.removePrefix(`cache.${userId}.`);
   wallet.set({ ...empty });
 }
