@@ -154,6 +154,9 @@ export function Navbar() {
                 <Icon name="download" size={18} />
                 {download.label}
               </Button>
+              <Button variant="gold" href={content.webApp.href} onClick={close}>
+                {content.webApp.label}
+              </Button>
               <p className="hero__micro">{download.sizeNote}</p>
             </div>
           </div>

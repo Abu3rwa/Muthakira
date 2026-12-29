@@ -12,12 +12,16 @@ npm run build     # production build into dist/
 npm run preview   # serve dist/ on http://localhost:4173
 ```
 
-Deploy (Firebase Hosting is preconfigured in `firebase.json` here, with `public: "dist"`):
+Deploy (Firebase Hosting is preconfigured in `firebase.json` here, with `public: "dist"`).
+The build also puts the student web app (`../student_web`) at `/app` and the admin
+dashboard (`../dashboard`) at `/admin`, so run `npm install` in all three folders first:
 
 ```bash
 npm run build
 firebase deploy --only hosting
 ```
+
+`npm run dev` serves the landing page only; `/app` and `/admin` exist in the built `dist/`.
 
 ## Editing content
 

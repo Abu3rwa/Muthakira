@@ -21,6 +21,9 @@ export function Hero() {
               <Icon name="download" size={18} />
               {t.primaryCta}
             </Button>
+            <Button variant="gold" href={content.webApp.href}>
+              {content.webApp.label}
+            </Button>
             <Button variant="ghost" href="#features">
               {t.secondaryCta}
               <Icon name="arrow" size={18} />

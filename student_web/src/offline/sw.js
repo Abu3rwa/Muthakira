@@ -5,6 +5,7 @@
 const PREFIX = 'bakir-app-';
 const NAME = `${PREFIX}__VERSION__`;
 const FILES = ['__FILES__'];
+const BASE = '__BASE__';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(NAME)
@@ -24,7 +25,7 @@ self.addEventListener('activate', (event) => {
 
 /** A new version when the network answers in time, the kept page otherwise. */
 async function page(request) {
-  const kept = await caches.match('/', { cacheName: NAME });
+  const kept = await caches.match(BASE, { cacheName: NAME });
   if (!kept) return fetch(request);
   const patience = new Promise((done) => { setTimeout(() => done(null), 4000); });
   const fresh = await Promise.race([fetch(request).catch(() => null), patience]);
@@ -36,5 +37,5 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   if (request.mode === 'navigate') event.respondWith(page(request));
-  else if (/^\/(assets|fonts|icons)\//.test(url.pathname)) event.respondWith(caches.match(request).then((kept) => kept ?? fetch(request)));
+  else if (['assets/', 'fonts/', 'icons/'].some((folder) => url.pathname.startsWith(BASE + folder))) event.respondWith(caches.match(request).then((kept) => kept ?? fetch(request)));
 });

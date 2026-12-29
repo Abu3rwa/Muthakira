@@ -46,7 +46,7 @@ export function NotFoundScreen() {
 
 export function MaintenanceScreen() {
   const { t } = useApp();
-  return <MessageScreen icon="construction_rounded" title={t('maintenanceTitle')} body={t('maintenanceBody')}><Button onClick={() => window.location.assign('/')}>{t('retry')}</Button></MessageScreen>;
+  return <MessageScreen icon="construction_rounded" title={t('maintenanceTitle')} body={t('maintenanceBody')}><Button onClick={() => window.location.assign(import.meta.env.BASE_URL)}>{t('retry')}</Button></MessageScreen>;
 }
 
 export function BlockedScreen() {

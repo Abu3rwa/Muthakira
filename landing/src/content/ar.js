@@ -19,6 +19,11 @@ export const content = {
     sizeNote: 'ملف APK مباشر · يعمل على أندرويد',
   },
 
+  webApp: {
+    href: '/app/',
+    label: 'ادخل من المتصفح',
+  },
+
   nav: {
     links: [
       { id: 'features', label: 'المميزات' },

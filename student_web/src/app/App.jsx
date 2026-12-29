@@ -106,5 +106,6 @@ export const routes = [{
   ],
 }];
 
-export const createRouter = () => createBrowserRouter(routes);
+// No trailing slash, so the address also matches when typed as /app.
+export const createRouter = () => createBrowserRouter(routes, { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' });
 export const App = ({ router }) => <RouterProvider router={router} />;

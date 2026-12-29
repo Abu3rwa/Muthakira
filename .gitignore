@@ -1,6 +1,17 @@
 node_modules/
 .tmp/
 .data/
+# Local books, school files and media. Keep them out of the public repository.
+/subjects/
+/sources/
+/vibe_images/
+/vibe_videos/
+/Bakir marketing/
+/issues/
+/output/
+/.pdf_pages/
+/.preview/
+/student_app/screenshots/
 .env
 .env.local
 *.log
