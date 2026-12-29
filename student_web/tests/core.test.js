@@ -86,3 +86,9 @@ describe('api client', () => {
     expect(failureKey(new AppFailure({ kind: 'server', code: 'INTERNAL_ERROR' }))).toBe('errorInternalError');
   });
 });
+
+test('counts inside a sentence follow each language', () => {
+  expect(translate('en', 'marksWorth', { value: 1 })).toBe('Worth 1 mark');
+  expect(translate('en', 'marksWorth', { value: 3 })).toBe('Worth 3 marks');
+  expect(translate('ar', 'marksWorth', { value: 2 })).toBe('تساوي درجتان');
+});

@@ -164,6 +164,9 @@ function Session({ attemptId, view, paper, entries, language }) {
 }
 
 /** The passage, the headings, the question and its answer. */
+/** "Worth 2 marks", counted properly for whole marks. */
+const worth = (t, fmt, marks) => (Number.isInteger(Number(marks)) ? t('marksWorth', { value: Number(marks) }) : t('marksWorthDecimal', { value: fmt.marks(marks) }));
+
 export function QuestionCard({ entry: { question, sections, stimulus }, answered, note, children }) {
   const { t, fmt } = useApp();
   const inline = answersInline(question);
@@ -172,7 +175,7 @@ export function QuestionCard({ entry: { question, sections, stimulus }, answered
     <>
       {stimulus && <Card className="stack stretch gap-sm"><h2 className="t-title-medium">{t('stimulusTitle')}</h2><StimulusBlock stimulus={stimulus} /></Card>}
       <Card className="stack stretch gap-xs">
-        <p className="row"><Path>{question.path}</Path><span className="t-label-small muted">{[t('marksWorth', { value: fmt.marks(question.marks) }), note].filter(Boolean).join(' · ')}</span></p>
+        <p className="row"><Path>{question.path}</Path><span className="t-label-small muted">{[worth(t, fmt, question.marks), note].filter(Boolean).join(' · ')}</span></p>
         {sections.map((section) => section.text && <RichText key={section.id} className="t-title-small">{section.text}</RichText>)}
         {!inline && <QuestionText question={question} withTable={false} />}
         {INSTRUCTIONS[question.type] && <p className="t-body-small muted">{t(INSTRUCTIONS[question.type])}</p>}
