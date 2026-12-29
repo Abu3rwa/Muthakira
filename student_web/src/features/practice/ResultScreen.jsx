@@ -26,7 +26,7 @@ export function ResultScreen() {
 }
 
 /** The score climbs to its value once. */
-function CountUp({ value, render }) {
+export function CountUp({ value, render }) {
   const still = value === null || typeof requestAnimationFrame === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [shown, setShown] = useState(still ? value : 0);
   useEffect(() => {
@@ -41,7 +41,7 @@ function CountUp({ value, render }) {
   }, [value, still]);
   return <><span aria-hidden="true">{render(shown)}</span><span className="sr-only">{render(value)}</span></>;
 }
-const Sparkles = () => <span className="sparkles" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <i key={index} style={{ '--turn': `${index * 30}deg` }} />)}</span>;
+export const Sparkles = () => <span className="sparkles" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <i key={index} style={{ '--turn': `${index * 30}deg` }} />)}</span>;
 
 const sum = (items, pick) => items.reduce((total, item) => total + (pick(item) ?? 0), 0);
 

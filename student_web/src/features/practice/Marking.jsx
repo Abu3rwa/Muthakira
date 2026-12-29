@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { failureMessage, toFailure } from '../../core/errors.js';
 import { useApp } from '../../core/l10n.js';
 import { playAnswer } from '../../core/sound.js';
@@ -29,30 +29,38 @@ export function useCreditLabel() {
 
 const Part = ({ title, children }) => <div><h3 className="t-label-large">{title}</h3>{children}</div>;
 
-/** Everything the server said about one answer, and whatever is still to do. */
-export function Marking({ attemptId, record, question, language, offer, batch, onChange }) {
+/** Right, partly right or wrong, with the key and the reason once they are known. */
+export function Verdict({ record, question, language }) {
   const { t } = useApp();
   const label = useCreditLabel();
   const credit = creditOf(record, question.marks);
   const { tone, icon } = LOOKS[credit];
-  // The note about AI marking says all there is while an answer waits for it.
-  const waitsForAi = record.marking_status === 'pending_ai';
-  const selfMark = record.marking_status === 'pending_self' || (waitsForAi && !batch && !offer?.enabled && !markingNow(record));
   const lines = keyLines(record.key, { ...question, language });
   const explanation = record.explanation?.trim();
   const model = record.model_answer?.trim();
   return (
+    <section className={`marking status-panel stack stretch gap-sm ${tone}`} role="status">
+      <p className="row t-title-small" style={{ alignItems: 'flex-start' }}>{credit === 'full' ? <CheckBloom /> : <Icon name={icon} size={20} />}<span className="grow"><span style={{ display: 'block' }}>{label(record, question.marks)}</span>{isObjective(question) && credit !== 'pending' && <span className="instant t-label-small">{t('objectiveInstantTag')}</span>}</span></p>
+      {(explanation || lines.length > 0 || model) && (
+        <div className="stack stretch gap-sm on-panel">
+          {explanation && <Part title={t('explanation')}><RichText className="t-body-medium roomy">{explanation}</RichText></Part>}
+          {lines.length > 0 && <Part title={t('answerKey')}>{lines.map((line, index) => <RichText key={index} className="reading">{line}</RichText>)}</Part>}
+          {model && <Part title={t('modelAnswer')}><RichText className="reading">{model}</RichText></Part>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Everything the server said about one answer, and whatever is still to do. */
+export function Marking({ attemptId, record, question, language, offer, batch, onChange }) {
+  const { t } = useApp();
+  // The note about AI marking says all there is while an answer waits for it.
+  const waitsForAi = record.marking_status === 'pending_ai';
+  const selfMark = record.marking_status === 'pending_self' || (waitsForAi && !batch && !offer?.enabled && !markingNow(record));
+  return (
     <div className="stack stretch gap-sm">
-      <section className={`marking status-panel stack stretch gap-sm ${tone}`} role="status">
-        <p className="row t-title-small" style={{ alignItems: 'flex-start' }}>{credit === 'full' ? <CheckBloom /> : <Icon name={icon} size={20} />}<span className="grow"><span style={{ display: 'block' }}>{label(record, question.marks)}</span>{isObjective(question) && credit !== 'pending' && <span className="instant t-label-small">{t('objectiveInstantTag')}</span>}</span></p>
-        {(explanation || lines.length > 0 || model) && (
-          <div className="stack stretch gap-sm on-panel">
-            {explanation && <Part title={t('explanation')}><RichText className="t-body-medium roomy">{explanation}</RichText></Part>}
-            {lines.length > 0 && <Part title={t('answerKey')}>{lines.map((line, index) => <RichText key={index} className="reading">{line}</RichText>)}</Part>}
-            {model && <Part title={t('modelAnswer')}><RichText className="reading">{model}</RichText></Part>}
-          </div>
-        )}
-      </section>
+      <Verdict record={record} question={question} language={language} />
       {selfMark && <SelfMark record={record} total={question.marks} onChange={onChange} />}
       {(waitsForAi || record.marking_method === 'ai_rubric') && <AiMark attemptId={attemptId} record={record} question={question} offer={offer} batch={batch} onChange={onChange} />}
     </div>
@@ -91,19 +99,28 @@ const InProgress = () => {
 /** AI marking is always the student's own choice, with its price shown first. */
 const AUTO_REASONS = { INSUFFICIENT_CREDITS: 'errorInsufficientCredits', CONSENT_REQUIRED: 'aiAutoConsentRequired', CONSENT_RENEWAL_REQUIRED: 'aiAutoConsentRenewal', AI_DISABLED: 'aiDisabledNotice', AI_PRICE_NOT_CONFIGURED: 'aiPriceNotConfigured' };
 
-function AiMark({ attemptId, record, question, offer, batch, onChange }) {
+/** `grade` marks one answer; a lesson's exercises pass their own, already agreed to in the session's settings. */
+export function AiMark({ attemptId, record, question, offer, batch, onChange, grade = () => aiGrade(attemptId, record), agreed = false, auto = false }) {
   const { t, fmt } = useApp();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
   const [receipt, setReceipt] = useState(null);
 
+  const begun = useRef(false);
+  useEffect(() => {
+    if (!auto || begun.current || record.marking_status !== 'pending_ai' || markingNow(record) || !offer?.enabled) return;
+    begun.current = true;
+    void request();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto]);
+
   if (busy || markingNow(record)) return <InProgress />;
   if (record.marking_status === 'marked') {
     if (!record.ai_feedback?.trim()) return null;
     return (
       <Note icon="auto_awesome_outlined" title={t('aiGradeUnofficial')} body={record.ai_feedback.trim()}>
-        <p className="t-label-medium ink-info">{record.awarded_marks >= question.marks ? t('marksAwarded', { value: fmt.marks(record.awarded_marks) }) : t('partlyCorrect', { awarded: fmt.marks(record.awarded_marks ?? 0), total: fmt.marks(question.marks) })}</p>
+        {!agreed && <p className="t-label-medium ink-info">{record.awarded_marks >= question.marks ? t('marksAwarded', { value: fmt.marks(record.awarded_marks) }) : t('partlyCorrect', { awarded: fmt.marks(record.awarded_marks ?? 0), total: fmt.marks(question.marks) })}</p>}
         {record.ai_missing_points?.length > 0 && <div><h4 className="t-label-large">{t('aiGradeMissingPoints')}</h4><ul className="bullets">{record.ai_missing_points.map((point, index) => <li key={index}><RichText className="t-body-small">{point}</RichText></li>)}</ul></div>}
         {record.ai_criterion_scores?.length > 0 && <Criteria scores={record.ai_criterion_scores} criteria={question.criteria ?? []} />}
         {receipt && <p className="t-label-small muted">{receipt}</p>}
@@ -118,7 +135,7 @@ function AiMark({ attemptId, record, question, offer, batch, onChange }) {
     setBusy(true);
     setFailure(null);
     try {
-      const result = await aiGrade(attemptId, record);
+      const result = await grade();
       setReceipt(result.charged > 0 ? t('aiGradeCharged', { credits: result.charged }) : result.recovered ? t('aiGradeRecovered') : null);
       if (result.record.marking_status === 'marked') playAnswer(Boolean(result.record.correct));
       onChange(result.record);
@@ -133,7 +150,7 @@ function AiMark({ attemptId, record, question, offer, batch, onChange }) {
   return (
     <section className="stack stretch gap-xxs">
       {record.ai_auto?.status === 'failed' && <div style={{ paddingBlockEnd: 8 }}><Note icon="error_outline_filled" title={t('aiAutoFailedTitle')} body={t(AUTO_REASONS[record.ai_auto.error_code] ?? 'aiGradeFailed')}><p className="t-label-small muted">{t('aiAutoFailedBody')}</p></Note></div>}
-      <Button variant="outlined" icon="auto_awesome_outlined" onClick={() => setAsking(true)}>{t('aiGradeTitle')}</Button>
+      <Button variant="outlined" icon="auto_awesome_outlined" onClick={() => (agreed ? request() : setAsking(true))}>{t(agreed ? 'exerciseCheckNow' : 'aiGradeTitle')}</Button>
       <p className="t-body-small muted">{price} {t('aiGradeNoCharge')}</p>
       {failure && (
         <div role="alert">
@@ -181,7 +198,7 @@ export const CheckBloom = () => (
   </svg>
 );
 
-const Note = ({ icon, title, body, children }) => (
+export const Note = ({ icon, title, body, children }) => (
   <section className="status-panel stack stretch gap-xs tone-info">
     <p className="row t-title-small" style={{ alignItems: 'flex-start' }}><Icon name={icon} size={20} /><span className="grow">{title}</span></p>
     <div className="stack stretch gap-sm on-panel">{body && <RichText className="t-body-medium roomy">{body}</RichText>}{children}</div>

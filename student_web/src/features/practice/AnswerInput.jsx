@@ -9,7 +9,7 @@ import { matrixSize, splitBlanks, truthRow } from './answers.js';
 /** Room for the server's limit of 4000 characters, counting its own marks. */
 const MAX_LENGTH = 3800;
 
-/** One question's answer, in the shape the server marks. */
+/** One question's answer, in the shape the server marks. `maxLength` is for exercises, which take less. */
 export function AnswerInput({ question, ...rest }) {
   const Input = INPUTS[question.type] ?? Line;
   return <Input question={question} {...rest} />;
@@ -130,24 +130,24 @@ function Ordering({ question, language, value, onChange, disabled }) {
 /** Iphones hide the minus sign on their number keyboard. */
 const numberKeys = () => (/iP(hone|ad|od)/.test(navigator.userAgent) ? undefined : 'decimal');
 
-function Line({ question, value, onChange, disabled }) {
+function Line({ question, value, onChange, disabled, maxLength = MAX_LENGTH }) {
   const { t, rtl } = useApp();
   const number = question.type === 'numeric';
   const formula = number || question.type === 'math_expression';
   return (
     <input
-      className="answer-box t-body-large" type="text" autoComplete="off" maxLength={MAX_LENGTH} aria-label={t('yourAnswer')} placeholder={t(number ? 'numericKeyboardHint' : 'answerHintText')}
+      className="answer-box t-body-large" type="text" autoComplete="off" maxLength={maxLength} aria-label={t('yourAnswer')} placeholder={t(number ? 'numericKeyboardHint' : 'answerHintText')}
       dir={formula ? 'ltr' : contentDirection(question.text)} style={formula ? { textAlign: rtl ? 'right' : 'left' } : undefined} inputMode={number ? numberKeys() : undefined} value={value ?? ''} disabled={disabled}
       onChange={(event) => onChange(number ? event.target.value.replace(/[^0-9٠-٩۰-۹+\-−.,٫٬\s]/g, '') : event.target.value)}
     />
   );
 }
 
-const Paragraph = ({ question, value, onChange, disabled }) => {
+const Paragraph = ({ question, value, onChange, disabled, maxLength = MAX_LENGTH }) => {
   const { t } = useApp();
   return (
     <textarea
-      className={`answer-box ${question.type === 'diacritics' ? 'reading' : 't-body-large'}`} rows={question.type === 'essay' ? 8 : 4} maxLength={MAX_LENGTH} aria-label={t('yourAnswer')} placeholder={t('answerHintText')}
+      className={`answer-box ${question.type === 'diacritics' ? 'reading' : 't-body-large'}`} rows={question.type === 'essay' ? 8 : 4} maxLength={maxLength} aria-label={t('yourAnswer')} placeholder={t('answerHintText')}
       dir={contentDirection(question.text)} value={value ?? ''} disabled={disabled} onChange={(event) => onChange(event.target.value)}
     />
   );

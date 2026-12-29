@@ -8,7 +8,7 @@ import { createFakeServer } from '../src/dev/fakeServer.js';
 import { session } from '../src/features/auth/session.js';
 
 const STUDENT = [
-  'home', 'subjects', 'subjects/lib-ar', 'subjects/lib-his', 'subjects/lib-ar/lessons/ar-poem', 'subjects/lib-math/lessons/math-scale', 'subjects/lib-his/lessons/his-nile', 'subjects/lib-bio/lessons/bio-seed', 'subjects/lib-en/lessons/en-market', 'subjects/lib-ar/lessons/lib-ar-u0l1', 'subjects/lib-ar/lessons/lib-ar-u0l2',
+  'home', 'subjects', 'subjects/lib-ar', 'subjects/lib-his', 'subjects/lib-ar/lessons/ar-poem', 'subjects/lib-ar/lessons/ar-poem/exercises',  'subjects/lib-math/lessons/math-scale', 'subjects/lib-his/lessons/his-nile', 'subjects/lib-bio/lessons/bio-seed', 'subjects/lib-en/lessons/en-market', 'subjects/lib-ar/lessons/lib-ar-u0l1', 'subjects/lib-ar/lessons/lib-ar-u0l2',
   'exams', 'exams/e1', 'exams/e2', 'exams/e1/paper', 'exams/e1/keys', 'practice', 'practice/adaptive', 'practice/session/p1/start', 'practice/session/p1',
   'practice/materials', 'practice/materials/add', 'activities', 'activities/a1', 'wallet', 'wallet/ledger', 'packages', 'payments', 'payments/q1', 'profile', 'settings', 'language', 'support', 'about', 'diagnostics', 'terms', 'privacy',
 ];

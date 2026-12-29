@@ -4,6 +4,7 @@
  * only bundled when VITE_FAKE_API=1, never in a production build.
  */
 import { fakeActivities } from './fakeActivities.js';
+import { exerciseRoutes, fakeExercises } from './fakeExercises.js';
 import { examRoutes, fakeExams } from './fakeExams.js';
 import { fakeLibrary, libraryRoutes } from './fakeLibrary.js';
 import { fakeMoney, moneyRoutes } from './fakeMoney.js';
@@ -26,7 +27,7 @@ export function createFakeServer({ latency = 0 } = {}) {
     library: fakeLibrary(),
     unlocked: new Set(),
     ...fakeMoney(),
-    ...fakePractice(),
+    ...fakePractice(), ...fakeExercises(),
     validAccess: new Set(),
     validRefresh: new Set(),
     requests: [],
@@ -101,6 +102,7 @@ export function createFakeServer({ latency = 0 } = {}) {
     ['GET', /^\/auth\/me$/, () => [200, { ...session(), wallet: store.wallet }]],
     ['GET', /^\/wallet$/, () => [200, store.wallet]],
     ...libraryRoutes(store, FakeError),
+    ...exerciseRoutes(store, FakeError),
     ...moneyRoutes(store, FakeError),
     ...examRoutes(store, FakeError),
     ...practiceRoutes(store, FakeError),

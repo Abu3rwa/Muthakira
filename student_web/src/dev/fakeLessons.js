@@ -66,6 +66,27 @@ const market = lesson('en-market', 'At the market', [
 ]);
 
 export const sampleLessons = { 'lib-ar': poem, 'lib-math': scale, 'lib-his': nile, 'lib-bio': seed, 'lib-en': market };
+/** What a student answers after a lesson; `key`, `explanation` and `model_answer` stay on the server until an answer is marked. */
+const exercise = (id, type, text, marks, rest = {}) => ({ id, type, text, marks, options: [], stimulus_text: null, part_id: null, content_revision: 1, marking_method: ['short_answer', 'essay'].includes(type) ? 'ai_rubric' : 'auto_exact', ...rest });
+export const sampleExercises = {
+  'ar-poem': [
+    exercise('ax1', 'mcq', 'من قائل هذه القصيدة؟', 2, { options: ['المتنبي', 'أبو تمام', 'البحتري', 'المعري'], key: 'أ', explanation: 'قالها أبو الطيب المتنبي في سيف الدولة.' }),
+    exercise('ax2', 'true_false', 'العزائم جمع عزيمة.', 1, { key: true, explanation: 'المفرد عزيمة، والجمع عزائم على وزن فعائل.' }),
+    exercise('ax3', 'fill_blank', 'على قدر أهل ______ تأتي العزائم.', 1, { key: [['العزم']] }),
+    exercise('ax4', 'short_answer', 'ما معنى «المكارم» في البيت الأول؟', 2, { stimulus_text: 'وتأتي على قدر الكرام المكارم', model_answer: 'المكارم: الأفعال الكريمة.' }),
+    exercise('ax5', 'essay', 'اكتب ثلاث جمل عن موقف احتجت فيه إلى العزيمة.', 4, { model_answer: 'أحضر مثالًا من حياتك، واذكر ما فعلت، ثم اربطه بمعنى البيت.' }),
+  ],
+  'math-scale': [
+    exercise('mx1', 'mcq', 'طريق طوله على الخريطة 3 سم ومقياسها 1 : 100000. كم طوله الحقيقي؟', 2, { options: ['300 م', '3 كم', '30 كم', '300 كم'], key: 'ب', explanation: '3 × 100000 = 300000 سم، أي 3 كم.' }),
+    exercise('mx2', 'true_false', 'المقياس 1 : 10000 يبيّن تفاصيل أكثر من 1 : 1000000.', 1, { key: true }),
+  ],
+  'en-market': [
+    exercise('ex1', 'mcq', 'Which word goes with things you can count?', 1, { options: ['how much', 'how many'], key: 'B' }),
+    exercise('ex2', 'fill_blank', 'How ______ water do you need?', 1, { key: [['much']] }),
+  ],
+};
+for (const item of Object.values(sampleLessons)) item.exercises = (sampleExercises[item.id] ?? []).map(({ key, explanation, model_answer: model, ...shown }, position) => ({ ...shown, lesson_id: item.id, position }));
+
 export const plainLesson = { content: 'هذا درس قصير بلا أقسام.\n\nيقرؤه الطالب من أوله إلى آخره، ثم يعلّمه كمكتمل.' };
 
 const picture = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240"><rect width="400" height="240" fill="#f3e6d3"/>${body}</svg>`;

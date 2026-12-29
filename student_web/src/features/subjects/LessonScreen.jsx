@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { containsArabic } from '../../core/digits.js';
 import { useApp } from '../../core/l10n.js';
-import { Button, Card, ContentText, Icon, IconButton, Page, Sheet, TextField, snack } from '../../ui/index.jsx';
+import { Button, Card, Chevron, ContentText, Icon, IconButton, Page, Sheet, TextField, snack } from '../../ui/index.jsx';
+import { useOnline } from '../../ui/useOnline.js';
 import { FiguresProvider } from '../content/RichText.jsx';
 import { BookGate } from './SubjectScreen.jsx';
 import { Blocks } from './content/Blocks.jsx';
@@ -112,6 +113,7 @@ function Lesson({ book, unit, lesson }) {
       </article>
       <div className="stack stretch gap-sm lesson-end">
         <Button variant="outlined" icon={done ? 'check_circle_rounded' : 'check_circle_outline_rounded'} aria-pressed={done} disabled={!study.ready} onClick={finish}>{t(done ? 'readerIncomplete' : 'readerComplete')}</Button>
+        {lesson.exercises > 0 && <PracticeTile count={lesson.exercises} to={`/subjects/${book.id}/lessons/${lesson.id}/exercises`} />}
         <nav className="lesson-nav" aria-label={t('lessonContents')}>
           <Button variant="outlined" iconSize={18} icon="arrow_back_rounded" {...way(-1)}>{t('readerPrevious')}</Button>
           <Button variant="outlined" iconSize={18} icon="arrow_forward_rounded" className="icon-last" {...way(1)}>{t('readerNext')}</Button>
@@ -136,6 +138,20 @@ const Part = memo(function Part({ part, role, range, marked, onMark }) {
     </section>
   );
 });
+
+/** From reading to the book's own exercises. They are marked by the server, so they need a connection. */
+function PracticeTile({ count, to }) {
+  const { t } = useApp();
+  const online = useOnline();
+  const inside = (
+    <>
+      <Icon name="edit_note_rounded" />
+      <span className="grow"><span className="t-title-small">{t('lessonPracticeOpen')}</span><span className="t-body-small">{online ? `${t('lessonPracticeCount', { count })} · ${t('lessonPracticeHint')}` : t('lessonPracticeOffline')}</span></span>
+      <Chevron />
+    </>
+  );
+  return online ? <Link className="card study-tile" to={to}>{inside}</Link> : <div className="card study-tile off" aria-disabled="true">{inside}</div>;
+}
 
 function Resume({ place, lesson, structured, titleOf, onResume, onClose }) {
   const { t } = useApp();

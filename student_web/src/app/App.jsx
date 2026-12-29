@@ -38,6 +38,7 @@ const exams = () => import('../features/exams/ExamScreens.jsx');
 const practice = () => import('../features/practice/screens.js');
 const subjects = () => import('../features/subjects/SubjectScreen.jsx');
 const lessons = () => import('../features/subjects/LessonScreen.jsx');
+const exercises = () => import('../features/exercises/screens.js');
 const materials = () => import('../features/materials/MaterialScreens.jsx');
 const screen = (load, name) => async () => ({ Component: (await load())[name] });
 
@@ -84,6 +85,8 @@ export const routes = [{
           { path: '/subjects', element: <SubjectsScreen /> },
           { path: '/subjects/:id', lazy: screen(subjects, 'SubjectScreen') },
           { path: '/subjects/:id/lessons/:lessonId', lazy: screen(lessons, 'LessonScreen') },
+          { path: '/subjects/:id/lessons/:lessonId/exercises', lazy: screen(exercises, 'ExerciseSessionScreen') },
+          { path: '/subjects/:id/lessons/:lessonId/exercises/result/:attemptId', lazy: screen(exercises, 'ExerciseResultScreen') },
           { path: '/exams', lazy: screen(exams, 'ExamListScreen') },
           { path: '/exams/:id', lazy: screen(exams, 'ExamDetailScreen') },
           { path: '/exams/:id/paper', lazy: screen(exams, 'PaperScreen') },
