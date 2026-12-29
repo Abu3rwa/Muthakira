@@ -6,6 +6,7 @@ import { storage } from '../../core/storage.js';
 import { useOnline } from '../../ui/useOnline.js';
 import { AppMark, Button, Card, ConfirmDialog, CopyField, Icon, IconButton, Page, SectionHeader, Segmented, Tile, snack } from '../../ui/index.jsx';
 import { signOut, useSession } from '../auth/session.js';
+import { waitingAnswers } from '../practice/practice.js';
 
 export const classLabel = (t, value) => (['secondary_1', 'secondary_2', 'secondary_3'].includes(value) ? t(value.replace('_', '')) : value || null);
 export const streamLabel = (t, value) => ({ science: t('streamScience'), literary: t('streamLiterary') })[value] ?? (value || null);
@@ -175,7 +176,7 @@ export function AboutScreen() {
   );
 }
 
-export function DiagnosticsScreen({ pendingAnswers = 0 }) {
+export function DiagnosticsScreen() {
   const { t, fmt } = useApp();
   const online = useOnline();
   const [checkedAt, setCheckedAt] = useState(() => new Date());
@@ -184,7 +185,7 @@ export function DiagnosticsScreen({ pendingAnswers = 0 }) {
     { label: t('appVersionLabel'), value: env.appVersion },
     { label: t('apiMode'), value: t(env.fakeApi ? 'fakeApi' : 'liveApi') },
     { label: t('connectionLabel'), value: t(online ? 'online' : 'offline'), hint: t('diagnosticsConnectionHint') },
-    { label: t('pendingAnswers'), value: fmt.integer(pendingAnswers), hint: t('diagnosticsPendingHint') },
+    { label: t('pendingAnswers'), value: fmt.integer(waitingAnswers().length), hint: t('diagnosticsPendingHint') },
   ];
   return (
     <Page title={t('diagnosticsTitle')} back="/profile" actions={<IconButton icon="refresh_rounded" label={t('retry')} onClick={() => setCheckedAt(new Date())} />}>

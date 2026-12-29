@@ -7,11 +7,12 @@ import { useApp } from '../../core/l10n.js';
 import { setLastAttempt } from '../../core/prefs.js';
 import { Button, Card, ContentText, EmptyView, ErrorView, Icon, IconButton, Loading, Page, SelectField, Sheet, snack } from '../../ui/index.jsx';
 import { useLoad } from '../../ui/useLoad.js';
-import { FigureByKey, FiguresProvider, RichText, withoutFigures } from '../content/RichText.jsx';
+import { FiguresProvider, RichText, withoutFigures } from '../content/RichText.jsx';
 import { startAttempt } from '../practice/practice.js';
 import { classLabel, streamLabel } from '../profile/AccountScreens.jsx';
 import { refreshWallet, useWallet } from '../wallet/wallet.js';
 import { ExamCard } from './ExamCard.jsx';
+import { Path, QuestionText, StimulusBlock } from './QuestionText.jsx';
 import { canAnswerAll, comparePaths, criterionText, flattenQuestions, getExam, getKeys, keyLines, listExams, loadCatalogue, unlockExam } from './exams.js';
 
 /* ---------------------------------------------------------------- catalogue */
@@ -205,18 +206,6 @@ const ContentTextBox = ({ refTo, text, open }) => <p ref={refTo} dir="auto" clas
 /* ------------------------------------------------------------ reading paper */
 
 const sectionOf = (entry) => entry?.sections.at(-1);
-export const Path = ({ children }) => <span className="path-pill t-label-small" dir="ltr">{children}</span>;
-
-export function StimulusBlock({ stimulus }) {
-  return (
-    <div className="stimulus stack stretch gap-xxs">
-      {stimulus.title && <ContentText as="p" className="t-label-large muted">{stimulus.title}</ContentText>}
-      {stimulus.kind === 'figure'
-        ? <FigureByKey name={stimulus.figure_key ?? stimulus.text} />
-        : <RichText className={`reading ${stimulus.text.length > 600 ? 'reading-long' : ''}`}>{stimulus.text}</RichText>}
-    </div>
-  );
-}
 
 export function PaperScreen() {
   const { t, fmt } = useApp();
@@ -259,7 +248,7 @@ export function PaperScreen() {
                   {stimulus && previous?.stimulus?.id !== stimulus.id && <div style={{ paddingBlock: 'var(--space-sm)' }}><StimulusBlock stimulus={stimulus} /></div>}
                   <div className="stack stretch gap-xs" style={{ paddingBlock: 'var(--space-sm)' }}>
                     <p className="row"><Path>{question.path}</Path><bdi className="t-label-small muted">{t('marksAwarded', { value: fmt.marks(question.marks) })}</bdi></p>
-                    <RichText className="t-body-large prompt">{question.text}</RichText>
+                    <QuestionText question={question} />
                     {question.options.length > 0 && !['matrix_input', 'truth_table'].includes(question.type) && (
                       <ol className="stack stretch gap-xxs" style={{ paddingBlockStart: 4 }}>{question.options.map((option, at) => (
                         <li key={at} className="row t-body-large" style={{ alignItems: 'baseline' }}><span style={{ width: 28, fontWeight: 600, flex: 'none' }}>{optionLetterAt(exam.language, at) || at + 1}.</span><RichText className="grow">{option}</RichText></li>
@@ -317,7 +306,7 @@ export function AnswerKeysScreen() {
 
 function KeyBlock({ item, question, language }) {
   const { t } = useApp();
-  const lines = keyLines(item.key, { type: question?.type, options: question?.options, language });
+  const lines = keyLines(item.key, { type: question?.type, options: question?.options, text: question?.text, language });
   const model = item.model_answer?.trim();
   const explanation = item.explanation?.trim();
   return (

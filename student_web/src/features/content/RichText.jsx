@@ -15,6 +15,10 @@ export function FiguresProvider({ figures, children }) {
 
 export const withoutFigures = (text) => String(text ?? '').replace(TOKEN, ' ').replace(/\s+/g, ' ').trim();
 
+/** The words and drawings of a text, to place inside another line. */
+export const richParts = (text) => String(text ?? '').split(TOKEN)
+  .map((part, index) => (index % 2 ? <FigureByKey key={index} name={part} /> : part.trim() && <span key={index}>{part}</span>));
+
 export function RichText({ children, className = '', style }) {
   const text = String(children ?? '');
   const parts = text.split(TOKEN);
@@ -25,7 +29,7 @@ export function RichText({ children, className = '', style }) {
   if (parts.length === 1) return <p dir={dir} className={`content ${className}`} style={style}>{text}</p>;
   return (
     <div dir={dir} className={`content ${className}`} style={style}>
-      {parts.map((part, index) => (index % 2 ? <FigureByKey key={index} name={part} /> : part.trim() && <span key={index}>{part}</span>))}
+      {richParts(text)}
     </div>
   );
 }

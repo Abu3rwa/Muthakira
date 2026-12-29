@@ -3,6 +3,15 @@
  * signing out in one tab is seen by the others.
  */
 const memory = new Map();
+const COPIES = /^cache\.[^.]+\.(exams|practice\.view)\./;
+
+function makeRoom(keep) {
+  try {
+    const copies = Object.keys(window.localStorage).filter((key) => key !== keep && COPIES.test(key));
+    for (const key of copies) window.localStorage.removeItem(key);
+    return copies.length > 0;
+  } catch { return false; }
+}
 
 export const storage = {
   get(key) {
@@ -13,7 +22,11 @@ export const storage = {
     try {
       window.localStorage.setItem(key, value);
       memory.delete(key);
-    } catch { memory.set(key, value); }
+    } catch {
+      // Full: saved copies of papers can be fetched again, a student's answers cannot.
+      if (makeRoom(key)) storage.set(key, value);
+      else memory.set(key, value);
+    }
   },
   remove(key) {
     memory.delete(key);

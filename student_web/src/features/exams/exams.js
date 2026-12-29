@@ -4,7 +4,7 @@ import { forget } from '../../core/kept.js';
 import { storage } from '../../core/storage.js';
 import { session } from '../auth/session.js';
 
-const cacheKey = (name) => {
+export const cacheKey = (name) => {
   const id = session.get().user?.id;
   return id ? `cache.${id}.${name}` : null;
 };
@@ -97,12 +97,31 @@ export function resumeIndex(entries, answered, requested = 0) {
   return Math.max(0, entries.findIndex(({ question }) => !answered.has(question.id)));
 }
 
+/**
+ * A `table_fill` question writes its grid inside its text as a pipe table: a
+ * header row, then rows whose first cell is a label and the rest are blanks.
+ */
+export function splitTable(text) {
+  const words = [];
+  const lines = [];
+  for (const line of String(text ?? '').split('\n')) {
+    if (!line.includes('|')) { words.push(line); continue; }
+    const cells = line.split('|').map((cell) => cell.trim());
+    if (cells[0] === '') cells.shift();
+    if (cells.at(-1) === '') cells.pop();
+    if (cells.length && !cells.every((cell) => /^:?-{2,}:?$/.test(cell))) lines.push(cells);
+  }
+  if (lines.length < 2 || lines[0].length < 2) return { words: String(text ?? ''), table: null };
+  const [headers, ...rows] = lines;
+  return { words: words.join('\n').trim(), table: { headers, rows: rows.map((row) => headers.map((_, index) => row[index] ?? '')) } };
+}
+
 /* -------------------------------------------------------------- answer keys */
 
 const list = (value) => (Array.isArray(value) ? value.join(' / ') : String(value ?? ''));
 
 /** An answer key as a student reads it, whatever shape the server keeps it in. */
-export function keyLines(key, { type, options = [], language = 'ar' } = {}) {
+export function keyLines(key, { type, options = [], language = 'ar', text = '' } = {}) {
   if (key === null || key === undefined || key === '') return [];
   if (typeof key === 'boolean') return [key ? '✓' : '✗'];
   const withOption = (letter) => {
@@ -110,10 +129,18 @@ export function keyLines(key, { type, options = [], language = 'ar' } = {}) {
     return index < 0 ? String(letter) : `${letter}. ${options[index]}`;
   };
   if (['mcq', 'matching_item'].includes(type)) return [withOption(key)];
-  if (!Array.isArray(key)) return typeof key === 'object' ? Object.entries(key).map(([cell, value]) => `${cell}: ${list(value)}`) : [String(key)];
+  if (!Array.isArray(key)) {
+    if (typeof key !== 'object') return [String(key)];
+    const { table } = splitTable(text);
+    const cellName = (cell) => {
+      const [row, column] = cell.split('.').map(Number);
+      return [table?.rows[row - 1]?.[0], table?.headers[column]].filter(Boolean).join(' · ') || cell;
+    };
+    return Object.entries(key).map(([cell, value]) => `${cellName(cell)}: ${list(value)}`);
+  }
   if (['multi_select', 'ordering'].includes(type)) return key.map((item, index) => (type === 'ordering' ? `${index + 1}. ${withOption(item).replace(/^\S+\. /, '')}` : withOption(item)));
   if (type === 'matrix_input') return key.map((row) => (Array.isArray(row) ? row.join('   ') : String(row)));
-  if (type === 'fill_blank' && key.length > 1) return key.map((blank, index) => `${index + 1}. ${list(blank)}`);
+  if (['fill_blank', 'language_analysis'].includes(type) && key.length > 1) return key.map((blank, index) => `${index + 1}. ${list(blank)}`);
   return [key.map(list).join(' · ')];
 }
 

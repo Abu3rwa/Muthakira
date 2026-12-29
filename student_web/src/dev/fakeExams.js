@@ -28,6 +28,7 @@ export function examRoutes(store, FakeError) {
       const rows = store.exams.filter((exam) => ['subject', 'class_level', 'stream', 'session', 'language', 'exam_year'].every((key) => !query.get(key) || String(exam[key]) === query.get(key)));
       return [200, { items: rows.slice(skip, skip + limit), total: rows.length, limit, skip }];
     }],
+    ['GET', /^\/exams\/unlocks$/, () => [200, { items: [...store.unlocked].map((id) => ({ id: `u_${id}`, exam_id: id })) }]],
     ['GET', /^\/exams\/([^/]+)$/, ({ params: [id] }) => {
       const exam = paper(id);
       return [200, {

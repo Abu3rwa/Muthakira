@@ -6,6 +6,7 @@
 import { fakeActivities } from './fakeActivities.js';
 import { examRoutes, fakeExams } from './fakeExams.js';
 import { fakeMoney, moneyRoutes } from './fakeMoney.js';
+import { fakePractice, practiceRoutes } from './fakePractice.js';
 
 class FakeError extends Error {
   constructor(status, code, details) { super(code); Object.assign(this, { status, code, details }); }
@@ -23,6 +24,7 @@ export function createFakeServer({ latency = 0 } = {}) {
     exams: fakeExams(),
     unlocked: new Set(),
     ...fakeMoney(),
+    ...fakePractice(),
     validAccess: new Set(),
     validRefresh: new Set(),
     requests: [],
@@ -98,6 +100,7 @@ export function createFakeServer({ latency = 0 } = {}) {
     ['GET', /^\/wallet$/, () => [200, store.wallet]],
     ...moneyRoutes(store, FakeError),
     ...examRoutes(store, FakeError),
+    ...practiceRoutes(store, FakeError),
     ['POST', /^\/simulations\/([^/]+)\/attempts$/, ({ params: [id] }) => {
       const current = [...store.attempts.values()].find((item) => item.simulation_id === id && item.status === 'open');
       const attempt = current ?? { id: `att_${store.attempts.size + 1}`, simulation_id: id, status: 'open', tasks: [], state: null };

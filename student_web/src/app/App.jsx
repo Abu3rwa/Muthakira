@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom';
-import { useApp } from '../core/l10n.js';
 import { ActivityDetailScreen, ActivityListScreen, ActivityPlayScreen } from '../features/activities/ActivityScreens.jsx';
 import { ForgotPasswordScreen, LoginScreen, RecoveryCodeScreen, SignupScreen, WelcomeScreen } from '../features/auth/AuthScreens.jsx';
 import { restoreSession, useSession } from '../features/auth/session.js';
@@ -9,30 +8,33 @@ import { SubmitReceiptScreen } from '../features/payments/SubmitReceiptScreen.js
 import { LedgerScreen, WalletScreen } from '../features/wallet/WalletScreens.jsx';
 import { AnswerKeysScreen, ExamDetailScreen, ExamListScreen, PaperScreen } from '../features/exams/ExamScreens.jsx';
 import { HomeScreen } from '../features/home/HomeScreen.jsx';
+import { AddMaterialScreen, GenerationConfirmScreen, GenerationScreen, MaterialsScreen } from '../features/materials/MaterialScreens.jsx';
+import { AdaptiveSessionScreen } from '../features/practice/AdaptiveSession.jsx';
+import { AdaptiveSetupScreen, PracticeHubScreen } from '../features/practice/HubScreens.jsx';
+import { ResultScreen } from '../features/practice/ResultScreen.jsx';
+import { SessionScreen } from '../features/practice/SessionScreen.jsx';
+import { sendWaiting } from '../features/practice/practice.js';
 import { AboutScreen, DiagnosticsScreen, ProfileScreen, SettingsScreen, SupportScreen } from '../features/profile/AccountScreens.jsx';
 import { BlockedScreen, MaintenanceScreen, NotFoundScreen, PrivacyScreen, SplashScreen, TermsScreen } from '../features/system/SystemScreens.jsx';
-import { Card, Icon, Page, SnackHost } from '../ui/index.jsx';
+import { SnackHost } from '../ui/index.jsx';
 import { AppShell, OpenFrame, RequireStudent, VisitorsOnly, useScrollMemory } from './AppShell.jsx';
 
 function Root() {
   const { status } = useSession();
   useScrollMemory();
   useEffect(() => { if (status === 'unknown') void restoreSession(); }, [status]);
+  // Answers written without a connection go out as soon as there is one.
+  useEffect(() => {
+    if (status !== 'signedIn') return undefined;
+    void sendWaiting();
+    window.addEventListener('online', sendWaiting);
+    return () => window.removeEventListener('online', sendWaiting);
+  }, [status]);
   return <>{status === 'unknown' ? <SplashScreen /> : <Outlet />}<SnackHost /></>;
 }
 
 const Start = () => <Navigate to={useSession().status === 'signedIn' ? '/home' : '/welcome'} replace />;
 const Blocked = () => (useSession().status === 'blocked' ? <BlockedScreen /> : <Navigate to="/" replace />);
-
-/** Holds the place of a tab whose phase is not built yet. */
-function ComingPhase({ title }) {
-  const { t } = useApp();
-  return (
-    <Page title={t(title)}>
-      <Card className="row" style={{ gap: 'var(--space-sm)' }}><span className="muted"><Icon name="hourglass_empty_rounded" /></span><div className="grow"><p className="t-title-small">{t('comingSoon')}</p><p className="t-body-small muted">{t('comingSoonHint')}</p></div></Card>
-    </Page>
-  );
-}
 
 export const routes = [{
   element: <Root />,
@@ -74,7 +76,15 @@ export const routes = [{
           { path: '/exams/:id', element: <ExamDetailScreen /> },
           { path: '/exams/:id/paper', element: <PaperScreen /> },
           { path: '/exams/:id/keys', element: <AnswerKeysScreen /> },
-          { path: '/practice/*', element: <ComingPhase title="practiceTitle" /> },
+          { path: '/practice', element: <PracticeHubScreen /> },
+          { path: '/practice/session/:attemptId', element: <SessionScreen /> },
+          { path: '/practice/session/:attemptId/result', element: <ResultScreen /> },
+          { path: '/practice/adaptive', element: <AdaptiveSetupScreen /> },
+          { path: '/practice/adaptive/:attemptId', element: <AdaptiveSessionScreen /> },
+          { path: '/practice/materials', element: <MaterialsScreen /> },
+          { path: '/practice/materials/add', element: <AddMaterialScreen /> },
+          { path: '/practice/materials/generations/:id', element: <GenerationScreen /> },
+          { path: '/practice/materials/:id/generate', element: <GenerationConfirmScreen /> },
           { path: '/wallet', element: <WalletScreen /> },
           { path: '/profile', element: <ProfileScreen /> },
         ],
