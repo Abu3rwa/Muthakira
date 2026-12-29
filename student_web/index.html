@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>باكر</title>
+    <meta name="description" content="باكر: امتحانات الشهادة السودانية وتدريب وأنشطة تفاعلية." />
+    <meta name="theme-color" content="#f7f4ed" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/IBMPlexSansArabic-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Paints the first frame in the student's own theme and language.
+      (function () {
+        var read = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
+        var root = document.documentElement;
+        var theme = read('settings.theme');
+        var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        if (read('settings.locale') === 'en') { root.lang = 'en'; root.dir = 'ltr'; }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

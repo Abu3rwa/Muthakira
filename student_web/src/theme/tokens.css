@@ -1,0 +1,200 @@
+/* Generated from the Flutter app by scripts/sync-from-flutter.mjs. Do not edit. */
+:root {
+  color-scheme: light;
+  --primary: #173f48;
+  --on-primary: #ffffff;
+  --primary-container: #dceae6;
+  --on-primary-container: #0f333a;
+  --secondary: #985a3b;
+  --on-secondary: #ffffff;
+  --secondary-container: #f4e3d7;
+  --on-secondary-container: #4a2415;
+  --tertiary: #356c64;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #eaf0e9;
+  --on-tertiary-container: #1d3b33;
+  --error: #b3403a;
+  --on-error: #ffffff;
+  --error-container: #f7dedb;
+  --on-error-container: #4a0f0f;
+  --surface: #f7f4ed;
+  --on-surface: #203e43;
+  --on-surface-variant: #596967;
+  --surface-container-lowest: #fffefa;
+  --surface-container-low: #fbf9f3;
+  --surface-container: #f1ede4;
+  --surface-container-high: #e7e3d9;
+  --surface-container-highest: #ded9ce;
+  --outline: #7c8a88;
+  --outline-variant: #d8ddd4;
+  --inverse-surface: #203e43;
+  --on-inverse-surface: #f4f1e8;
+  --inverse-primary: #9ecdd2;
+  --shadow: #000000;
+  --scrim: #000000;
+  --success: #2f7d5b;
+  --on-success: #ffffff;
+  --success-container: #eaf0e9;
+  --warning: #8a6400;
+  --on-warning: #ffffff;
+  --warning-container: #f7eedc;
+  --info: #24606c;
+  --on-info: #ffffff;
+  --info-container: #e4eeef;
+  --credit: #985a3b;
+  --on-credit: #ffffff;
+  --credit-container: #f4e3d7;
+
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --space-screen: 20px;
+  --space-screen-narrow: 16px;
+  --space-min-tap-target: 48px;
+
+  --radius-input: 12px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-pill: 999px;
+
+  --reading-size: 22px;
+  --reading-size-long: 20px;
+  --reading-line-height: 1.8;
+  --nav-label-size: 12.5px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --primary: #9ecdd2;
+  --on-primary: #032b2a;
+  --primary-container: #22474e;
+  --on-primary-container: #d3ecee;
+  --secondary: #e9ad86;
+  --on-secondary: #3b1f0e;
+  --secondary-container: #402e22;
+  --on-secondary-container: #f7dcc9;
+  --tertiary: #a9c9c0;
+  --on-tertiary: #0c2a25;
+  --tertiary-container: #2b4242;
+  --on-tertiary-container: #cbe4db;
+  --error: #f08a8a;
+  --on-error: #3c0a0a;
+  --error-container: #5a1b1b;
+  --on-error-container: #fad9d9;
+  --surface: #14262b;
+  --on-surface: #e7eeec;
+  --on-surface-variant: #b1c2be;
+  --surface-container-lowest: #0f1e22;
+  --surface-container-low: #20353a;
+  --surface-container: #1a2c31;
+  --surface-container-high: #294046;
+  --surface-container-highest: #334b50;
+  --outline: #7a908f;
+  --outline-variant: #42585b;
+  --inverse-surface: #e7eeec;
+  --on-inverse-surface: #14262b;
+  --inverse-primary: #173f48;
+  --shadow: #000000;
+  --scrim: #000000;
+  --success: #8fd3b0;
+  --on-success: #04301c;
+  --success-container: #234036;
+  --warning: #f0c86a;
+  --on-warning: #3a2a00;
+  --warning-container: #3e3216;
+  --info: #9ecdd2;
+  --on-info: #0b2529;
+  --info-container: #1e3c42;
+  --credit: #e9ad86;
+  --on-credit: #3f2a00;
+  --credit-container: #402e22;
+}
+
+.t-display-small {
+  font-size: calc(30px * var(--text-scale));
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+.t-headline-medium {
+  font-size: calc(26px * var(--text-scale));
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+.t-headline-small {
+  font-size: calc(23px * var(--text-scale));
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.t-title-large {
+  font-size: calc(19px * var(--text-scale));
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.t-title-medium {
+  font-size: calc(16.5px * var(--text-scale));
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: calc(0.15px * var(--tracking));
+}
+
+.t-title-small {
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: calc(0.1px * var(--tracking));
+}
+
+.t-body-large {
+  font-size: calc(16px * var(--text-scale));
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: calc(0.5px * var(--tracking));
+}
+
+.t-body-medium {
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: calc(0.25px * var(--tracking));
+}
+
+.t-body-small {
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: calc(0.4px * var(--tracking));
+}
+
+.t-label-large {
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.43;
+  font-weight: 600;
+  letter-spacing: calc(0.1px * var(--tracking));
+}
+
+.t-label-medium {
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.33;
+  font-weight: 500;
+  letter-spacing: calc(0.5px * var(--tracking));
+}
+
+.t-label-small {
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: calc(0.5px * var(--tracking));
+}
