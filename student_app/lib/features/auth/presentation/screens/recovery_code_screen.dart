@@ -36,7 +36,10 @@ class _RecoveryCodeScreenState extends State<RecoveryCodeScreen> {
     if (code == null) {
       return AuthPage(
         title: context.l10n.recoveryCodeTitle,
-        child: PrimaryButton(label: context.l10n.continueLabel, onPressed: () => context.go(Routes.home)),
+        child: PrimaryButton(
+          label: context.l10n.continueLabel,
+          onPressed: () => context.go(Routes.home),
+        ),
       );
     }
     return AuthPage(
@@ -62,12 +65,18 @@ class _RecoveryCodeScreenState extends State<RecoveryCodeScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Icon(Icons.warning_amber_rounded, color: colors.warning, size: 20),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: colors.warning,
+                  size: 20,
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     context.l10n.recoveryCodeWarning,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.warning),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: colors.warning),
                   ),
                 ),
               ],
@@ -83,7 +92,10 @@ class _RecoveryCodeScreenState extends State<RecoveryCodeScreen> {
             contentPadding: EdgeInsets.zero,
           ),
           const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(label: context.l10n.continueLabel, onPressed: _saved ? _finish : null),
+          PrimaryButton(
+            label: context.l10n.continueLabel,
+            onPressed: _saved ? _finish : null,
+          ),
         ],
       ),
     );

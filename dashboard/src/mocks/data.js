@@ -35,6 +35,13 @@ const payments = [
   { id: oid(37), student: 13, pkg: 21, status: 'needs_info', reference: 'BK-770003', minutes: 8000, receipt: 'png', suffix: 27 },
 ];
 
+const aiUsage = [
+  { id: oid(81), minutes: 18, student: 11, feature: 'grading', model: 'mock-grading-model', input_tokens: 820, output_tokens: 190, cached_tokens: 0, cost_usd: 0.0021, credits: 2, status: 'ok', error_code: null },
+  { id: oid(82), minutes: 55, student: 14, feature: 'grading', model: 'mock-grading-model', input_tokens: 760, output_tokens: 150, cached_tokens: 0, cost_usd: 0.0019, credits: 2, status: 'ok', error_code: null },
+  { id: oid(83), minutes: 90, student: 12, feature: 'generation', model: 'mock-generation-model', input_tokens: 2100, output_tokens: 1400, cached_tokens: 512, cost_usd: 0.0094, credits: 4, status: 'ok', error_code: null },
+  { id: oid(84), minutes: 150, student: null, feature: 'test', model: 'mock-grading-model', input_tokens: 120, output_tokens: 24, cached_tokens: 0, cost_usd: 0.0004, credits: 0, status: 'failed', error_code: 'AI_UPSTREAM_ERROR' },
+];
+
 const topics = [
   { key: 'algebra', name_ar: 'الجبر', name_en: 'Algebra' },
   { key: 'geometry', name_ar: 'الهندسة', name_en: 'Geometry' },
@@ -64,6 +71,9 @@ const question = (examId, n, fields) => ({
   key: null,
   accepted_alternatives: [],
   criteria: [],
+  rubric_version: null,
+  rubric_kind: null,
+  content_version: 1,
   model_answer: null,
   explanation: null,
   key_raw: null,
@@ -115,6 +125,18 @@ const mathQuestions = (examId) => [
     marking_method: 'auto_set',
     topic_keys: ['algebra'],
     key_status: 'verified',
+    criteria: [
+      {
+        id: 'roots',
+        text: 'إيجاد جذري المعادلة',
+        marks: 3,
+        required_points: ['الجذر س = ٢', 'الجذر س = ٣'],
+        acceptable_equivalents: ['س=2', 'س=3', '2 و 3'],
+      },
+    ],
+    rubric_version: 1,
+    rubric_kind: 'points',
+    model_answer: 'بتحليل س² − ٥س + ٦ = (س − ٢)(س − ٣) = ٠ نجد س = ٢ أو س = ٣.',
   }),
   question(examId, 4, {
     parent_id: `${examId}q1`,
@@ -127,10 +149,33 @@ const mathQuestions = (examId) => [
     practice_eligible: false,
     key_status: 'draft',
     criteria: [
-      { text: 'استبدال د(س) بـ ص ثم تبادل المتغيرين', marks: 2 },
-      { text: 'حل المعادلة بالنسبة إلى ص', marks: 2 },
-      { text: 'كتابة المعكوس بصيغة صحيحة', marks: 1 },
+      {
+        id: 'swap',
+        text: 'استبدال د(س) بـ ص ثم تبادل المتغيرين',
+        marks: 2,
+        full_credit: 'يكتب ص = (س − ١)/٢ ثم يبدل المتغيرين صراحةً.',
+        partial_credit: 'يذكر الاستبدال أو التبديل دون إتمام الخطوة الأخرى.',
+        zero_credit: 'لا يذكر الاستبدال ولا التبديل.',
+      },
+      {
+        id: 'solve',
+        text: 'حل المعادلة بالنسبة إلى ص',
+        marks: 2,
+        full_credit: 'يعزل ص بخطوات جبرية صحيحة حتى ص = ٢س + ١.',
+        partial_credit: 'يبدأ العزل بخطوة صحيحة ثم يخطئ في النتيجة.',
+        zero_credit: 'لا يحاول الحل أو الخطوات كلها خاطئة.',
+      },
+      {
+        id: 'final',
+        text: 'كتابة المعكوس بصيغة صحيحة',
+        marks: 1,
+        full_credit: 'يكتب د⁻¹(س) = ٢س + ١ بصيغة نهائية سليمة.',
+        partial_credit: 'النتيجة صحيحة لكن الصيغة النهائية ناقصة.',
+        zero_credit: 'لا يكتب صيغة نهائية.',
+      },
     ],
+    rubric_version: 1,
+    rubric_kind: 'writing',
     model_answer: 'نضع ص = (س − ١)/٢، نبدل: س = (ص − ١)/٢، ومنه ص = ٢س + ١، أي د⁻¹(س) = ٢س + ١.',
   }),
   question(examId, 5, {
@@ -421,6 +466,38 @@ export function createSeed() {
     };
   });
 
+  const aiUsageRows = aiUsage.map((entry) => {
+    const student = entry.student ? students.find((item) => item.id === oid(entry.student)) : null;
+    return {
+      id: entry.id,
+      created_at: ago(entry.minutes),
+      user: student ? { id: student.id, name: student.name } : null,
+      feature: entry.feature,
+      model: entry.model,
+      input_tokens: entry.input_tokens,
+      output_tokens: entry.output_tokens,
+      cached_tokens: entry.cached_tokens,
+      cost_usd: entry.cost_usd,
+      credits_charged: entry.credits,
+      status: entry.status,
+      error_code: entry.error_code,
+    };
+  });
+
+  return {
+      id: entry.id,
+      kind: entry.kind,
+      ref_id: entry.ref_id,
+      reason: entry.reason,
+      payload: entry.payload,
+      status: entry.status,
+      user: { id: student.id, name: student.name },
+      resolution_note: entry.resolution_note ?? null,
+      resolved_at: entry.status === 'pending' ? null : ago(entry.minutes - 30),
+      created_at: ago(entry.minutes),
+    };
+  });
+
   return {
     users,
     packages: packages.map((pkg) => ({ ...pkg })),
@@ -428,6 +505,7 @@ export function createSeed() {
     exams: exams.map((exam) => ({ ...exam })),
     topics: topics.map((topic, index) => ({ ...topic, created_at: ago(90000 - index * 1000) })),
     reports: reportRows,
+    aiUsage: aiUsageRows,
     audit: audit.map((entry) => ({
       id: entry.id,
       _id: entry.id,

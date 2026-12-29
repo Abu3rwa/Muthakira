@@ -18,7 +18,11 @@ class WalletSnapshot {
     nextExpiryAt: Parse.date(json['next_expiry_at']),
   );
 
-  static const WalletSnapshot empty = WalletSnapshot(balance: 0, reserved: 0, available: 0);
+  static const WalletSnapshot empty = WalletSnapshot(
+    balance: 0,
+    reserved: 0,
+    available: 0,
+  );
 
   final int balance;
   final int reserved;
@@ -50,7 +54,9 @@ class LedgerEntry {
     id: Parse.string(json['id']),
     entryType: Parse.string(json['entry_type'], fallback: 'unknown'),
     amount: Parse.integer(json['amount']),
-    createdAt: Parse.date(json['created_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    createdAt:
+        Parse.date(json['created_at']) ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     lotId: Parse.stringOrNull(json['lot_id']),
     paymentId: Parse.stringOrNull(json['payment_id']),
     reason: Parse.stringOrNull(json['reason']),
@@ -81,7 +87,9 @@ class LedgerPage {
   const LedgerPage({required this.items, this.nextCursor});
 
   factory LedgerPage.fromJson(Map<String, Object?> json) => LedgerPage(
-    items: Parse.mapList(json['items']).map(LedgerEntry.fromJson).toList(growable: false),
+    items: Parse.mapList(
+      json['items'],
+    ).map(LedgerEntry.fromJson).toList(growable: false),
     nextCursor: Parse.stringOrNull(json['next_cursor']),
   );
 

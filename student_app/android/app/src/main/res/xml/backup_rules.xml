@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Downloaded paid activities and their leases never leave this device. -->
+<full-backup-content>
+    <exclude domain="file" path="activities" />
+</full-backup-content>

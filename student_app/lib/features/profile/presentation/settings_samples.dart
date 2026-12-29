@@ -26,9 +26,16 @@ class ThemeSample extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(AppRadii.input)),
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: BorderRadius.circular(AppRadii.input),
+            ),
             alignment: Alignment.center,
-            child: Icon(Icons.menu_book_rounded, size: 20, color: scheme.onPrimary),
+            child: Icon(
+              Icons.menu_book_rounded,
+              size: 20,
+              color: scheme.onPrimary,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -37,11 +44,15 @@ class ThemeSample extends StatelessWidget {
               children: <Widget>[
                 Text(
                   context.l10n.appName,
-                  style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurface),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSurface,
+                  ),
                 ),
                 Text(
                   context.l10n.tagline,
-                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

@@ -30,6 +30,47 @@ String optionLetterAt(String language, int index) {
   return letters[index];
 }
 
+String _normaliseOptionLetter(String value) {
+  final String raw = value.trim();
+  if (raw == 'ه' || raw == 'ة') return 'هـ';
+  if (raw == 'ى') return 'ي';
+  return raw.length == 1 ? raw.toUpperCase() : raw;
+}
+
+/// Index of an option letter across both alphabets. A stored Latin key still
+/// matches the Arabic letters shown for an Arabic paper, and the reverse.
+int optionIndexForLetter(String value) {
+  final String token = _normaliseOptionLetter(value);
+  if (token.isEmpty) return -1;
+  for (final List<String> alphabet in <List<String>>[
+    AppConstants.arabicLetters,
+    AppConstants.englishLetters,
+  ]) {
+    final int index = alphabet.indexOf(token);
+    if (index >= 0) return index;
+  }
+  return -1;
+}
+
+final RegExp _arabicChar = RegExp(r'[\u0600-\u06FF]');
+final RegExp _latinChar = RegExp(r'[A-Za-z]');
+final RegExp _latinRun = RegExp(
+  r'''[A-Za-z][A-Za-z0-9'’\-]*(?:[ ,.;:!?()"“”]+[A-Za-z0-9][A-Za-z0-9'’\-]*)*''',
+);
+
+/// Keeps an English quote or term in reading order inside Arabic content.
+String isolateLatinRuns(String value) {
+  if (value.isEmpty ||
+      !_arabicChar.hasMatch(value) ||
+      !_latinChar.hasMatch(value)) {
+    return value;
+  }
+  return value.replaceAllMapped(
+    _latinRun,
+    (Match match) => isolateLtr(match.group(0)!),
+  );
+}
+
 /// True when the text is mostly Arabic script, for content that arrives
 /// without an explicit language.
 bool isMostlyArabic(String text) {

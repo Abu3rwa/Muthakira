@@ -52,7 +52,11 @@ class _SignupScreenState extends State<SignupScreen> {
     final String? passwordError = AuthValidation.password(l10n, _password.text);
     final String? levelError = AuthValidation.classLevel(l10n, _classLevel);
     final bool termsError = !_terms;
-    if (nameError != null || emailError != null || passwordError != null || levelError != null || termsError) {
+    if (nameError != null ||
+        emailError != null ||
+        passwordError != null ||
+        levelError != null ||
+        termsError) {
       return;
     }
     final bool ok = await context.auth.signup(
@@ -75,7 +79,10 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[context.auth, context.localeController]),
+      listenable: Listenable.merge(<Listenable>[
+        context.auth,
+        context.localeController,
+      ]),
       builder: (BuildContext context, Widget? _) {
         final AppLocalizations l10n = context.l10n;
         final String language = context.localeController.languageCode;
@@ -87,8 +94,14 @@ class _SignupScreenState extends State<SignupScreen> {
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              Text(l10n.haveAccount, style: Theme.of(context).textTheme.bodyMedium),
-              TextButton(onPressed: () => context.go(Routes.login), child: Text(l10n.signIn)),
+              Text(
+                l10n.haveAccount,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              TextButton(
+                onPressed: () => context.go(Routes.login),
+                child: Text(l10n.signIn),
+              ),
             ],
           ),
           child: Column(
@@ -100,7 +113,9 @@ class _SignupScreenState extends State<SignupScreen> {
                 controller: _name,
                 textInputAction: TextInputAction.next,
                 autofillHints: const <String>[AutofillHints.name],
-                errorText: _showErrors ? AuthValidation.name(l10n, _name.text) : null,
+                errorText: _showErrors
+                    ? AuthValidation.name(l10n, _name.text)
+                    : null,
               ),
               const SizedBox(height: AppSpacing.md),
               AppTextField(
@@ -112,7 +127,9 @@ class _SignupScreenState extends State<SignupScreen> {
                 autofillHints: const <String>[AutofillHints.email],
                 normaliseDigits: true,
                 textDirection: TextDirection.ltr,
-                errorText: _showErrors ? AuthValidation.email(l10n, _email.text) : null,
+                errorText: _showErrors
+                    ? AuthValidation.email(l10n, _email.text)
+                    : null,
               ),
               const SizedBox(height: AppSpacing.md),
               AppTextField(
@@ -125,10 +142,16 @@ class _SignupScreenState extends State<SignupScreen> {
                 helper: l10n.passwordHint,
                 suffix: IconButton(
                   onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
                   tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
                 ),
-                errorText: _showErrors ? AuthValidation.password(l10n, _password.text) : null,
+                errorText: _showErrors
+                    ? AuthValidation.password(l10n, _password.text)
+                    : null,
               ),
               const SizedBox(height: AppSpacing.md),
               PresetPicker(
@@ -140,8 +163,11 @@ class _SignupScreenState extends State<SignupScreen> {
                   ChoiceOption(value: 'secondary_2', label: l10n.secondary2),
                   ChoiceOption(value: 'secondary_3', label: l10n.secondary3),
                 ],
-                errorText: _showErrors ? AuthValidation.classLevel(l10n, _classLevel) : null,
-                onChanged: (String? value) => setState(() => _classLevel = value),
+                errorText: _showErrors
+                    ? AuthValidation.classLevel(l10n, _classLevel)
+                    : null,
+                onChanged: (String? value) =>
+                    setState(() => _classLevel = value),
               ),
               const SizedBox(height: AppSpacing.md),
               PresetPicker(
@@ -158,13 +184,16 @@ class _SignupScreenState extends State<SignupScreen> {
               const SizedBox(height: AppSpacing.md),
               PreferredLanguageField(
                 language: language,
-                onChanged: (String code) => context.localeController.setLanguage(code),
+                onChanged: (String code) =>
+                    context.localeController.setLanguage(code),
               ),
               const SizedBox(height: AppSpacing.sm),
               TermsCheckbox(
                 value: _terms,
                 onChanged: (bool value) => setState(() => _terms = value),
-                errorText: _showErrors && !_terms ? l10n.fieldTermsRequired : null,
+                errorText: _showErrors && !_terms
+                    ? l10n.fieldTermsRequired
+                    : null,
               ),
               const SizedBox(height: AppSpacing.md),
               PrimaryButton(

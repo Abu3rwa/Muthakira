@@ -12,32 +12,17 @@ import '../../../shared/labels.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../../shared/widgets/directional_chevron.dart';
 import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/sign_out.dart';
 import '../../auth/domain/entities.dart';
 import 'profile_account_card.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  Future<void> _logout(BuildContext context) async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(context.l10n.logoutConfirmTitle),
-        content: Text(context.l10n.logoutConfirmBody),
-        actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(context.l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(context.l10n.logout)),
-        ],
-      ),
-    );
-    if (confirmed == true && context.mounted) await context.auth.logout();
-  }
-
   @override
   Widget build(BuildContext context) {
     return AppPage(
       title: context.l10n.profileTitle,
-      showBack: false,
       child: ListenableBuilder(
         listenable: context.auth,
         builder: (BuildContext context, Widget? _) {
@@ -45,7 +30,12 @@ class ProfileScreen extends StatelessWidget {
           final StudentProfile? profile = context.auth.profile;
           final double gutter = AppSpacing.gutterOf(context);
           return ListView(
-            padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, AppSpacing.xl),
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpacing.sm,
+              gutter,
+              AppSpacing.xl,
+            ),
             children: <Widget>[
               ProfileAccountCard(
                 name: user?.name ?? '',
@@ -127,9 +117,17 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               Card(
                 child: ListTile(
-                  leading: Icon(Icons.logout_rounded, color: Theme.of(context).colorScheme.error),
-                  title: Text(context.l10n.logout, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  onTap: () => _logout(context),
+                  leading: Icon(
+                    Icons.logout_rounded,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  title: Text(
+                    context.l10n.logout,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  onTap: () => confirmSignOut(context),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -150,7 +148,12 @@ class ProfileScreen extends StatelessWidget {
 }
 
 class _NavTile extends StatelessWidget {
-  const _NavTile({required this.icon, required this.title, required this.onTap, this.subtitle});
+  const _NavTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+  });
 
   final IconData icon;
   final String title;

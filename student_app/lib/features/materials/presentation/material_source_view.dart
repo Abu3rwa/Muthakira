@@ -66,12 +66,19 @@ class MaterialSourceView extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(Icons.info_outline_rounded, size: 18, color: context.scheme.onSurfaceVariant),
+            Icon(
+              Icons.info_outline_rounded,
+              size: 18,
+              color: context.scheme.onSurfaceVariant,
+            ),
             const SizedBox(width: AppSpacing.xs),
             Expanded(
               child: Text(
                 context.l10n.materialPdfDisabled,
-                style: context.text.bodySmall?.copyWith(color: context.scheme.onSurfaceVariant, height: 1.5),
+                style: context.text.bodySmall?.copyWith(
+                  color: context.scheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
               ),
             ),
           ],
@@ -88,41 +95,64 @@ class MaterialSourceView extends StatelessWidget {
         else ...<Widget>[
           Text(
             context.l10n.materialFileHint,
-            style: context.text.bodySmall?.copyWith(color: context.scheme.onSurfaceVariant),
+            style: context.text.bodySmall?.copyWith(
+              color: context.scheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           SecondaryButton(
             label: context.l10n.materialPickFile,
             icon: Icons.upload_file_outlined,
-            onPressed: source == MaterialSource.image ? onPickImage : onPickText,
+            onPressed: source == MaterialSource.image
+                ? onPickImage
+                : onPickText,
           ),
           if (bytes != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             if (source == MaterialSource.image)
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadii.card),
-                child: Image.memory(bytes!, height: 150, width: double.infinity, fit: BoxFit.cover),
+                child: Image.memory(
+                  bytes!,
+                  height: 150,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
               )
             else
               Row(
                 children: <Widget>[
-                  Icon(Icons.description_outlined, color: context.scheme.primary),
+                  Icon(
+                    Icons.description_outlined,
+                    color: context.scheme.primary,
+                  ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
-                    child: Text(fileName ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      fileName ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
               '${context.fmt.integer(bytes!.length)} B',
-              style: context.text.labelSmall?.copyWith(color: context.scheme.onSurfaceVariant),
+              style: context.text.labelSmall?.copyWith(
+                color: context.scheme.onSurfaceVariant,
+              ),
             ),
           ],
         ],
         if (error != null) ...<Widget>[
           const SizedBox(height: AppSpacing.xs),
-          Text(error!, style: context.text.bodySmall?.copyWith(color: context.scheme.error)),
+          Text(
+            error!,
+            style: context.text.bodySmall?.copyWith(
+              color: context.scheme.error,
+            ),
+          ),
         ],
       ],
     );

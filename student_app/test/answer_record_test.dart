@@ -48,50 +48,65 @@ void main() {
     expect(record.answer, isNull);
   });
 
-  test('the server AI fields parse: marking_method, ai_missing_points, ai_inflight', () {
-    final AnswerRecord record = AnswerRecord.fromJson(<String, Object?>{
-      'id': 'a1',
-      'question_id': 'q1',
-      'marking_status': 'marked',
-      'marking_method': 'ai_rubric',
-      'correct': false,
-      'awarded_marks': 2.5,
-      'ai_feedback': 'ينقصك تعريف المصطلح.',
-      'ai_missing_points': <String>['تعريف المصطلح'],
-      'ai_inflight': false,
-    });
+  test(
+    'the server AI fields parse: marking_method, ai_missing_points, ai_inflight',
+    () {
+      final AnswerRecord record = AnswerRecord.fromJson(<String, Object?>{
+        'id': 'a1',
+        'question_id': 'q1',
+        'marking_status': 'marked',
+        'marking_method': 'ai_rubric',
+        'correct': false,
+        'awarded_marks': 2.5,
+        'ai_feedback': 'ينقصك تعريف المصطلح.',
+        'ai_missing_points': <String>['تعريف المصطلح'],
+        'ai_inflight': false,
+      });
 
-    expect(record.markingMethod, 'ai_rubric');
-    expect(record.missingPoints, <String>['تعريف المصطلح']);
-    expect(record.aiInflight, isFalse);
-    expect(record.aiMarked, isTrue);
-    expect(record.isAiRubric, isTrue);
-    expect(record.hasPartialCredit, isTrue);
-    final AnswerRecord roundTrip = AnswerRecord.fromJson(record.toJson());
-    expect(roundTrip.markingMethod, 'ai_rubric');
-    expect(roundTrip.missingPoints, record.missingPoints);
-  });
+      expect(record.markingMethod, 'ai_rubric');
+      expect(record.missingPoints, <String>['تعريف المصطلح']);
+      expect(record.aiInflight, isFalse);
+      expect(record.aiMarked, isTrue);
+      expect(record.isAiRubric, isTrue);
+      expect(record.hasPartialCredit, isTrue);
+      final AnswerRecord roundTrip = AnswerRecord.fromJson(record.toJson());
+      expect(roundTrip.markingMethod, 'ai_rubric');
+      expect(roundTrip.missingPoints, record.missingPoints);
+    },
+  );
 
   test('every ai_rubric state keeps the AI panel eligible', () {
-    AnswerRecord parse(String status, {Map<String, Object?>? review, bool inflight = false}) =>
+    AnswerRecord parse(String status, {bool inflight = false}) =>
         AnswerRecord.fromJson(<String, Object?>{
           'id': 'a1',
           'question_id': 'q1',
           'marking_status': status,
           'marking_method': 'ai_rubric',
-          'ai_review': review,
           'ai_inflight': inflight,
         });
 
     expect(parse('pending_ai').isAiRubric, isTrue);
     expect(parse('pending_ai', inflight: true).aiInflight, isTrue);
-    expect(parse('pending_ai', review: <String, Object?>{'id': 'r1', 'status': 'pending'}).aiReview!.isPending, isTrue);
-    final AnswerRecord rejected = parse('pending_ai', review: <String, Object?>{'id': 'r1', 'status': 'rejected'});
-    expect(rejected.reviewRejected, isTrue);
-    expect(rejected.isAiRubric, isTrue);
-    final AnswerRecord voided = parse('pending_ai', review: <String, Object?>{'id': 'r1', 'status': 'voided'});
-    expect(voided.reviewVoided, isTrue);
     expect(parse('marked').aiMarked, isTrue);
+    expect(parse('marked').isAiRubric, isTrue);
+  });
+
+  test('the attempt carries the reveal choice and the agreed fee', () {
+    final Attempt attempt = Attempt.fromJson(<String, Object?>{
+      'id': 'att1',
+      'exam_id': 'e1',
+      'status': 'open',
+      'ai_marking_consent': true,
+      'ai_marking_credits': 2,
+      'show_model_answer': true,
+    });
+
+    expect(attempt.aiMarkingConsent, isTrue);
+    expect(attempt.aiMarkingCredits, 2);
+    expect(attempt.showModelAnswer, isTrue);
+    final Attempt roundTrip = Attempt.fromJson(attempt.toJson());
+    expect(roundTrip.aiMarkingCredits, 2);
+    expect(roundTrip.showModelAnswer, isTrue);
   });
 
   test('a self-marked answer is not AI-marked', () {
@@ -121,6 +136,5 @@ void main() {
 
     expect(outcome.replayed, isTrue);
     expect(outcome.creditsCharged, 0);
-    expect(outcome.awaitingReview, isFalse);
   });
 }

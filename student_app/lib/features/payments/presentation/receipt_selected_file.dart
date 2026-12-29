@@ -40,18 +40,29 @@ class SelectedReceiptFile extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Icon(isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined, color: scheme.primary),
+                    Icon(
+                      isPdf
+                          ? Icons.picture_as_pdf_outlined
+                          : Icons.image_outlined,
+                      color: scheme.primary,
+                    ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(draft.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(
+                            draft.fileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                           const SizedBox(height: AppSpacing.xxs),
                           Text(
                             '${context.l10n.fileTypeLabel}: ${draft.contentType} · '
                             '${context.l10n.fileSizeLabel}: ${_sizeLabel(draft.bytes.lengthInBytes)}',
-                            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -64,8 +75,14 @@ class SelectedReceiptFile extends StatelessWidget {
                 Wrap(
                   spacing: AppSpacing.xs,
                   children: <Widget>[
-                    TextButton(onPressed: onReplace, child: Text(context.l10n.replaceFile)),
-                    TextButton(onPressed: onRemove, child: Text(context.l10n.removeFile)),
+                    TextButton(
+                      onPressed: onReplace,
+                      child: Text(context.l10n.replaceFile),
+                    ),
+                    TextButton(
+                      onPressed: onRemove,
+                      child: Text(context.l10n.removeFile),
+                    ),
                   ],
                 ),
               ],
@@ -97,9 +114,17 @@ class _PreparationLine extends StatelessWidget {
     if (preparing) {
       return Row(
         children: <Widget>[
-          const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
           const SizedBox(width: AppSpacing.xs),
-          Expanded(child: Text(context.l10n.preparingReceipt, style: theme.textTheme.bodySmall)),
+          Expanded(
+            child: Text(
+              context.l10n.preparingReceipt,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         ],
       );
     }
@@ -116,7 +141,9 @@ class _PreparationLine extends StatelessWidget {
               if (compressed)
                 Text(
                   context.l10n.receiptCompressedHint,
-                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
             ],
           ),
@@ -127,7 +154,8 @@ class _PreparationLine extends StatelessWidget {
 }
 
 String _sizeLabel(int bytes) {
-  if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(0)} MB';
+  if (bytes >= 1024 * 1024)
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(0)} MB';
   if (bytes >= 1024) return '${(bytes / 1024).round()} KB';
   return '$bytes B';
 }

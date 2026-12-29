@@ -39,7 +39,8 @@ class MaterialItem {
   final DateTime? createdAt;
   final String? originalName;
 
-  bool get isPastedText => originalName == null || originalName == 'pasted-text';
+  bool get isPastedText =>
+      originalName == null || originalName == 'pasted-text';
 
   String get displayName {
     if (isPastedText) return subject;
@@ -85,6 +86,50 @@ enum GenerationStatus {
     'rejected' => GenerationStatus.rejected,
     _ => GenerationStatus.unknown,
   };
+}
+
+/// One generation run on the server. The run starts immediately; the job row
+/// (with its private exam) exists only after the batch is validated and settled.
+class GenerationRun {
+  const GenerationRun({
+    required this.operationId,
+    required this.operationKey,
+    required this.status,
+    this.stage,
+    this.errorCode,
+    this.jobId,
+    this.examId,
+    this.creditsCharged = 0,
+  });
+
+  final String operationId;
+  final String operationKey;
+
+  /// pending | running | succeeded | failed
+  final String status;
+  final String? stage;
+  final String? errorCode;
+  final String? jobId;
+  final String? examId;
+  final int creditsCharged;
+
+  bool get isPending => status == 'pending' || status == 'running';
+  bool get isSucceeded => status == 'succeeded';
+  bool get isFailed => status == 'failed';
+
+  factory GenerationRun.fromJson(Map<String, Object?> json) {
+    final Map<String, Object?> result = Parse.map(json['result']);
+    return GenerationRun(
+      operationId: Parse.string(json['operation_id']),
+      operationKey: Parse.string(json['operation_key']),
+      status: Parse.string(json['status']),
+      stage: Parse.stringOrNull(json['stage']),
+      errorCode: Parse.stringOrNull(json['error_code']),
+      jobId: Parse.stringOrNull(result['job_id']),
+      examId: Parse.stringOrNull(result['exam_id']),
+      creditsCharged: Parse.integer(json['credits_charged']),
+    );
+  }
 }
 
 class GenerationJob {

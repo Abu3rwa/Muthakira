@@ -29,14 +29,20 @@ class WalletSummaryPanel extends StatelessWidget {
     final Color ink = scheme.onPrimaryContainer;
     final DateTime? expiry = wallet.nextExpiryAt;
     return Container(
-      decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: AppRadii.cardAll),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: AppRadii.cardAll,
+      ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: <Widget>[
           PositionedDirectional(
             top: 0,
             end: 0,
-            child: CustomPaint(size: const Size(120, 96), painter: _TerraceLines(color: ink.withValues(alpha: 0.14))),
+            child: CustomPaint(
+              size: const Size(120, 96),
+              painter: _TerraceLines(color: ink.withValues(alpha: 0.14)),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -45,26 +51,44 @@ class WalletSummaryPanel extends StatelessWidget {
               children: <Widget>[
                 Text(
                   context.l10n.availableCredits,
-                  style: theme.textTheme.labelLarge?.copyWith(color: ink.withValues(alpha: 0.8)),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: ink.withValues(alpha: 0.8),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   context.fmt.integer(wallet.available),
-                  style: theme.textTheme.displayLarge?.copyWith(color: ink, fontWeight: FontWeight.w700, height: 1.1),
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   context.l10n.availableNow,
-                  style: theme.textTheme.bodySmall?.copyWith(color: ink.withValues(alpha: 0.7)),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: ink.withValues(alpha: 0.7),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Divider(color: ink.withValues(alpha: 0.16), height: 1),
                 const SizedBox(height: AppSpacing.sm),
                 Row(
                   children: <Widget>[
-                    Expanded(child: _Stat(label: context.l10n.balance, value: context.fmt.integer(wallet.balance), ink: ink)),
                     Expanded(
-                      child: _Stat(label: context.l10n.reserved, value: context.fmt.integer(wallet.reserved), ink: ink),
+                      child: _Stat(
+                        label: context.l10n.balance,
+                        value: context.fmt.integer(wallet.balance),
+                        ink: ink,
+                      ),
+                    ),
+                    Expanded(
+                      child: _Stat(
+                        label: context.l10n.reserved,
+                        value: context.fmt.integer(wallet.reserved),
+                        ink: ink,
+                      ),
                     ),
                   ],
                 ),
@@ -72,7 +96,9 @@ class WalletSummaryPanel extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     context.l10n.reservedNotSpendable,
-                    style: theme.textTheme.bodySmall?.copyWith(color: ink.withValues(alpha: 0.75)),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: ink.withValues(alpha: 0.75),
+                    ),
                   ),
                 ],
                 if (expiry != null) ...<Widget>[
@@ -80,14 +106,23 @@ class WalletSummaryPanel extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Icon(Icons.event_outlined, size: 18, color: ink.withValues(alpha: 0.8)),
+                      Icon(
+                        Icons.event_outlined,
+                        size: 18,
+                        color: ink.withValues(alpha: 0.8),
+                      ),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
-                          expiry.isAfter(DateTime.now()) && expiry.difference(DateTime.now()).inDays <= 30
-                              ? context.l10n.expirySoon(context.fmt.date(expiry))
+                          expiry.isAfter(DateTime.now()) &&
+                                  expiry.difference(DateTime.now()).inDays <= 30
+                              ? context.l10n.expirySoon(
+                                  context.fmt.date(expiry),
+                                )
                               : '${context.l10n.nextExpiry}: ${context.fmt.date(expiry)}',
-                          style: theme.textTheme.bodySmall?.copyWith(color: ink.withValues(alpha: 0.8)),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: ink.withValues(alpha: 0.8),
+                          ),
                         ),
                       ),
                     ],
@@ -105,7 +140,9 @@ class WalletSummaryPanel extends StatelessWidget {
                     stale
                         ? context.l10n.balanceStaleHint
                         : context.l10n.lastUpdated(context.fmt.time(updatedAt)),
-                    style: theme.textTheme.bodySmall?.copyWith(color: ink.withValues(alpha: 0.65)),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: ink.withValues(alpha: 0.65),
+                    ),
                   ),
                 ],
               ],
@@ -153,8 +190,16 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: ink)),
-        Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: ink.withValues(alpha: 0.7))),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: ink),
+        ),
+        Text(
+          label,
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: ink.withValues(alpha: 0.7)),
+        ),
       ],
     );
   }

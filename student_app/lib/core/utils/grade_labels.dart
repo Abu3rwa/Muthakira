@@ -13,9 +13,10 @@ String gradeLabel(AppLocalizations l10n, String? value) => switch (value) {
 };
 
 /// The materials API takes the bare grade (`1`..`3`), not the signup key.
-String? materialGradeValue(String? profileClassLevel) => switch (profileClassLevel) {
-  'secondary_1' || '1' => '1',
-  'secondary_2' || '2' => '2',
-  'secondary_3' || '3' => '3',
-  _ => null,
-};
+String? materialGradeValue(String? profileClassLevel) =>
+    switch (profileClassLevel) {
+      'secondary_1' || '1' => '1',
+      'secondary_2' || '2' => '2',
+      'secondary_3' || '3' => '3',
+      _ => null,
+    };

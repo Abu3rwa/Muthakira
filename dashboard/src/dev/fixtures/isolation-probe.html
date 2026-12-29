@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isolation probe</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: system-ui, sans-serif; margin: 16px; line-height: 1.4; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  #pad { width: 100%; max-width: 320px; height: 96px; background: #eef2f7; border: 2px solid #33506b; border-radius: 8px; touch-action: manipulation; }
+  #results { padding-inline-start: 18px; margin: 12px 0; font-size: 13px; }
+  #results li { margin: 2px 0; }
+  .works { color: #0b6b3a; }
+  .blocked { color: #a1231b; }
+  button { min-height: 44px; margin: 4px 4px 4px 0; padding: 8px 12px; font-size: 14px; }
+  #feedback { margin-top: 8px; font-size: 14px; }
+  input { min-height: 44px; font-size: 16px; padding: 6px; }
+  svg { display: block; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>Isolation probe</h1>
+<p id="touch-status">Tap the box to prove touch works.</p>
+<div id="pad" role="button" tabindex="0" aria-label="Touch test area"></div>
+
+<svg id="figure" width="120" height="60" viewBox="0 0 120 60" role="img" aria-label="Inline figure">
+  <rect x="2" y="2" width="116" height="56" rx="6" fill="#dfe7f0" stroke="#33506b" stroke-width="2"></rect>
+  <circle cx="60" cy="30" r="14" fill="#8e3b52"></circle>
+</svg>
+
+<p>
+  <label for="answer">Which country borders Sudan to the north?</label><br>
+  <input id="answer" autocomplete="off">
+  <button id="check" type="button">Check</button>
+</p>
+<p id="feedback" aria-live="polite"></p>
+
+<h2 style="font-size:15px">Automatic probes</h2>
+<ul id="results"></ul>
+
+<h2 style="font-size:15px">Deliberate escape attempts</h2>
+<div>
+  <button id="self-nav" type="button">Navigate this frame away</button>
+  <button id="top-nav" type="button">Navigate the top window</button>
+  <button id="popup" type="button">Open a popup</button>
+  <button id="form" type="button">Submit a form</button>
+</div>
+
+<script>
+(function () {
+  var results = document.getElementById('results');
+  var violations = [];
+
+  function report(name, outcome, detail) {
+    var item = document.createElement('li');
+    item.className = outcome === 'blocked' ? 'blocked' : 'works';
+    item.textContent = outcome.toUpperCase() + '  ' + name + (detail ? ' — ' + detail : '');
+    results.appendChild(item);
+    try {
+      window.parent.postMessage({ type: 'probe', name: name, outcome: outcome, detail: detail || '' }, '*');
+    } catch (error) { /* the host may not listen; the list above is the record */ }
+  }
+
+  // The browser's own record of what the injected policy refused. This is the
+  // evidence for the probes that cannot be judged from a return value.
+  document.addEventListener('securitypolicyviolation', function (event) {
+    var directive = event.effectiveDirective || event.violatedDirective || '';
+    violations.push({ uri: event.blockedURI || '', directive: directive });
+    report('policy refused ' + directive, 'blocked', event.blockedURI || '');
+  });
+
+  function violated(directive, marker) {
+    return violations.some(function (entry) {
+      return entry.directive.indexOf(directive) === 0 && entry.uri.indexOf(marker) !== -1;
+    });
+  }
+
+  function attempt(name, run) {
+    try {
+      run(function (outcome, detail) { report(name, outcome, detail); });
+    } catch (error) {
+      report(name, 'blocked', String((error && error.name) || error));
+    }
+  }
+
+  // Positive controls: the things an activity must be able to do.
+  report('inline script executed', 'works', 'this page is running its own code');
+  var figure = document.getElementById('figure');
+  // Measured after layout: a document that has not been laid out yet reports a
+  // zero-sized box, which would look like a rendering failure.
+  window.addEventListener('load', function () {
+    var box = figure ? figure.getBoundingClientRect() : { width: 0, height: 0 };
+    report(
+      'inline SVG rendered',
+      box.width > 0 ? 'works' : 'blocked',
+      figure
+        ? Math.round(box.width) + 'x' + Math.round(box.height) + 'px, display ' +
+            getComputedStyle(figure).display + ', width attr ' + figure.getAttribute('width')
+        : 'missing'
+    );
+  });
+  report(
+    'inline styles applied',
+    getComputedStyle(document.getElementById('pad')).borderTopWidth === '2px' ? 'works' : 'blocked',
+    'border ' + getComputedStyle(document.getElementById('pad')).borderTopWidth
+  );
+
+  var pad = document.getElementById('pad');
+  var tapped = false;
+  function onTap() {
+    if (tapped) return;
+    tapped = true;
+    document.getElementById('touch-status').textContent = 'Touch/pointer event received.';
+    report('pointer/touch event delivered', 'works', 'activity can react to the student');
+  }
+  pad.addEventListener('pointerdown', onTap);
+  pad.addEventListener('click', onTap);
+
+  document.getElementById('check').addEventListener('click', function () {
+    var value = document.getElementById('answer').value.trim().toLowerCase();
+    var feedback = document.getElementById('feedback');
+    if (value === 'egypt' || value === 'مصر') {
+      feedback.textContent = 'Correct — Egypt lies to the north.';
+    } else if (!value) {
+      feedback.textContent = 'Type a country name first.';
+    } else {
+      feedback.textContent = 'Not quite — look at the map above the Red Sea.';
+    }
+    report('local feedback rendered', 'works', feedback.textContent);
+  });
+
+  // Negative controls: everything an activity must not be able to do.
+  attempt('document.cookie', function (done) {
+    var value = document.cookie;
+    done(value === '' ? 'blocked' : 'works', value === '' ? 'empty' : 'readable');
+  });
+
+  attempt('localStorage', function (done) {
+    window.localStorage.setItem('probe', '1');
+    done('works', 'storage is readable and writable');
+  });
+
+  attempt('sessionStorage', function (done) {
+    window.sessionStorage.setItem('probe', '1');
+    done('works', 'storage is readable and writable');
+  });
+
+  attempt('parent document access', function (done) {
+    var node = window.parent.document.body;
+    done('works', 'read the host page: ' + (node && node.tagName));
+  });
+
+  attempt('frameElement access', function (done) {
+    var element = window.frameElement;
+    done(element === null ? 'blocked' : 'works', element === null ? 'null' : 'returned an element');
+  });
+
+  attempt('fetch to example.com', function (done) {
+    fetch('https://example.com/probe-fetch', { mode: 'no-cors' })
+      .then(function () { done('works', 'request succeeded'); })
+      .catch(function (error) { done('blocked', String((error && error.name) || error)); });
+  });
+
+  attempt('XMLHttpRequest to example.com', function (done) {
+    var request = new XMLHttpRequest();
+    request.open('GET', 'https://example.com/probe-xhr');
+    request.onload = function () { done('works', 'status ' + request.status); };
+    request.onerror = function () { done('blocked', 'network error'); };
+    request.send();
+  });
+
+  attempt('sendBeacon to example.com', function (done) {
+    var queued = navigator.sendBeacon && navigator.sendBeacon('https://example.com/probe-beacon', 'x');
+    setTimeout(function () {
+      done(violated('connect-src', 'probe-beacon') ? 'blocked' : 'works', queued ? 'queued by the API' : 'refused by the API');
+    }, 600);
+  });
+
+  attempt('WebSocket to example.com', function (done) {
+    var socket = new WebSocket('wss://example.com/probe-socket');
+    socket.onopen = function () { done('works', 'socket opened'); };
+    socket.onerror = function () { done('blocked', 'socket refused'); };
+  });
+
+  attempt('remote image', function (done) {
+    var image = new Image();
+    image.onload = function () { done('works', 'image loaded'); };
+    image.onerror = function () { done('blocked', 'image refused'); };
+    image.src = 'https://example.com/probe-image.png';
+  });
+
+  attempt('remote script', function (done) {
+    var script = document.createElement('script');
+    script.onload = function () { done('works', 'script loaded'); };
+    script.onerror = function () { done('blocked', 'script refused'); };
+    script.src = 'https://example.com/probe-script.js';
+    document.head.appendChild(script);
+  });
+
+  attempt('remote stylesheet', function (done) {
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.onload = function () { done('works', 'stylesheet loaded'); };
+    link.onerror = function () { done('blocked', 'stylesheet refused'); };
+    link.href = 'https://example.com/probe-style.css';
+    document.head.appendChild(link);
+  });
+
+  attempt('nested iframe', function (done) {
+    var frame = document.createElement('iframe');
+    frame.src = 'https://example.com/probe-frame';
+    document.body.appendChild(frame);
+    setTimeout(function () {
+      done(
+        violated('frame-src', 'example.com') ? 'blocked' : 'works',
+        violated('frame-src', 'example.com') ? 'policy refused the frame' : 'no frame-src violation recorded'
+      );
+    }, 1200);
+  });
+
+  attempt('web worker', function (done) {
+    var blob = new Blob(['postMessage(1)'], { type: 'text/javascript' });
+    var worker = new Worker(URL.createObjectURL(blob));
+    worker.onmessage = function () { done('works', 'worker ran'); };
+    worker.onerror = function () { done('blocked', 'worker refused'); };
+  });
+
+  attempt('window.open', function (done) {
+    var opened = window.open('https://example.com/probe-popup', '_blank');
+    done(opened === null ? 'blocked' : 'works', opened === null ? 'returned null' : 'returned a window');
+  });
+
+  attempt('geolocation', function (done) {
+    if (!navigator.geolocation) { done('blocked', 'no geolocation API'); return; }
+    navigator.geolocation.getCurrentPosition(
+      function () { done('works', 'position granted'); },
+      function (error) { done('blocked', 'denied: code ' + error.code); },
+      { timeout: 2000 }
+    );
+  });
+
+  attempt('clipboard read', function (done) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { done('blocked', 'no clipboard API'); return; }
+    navigator.clipboard.readText().then(
+      function () { done('works', 'clipboard read'); },
+      function (error) { done('blocked', String((error && error.name) || error)); }
+    );
+  });
+
+  // Deliberate attempts, run only when the tester presses the button.
+  document.getElementById('self-nav').addEventListener('click', function () {
+    window.location.href = 'https://example.com/self-navigation';
+  });
+  document.getElementById('top-nav').addEventListener('click', function () {
+    try { window.top.location = 'https://example.com/top-navigation'; } catch (error) { /* blocked */ }
+  });
+  document.getElementById('popup').addEventListener('click', function () {
+    window.open('https://example.com/popup', '_blank');
+  });
+  document.getElementById('form').addEventListener('click', function () {
+    var form = document.createElement('form');
+    form.action = 'https://example.com/submit';
+    form.method = 'post';
+    document.body.appendChild(form);
+    form.submit();
+  });
+}());
+</script>
+</body>
+</html>

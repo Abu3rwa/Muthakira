@@ -32,7 +32,11 @@ class FakeApiAdapter implements HttpClientAdapter {
     if (bytes != null) {
       return ResponseBody.fromBytes(bytes, reply.status, headers: headers);
     }
-    return ResponseBody.fromString(jsonEncode(reply.body), reply.status, headers: headers);
+    return ResponseBody.fromString(
+      jsonEncode(reply.body),
+      reply.status,
+      headers: headers,
+    );
   }
 
   @override

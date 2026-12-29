@@ -61,7 +61,8 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
       });
     }
     try {
-      final PaymentRequest request = await context.services.paymentRepository.getRequest(widget.requestId);
+      final PaymentRequest request = await context.services.paymentRepository
+          .getRequest(widget.requestId);
       if (!mounted) return;
       final PaymentStatus? previous = _lastStatus;
       _lastStatus = request.status;
@@ -70,7 +71,9 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
         _loading = false;
         _failure = null;
       });
-      if (previous != null && previous != PaymentStatus.approved && request.status == PaymentStatus.approved) {
+      if (previous != null &&
+          previous != PaymentStatus.approved &&
+          request.status == PaymentStatus.approved) {
         unawaited(context.walletController.load());
         context.snack(context.l10n.paymentApprovedTitle);
       }
@@ -116,15 +119,22 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
         title: Text(context.l10n.cancelConfirmTitle),
         content: Text(context.l10n.cancelConfirmBody),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(context.l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(context.l10n.cancelRequest)),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.l10n.cancelRequest),
+          ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
     setState(() => _cancelling = true);
     try {
-      final PaymentRequest updated = await context.services.paymentRepository.cancelRequest(widget.requestId);
+      final PaymentRequest updated = await context.services.paymentRepository
+          .cancelRequest(widget.requestId);
       if (!mounted) return;
       setState(() => _request = updated);
       context.snack(context.l10n.requestCancelled);
@@ -136,7 +146,9 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   }
 
   Future<void> _submit() async {
-    final bool? submitted = await context.push<bool>(Routes.paymentSubmitOf(widget.requestId));
+    final bool? submitted = await context.push<bool>(
+      Routes.paymentSubmitOf(widget.requestId),
+    );
     if (submitted == true && mounted) {
       context.snack(context.l10n.paymentSubmitted);
       unawaited(_load(quiet: true));
@@ -144,7 +156,9 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   }
 
   Future<void> _openBankak() async {
-    final Uri intent = Uri.parse('intent://#Intent;package=${AppInfo.bankakPackage};end');
+    final Uri intent = Uri.parse(
+      'intent://#Intent;package=${AppInfo.bankakPackage};end',
+    );
     bool opened = false;
     try {
       opened = await launchUrl(intent, mode: LaunchMode.externalApplication);
@@ -155,7 +169,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   }
 
   void _viewReceipt(PaymentRequest request) {
-    showDialog<void>(context: context, builder: (BuildContext dialogContext) => ReceiptViewer(request: request));
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) => ReceiptViewer(request: request),
+    );
   }
 
   @override
@@ -164,16 +181,24 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
       title: context.l10n.paymentsTitle,
       actions: <Widget>[
         IconButton(
-          onPressed: _refreshing ? null : () => _load(quiet: true, notify: true),
+          onPressed: _refreshing
+              ? null
+              : () => _load(quiet: true, notify: true),
           icon: _refreshing
-              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : const Icon(Icons.refresh_rounded),
           tooltip: context.l10n.refreshStatus,
         ),
       ],
       child: switch ((_loading, _failure, _request)) {
         (true, _, _) => const Center(child: CircularProgressIndicator()),
-        (_, final AppFailure failure, _) => ErrorView(failure: failure, onRetry: _load),
+        (_, final AppFailure failure, _) => ErrorView(
+          failure: failure,
+          onRetry: _load,
+        ),
         (_, _, final PaymentRequest request) => PaymentDetailBody(
           request: request,
           cancelling: _cancelling,
@@ -189,4 +214,3 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     );
   }
 }
-

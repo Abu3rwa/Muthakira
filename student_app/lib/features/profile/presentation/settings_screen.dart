@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_context.dart';
 import '../../../app/app_routes.dart';
+import '../../../core/audio/sound_controller.dart';
 import '../../../core/config/constants.dart';
 import '../../../core/l10n/formatters.dart';
 import '../../../core/theme/tokens.dart';
@@ -37,8 +38,14 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(context.l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(context.l10n.clearCache)),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.l10n.clearCache),
+          ),
         ],
       ),
     );
@@ -57,12 +64,22 @@ class SettingsScreen extends StatelessWidget {
     return AppPage(
       title: context.l10n.settingsTitle,
       child: ListenableBuilder(
-        listenable: Listenable.merge(<Listenable>[context.localeController, context.themeController]),
+        listenable: Listenable.merge(<Listenable>[
+          context.localeController,
+          context.themeController,
+          context.sound,
+        ]),
         builder: (BuildContext context, Widget? _) {
           final locale = context.localeController;
           final themeController = context.themeController;
+          final SoundController sound = context.sound;
           return ListView(
-            padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, AppSpacing.xl),
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpacing.sm,
+              gutter,
+              AppSpacing.xl,
+            ),
             children: <Widget>[
               SectionHeader(title: context.l10n.appearance),
               Card(
@@ -90,32 +107,57 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ],
                         selected: <ThemeMode>{themeController.themeMode},
-                        onSelectionChanged: (Set<ThemeMode> value) => themeController.setThemeMode(value.first),
+                        onSelectionChanged: (Set<ThemeMode> value) =>
+                            themeController.setThemeMode(value.first),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       const ThemeSample(),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         context.l10n.appearanceHint,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
+              SectionHeader(title: context.l10n.groupSound),
+              Card(
+                child: SwitchListTile(
+                  value: sound.enabled,
+                  onChanged: sound.setEnabled,
+                  title: Text(context.l10n.soundEffects),
+                  subtitle: Text(context.l10n.soundEffectsHint),
+                  secondary: const Icon(Icons.graphic_eq_rounded),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
               SectionHeader(title: context.l10n.groupReading),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.sm),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       Row(
                         children: <Widget>[
-                          Text(context.l10n.textSize, style: theme.textTheme.titleSmall),
+                          Text(
+                            context.l10n.textSize,
+                            style: theme.textTheme.titleSmall,
+                          ),
                           const Spacer(),
-                          Text(context.fmt.textScale(themeController.textScale), style: theme.textTheme.labelLarge),
+                          Text(
+                            context.fmt.textScale(themeController.textScale),
+                            style: theme.textTheme.labelLarge,
+                          ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -124,7 +166,7 @@ class SettingsScreen extends StatelessWidget {
                         value: themeController.textScale,
                         min: Limits.minTextScale,
                         max: Limits.maxTextScale,
-                        divisions: 13,
+                        divisions: 23,
                         label: context.fmt.textScale(themeController.textScale),
                         onChanged: themeController.setTextScale,
                       ),
@@ -140,23 +182,41 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Text(context.l10n.appLanguage, style: theme.textTheme.titleSmall),
+                      Text(
+                        context.l10n.appLanguage,
+                        style: theme.textTheme.titleSmall,
+                      ),
                       const SizedBox(height: AppSpacing.xs),
                       SegmentedButton<String>(
                         segments: <ButtonSegment<String>>[
-                          ButtonSegment<String>(value: 'ar', label: Text(context.l10n.languageArabic)),
-                          ButtonSegment<String>(value: 'en', label: Text(context.l10n.languageEnglish)),
+                          ButtonSegment<String>(
+                            value: 'ar',
+                            label: Text(context.l10n.languageArabic),
+                          ),
+                          ButtonSegment<String>(
+                            value: 'en',
+                            label: Text(context.l10n.languageEnglish),
+                          ),
                         ],
                         selected: <String>{locale.languageCode},
-                        onSelectionChanged: (Set<String> value) => locale.setLanguage(value.first),
+                        onSelectionChanged: (Set<String> value) =>
+                            locale.setLanguage(value.first),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         context.l10n.appLanguageHint,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                      Divider(height: AppSpacing.lg, color: theme.colorScheme.outlineVariant),
-                      Text(context.l10n.digitStyle, style: theme.textTheme.titleSmall),
+                      Divider(
+                        height: AppSpacing.lg,
+                        color: theme.colorScheme.outlineVariant,
+                      ),
+                      Text(
+                        context.l10n.digitStyle,
+                        style: theme.textTheme.titleSmall,
+                      ),
                       const SizedBox(height: AppSpacing.xs),
                       SegmentedButton<DigitStyle>(
                         segments: <ButtonSegment<DigitStyle>>[
@@ -170,12 +230,15 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ],
                         selected: <DigitStyle>{themeController.digitStyle},
-                        onSelectionChanged: (Set<DigitStyle> value) => themeController.setDigitStyle(value.first),
+                        onSelectionChanged: (Set<DigitStyle> value) =>
+                            themeController.setDigitStyle(value.first),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         context.l10n.digitStyleHint,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),

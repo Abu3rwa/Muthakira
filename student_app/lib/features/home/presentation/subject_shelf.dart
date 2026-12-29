@@ -1,5 +1,5 @@
-/// The home subject shelf: horizontal typographic covers drawn from the real
-/// published library. An empty library is stated honestly, never faked.
+/// The home subject shelf: syncs the school library, states honestly when the
+/// copy may be stale, and renders the published subjects as bound books.
 library;
 
 import 'dart:async';
@@ -13,20 +13,39 @@ import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/content_text.dart';
 import '../../subjects/domain/study_entities.dart';
 import '../../subjects/domain/study_library_sync.dart';
+import '../../subjects/domain/study_repository.dart';
 import '../../subjects/presentation/study_ui.dart';
+import 'manuscript_style.dart';
+import 'subject_books.dart';
 
 class SubjectShelf extends StatefulWidget {
   const SubjectShelf({super.key});
 
   @override
-  State<SubjectShelf> createState() => _SubjectShelfState();
+  State<SubjectShelf> createState() => SubjectShelfState();
 }
 
-class _SubjectShelfState extends State<SubjectShelf> {
-  late Future<List<Subject>> _future = context.studyLibrary.listSubjects();
+class SubjectShelfState extends State<SubjectShelf> {
+  late Future<List<SubjectBookData>> _future = _load();
   bool _started = false;
   bool _syncing = false;
   bool _stale = false;
+  Object? _lastFailure;
+
+  Future<List<SubjectBookData>> _load() async {
+    final StudyLibraryRepository library = context.studyLibrary;
+    final List<Subject> subjects = await library.listSubjects();
+    final List<SubjectBookData> books = <SubjectBookData>[];
+    for (final Subject subject in subjects) {
+      books.add(
+        SubjectBookData(
+          subject: subject,
+          stats: await library.statsFor(subject.id),
+        ),
+      );
+    }
+    return books;
+  }
 
   @override
   void didChangeDependencies() {
@@ -39,6 +58,15 @@ class _SubjectShelfState extends State<SubjectShelf> {
     unawaited(_sync());
   }
 
+  /// Pull-to-refresh entry point from the home screen: reload the local rows,
+  /// then check the school feed.
+  Future<void> refresh() async {
+    setState(() {
+      _future = _load();
+    });
+    await _sync();
+  }
+
   Future<void> _sync() async {
     if (_syncing) return;
     setState(() => _syncing = true);
@@ -48,17 +76,19 @@ class _SubjectShelfState extends State<SubjectShelf> {
       setState(() {
         _syncing = false;
         _stale = false;
+        _lastFailure = null;
         if (result.changed) {
-          _future = context.studyLibrary.listSubjects();
+          _future = _load();
         }
       });
-    } on Object {
+    } on Object catch (error) {
       if (!mounted) return;
       // A failed check is not an empty library: keep the saved shelf and say
       // that this copy may be out of date.
       setState(() {
         _syncing = false;
         _stale = true;
+        _lastFailure = error;
       });
     }
   }
@@ -68,56 +98,52 @@ class _SubjectShelfState extends State<SubjectShelf> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                context.l10n.shelfTitle,
-                style: context.text.titleMedium,
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.push(Routes.subjects),
-              child: Text(context.l10n.seeAll),
-            ),
-          ],
-        ),
-        if (_stale) ...<Widget>[
-          _ShelfStaleNotice(
-            text: context.l10n.subjectsSyncStale,
-            onRetry: _syncing ? null : _sync,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.md,
+            end: AppSpacing.md,
           ),
-          const SizedBox(height: AppSpacing.xs),
-        ],
-        const SizedBox(height: AppSpacing.xxs),
-        FutureBuilder<List<Subject>>(
+          child: ManuscriptSectionHeader(
+            title: context.l10n.shelfTitle,
+            actionLabel: context.l10n.seeAll,
+            onAction: () => context.go(Routes.subjects),
+          ),
+        ),
+        if (_stale)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSpacing.md,
+              end: AppSpacing.md,
+              bottom: AppSpacing.xs,
+            ),
+            child: _ShelfStaleLine(
+              text: context.l10n.subjectsSyncStale,
+              detail: _lastFailure == null
+                  ? null
+                  : studySyncCause(context.l10n, _lastFailure!),
+              onRetry: _syncing ? null : _sync,
+            ),
+          ),
+        FutureBuilder<List<SubjectBookData>>(
           future: _future,
           builder:
-              (BuildContext context, AsyncSnapshot<List<Subject>> snapshot) {
+              (
+                BuildContext context,
+                AsyncSnapshot<List<SubjectBookData>> snapshot,
+              ) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const SizedBox(
-                    height: 190,
+                    height: 140,
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
-                final List<Subject> subjects =
-                    snapshot.data ?? const <Subject>[];
-                if (subjects.isEmpty) return const _ShelfEmpty();
-                return SizedBox(
-                  height: 190,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: subjects.length,
-                    separatorBuilder: (BuildContext context, int index) =>
-                        const SizedBox(width: AppSpacing.sm),
-                    itemBuilder: (BuildContext context, int index) {
-                      final Subject subject = subjects[index];
-                      return SubjectCover(
-                        subject: subject,
-                        onTap: () => context.push(Routes.subject(subject.id)),
-                      );
-                    },
-                  ),
+                final List<SubjectBookData> books =
+                    snapshot.data ?? const <SubjectBookData>[];
+                if (books.isEmpty) return const _ShelfEmpty();
+                return SubjectBooks(
+                  books: books,
+                  onOpen: (Subject subject) =>
+                      context.push(Routes.subject(subject.id)),
                 );
               },
         ),
@@ -126,105 +152,83 @@ class _SubjectShelfState extends State<SubjectShelf> {
   }
 }
 
-/// A compact "this copy may be out of date" line: the shelf keeps whatever the
-/// device already had, and the retry is one tap away.
-class _ShelfStaleNotice extends StatelessWidget {
-  const _ShelfStaleNotice({required this.text, required this.onRetry});
+/// One quiet "this copy may be out of date" line, with the retry one tap away.
+class _ShelfStaleLine extends StatelessWidget {
+  const _ShelfStaleLine({
+    required this.text,
+    required this.onRetry,
+    this.detail,
+  });
 
   final String text;
+  final String? detail;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.sm,
-        AppSpacing.xxs,
-        0,
-        AppSpacing.xxs,
-      ),
-      decoration: BoxDecoration(
-        color: context.scheme.surfaceContainerHighest,
-        borderRadius: AppRadii.cardAll,
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            Icons.cloud_off_outlined,
-            size: 18,
-            color: context.scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              text,
-              style: context.text.bodySmall?.copyWith(
-                color: context.scheme.onSurfaceVariant,
-                height: 1.5,
+    final ManuscriptColors colors = ManuscriptColors.of(context);
+    return Row(
+      children: <Widget>[
+        Icon(Icons.cloud_off_outlined, size: 14, color: colors.inkMuted),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                text,
+                style: context.text.bodySmall?.copyWith(
+                  fontSize: 12,
+                  color: colors.inkMuted,
+                  height: 1.4,
+                ),
               ),
-            ),
+              if (detail != null)
+                Text(
+                  detail!,
+                  style: context.text.labelSmall?.copyWith(
+                    color: colors.inkFaint,
+                    height: 1.3,
+                  ),
+                ),
+            ],
           ),
-          // An icon, not a labelled button: the Arabic retry label overflows a
-          // 320dp shelf at large text sizes.
-          IconButton(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            tooltip: context.l10n.retry,
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
-      ),
+        ),
+        IconButton(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh_rounded, size: 20),
+          tooltip: context.l10n.retry,
+          color: colors.inkMuted,
+          visualDensity: VisualDensity.compact,
+        ),
+      ],
     );
   }
 }
 
+/// Empty library: one quiet line and a way to the subjects hub. No panel.
 class _ShelfEmpty extends StatelessWidget {
   const _ShelfEmpty();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: context.scheme.surfaceContainerLow,
-        borderRadius: AppRadii.cardAll,
-        border: Border.all(color: context.scheme.outlineVariant),
+    final ManuscriptColors colors = ManuscriptColors.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.md,
+        end: AppSpacing.md,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(
-                Icons.library_books_outlined,
-                color: context.scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  context.l10n.subjectsEmpty,
-                  style: context.text.titleSmall,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xxs),
           Text(
-            context.l10n.subjectsEntryHint,
-            style: context.text.bodySmall?.copyWith(
-              color: context.scheme.onSurfaceVariant,
-              height: 1.5,
-            ),
+            context.l10n.subjectsEmpty,
+            style: context.text.bodySmall?.copyWith(color: colors.inkMuted),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: () => context.push(Routes.subjects),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-              label: Text(context.l10n.subjectsTitle),
-            ),
+          TextButton(
+            onPressed: () => context.go(Routes.subjects),
+            child: Text(context.l10n.subjectsTitle),
           ),
         ],
       ),

@@ -45,9 +45,13 @@ enum PaymentStatus {
     _ => false,
   };
 
-  bool get isWaiting => this == PaymentStatus.submitted || this == PaymentStatus.underReview;
+  bool get isWaiting =>
+      this == PaymentStatus.submitted || this == PaymentStatus.underReview;
 
-  bool get needsAction => this == PaymentStatus.pendingPayment || this == PaymentStatus.needsInfo || this == PaymentStatus.rejected;
+  bool get needsAction =>
+      this == PaymentStatus.pendingPayment ||
+      this == PaymentStatus.needsInfo ||
+      this == PaymentStatus.rejected;
 }
 
 class CreditPackage {
@@ -94,7 +98,10 @@ class LocalizedText {
   factory LocalizedText.fromJson(Object? raw) {
     if (raw is String) return LocalizedText(ar: raw, en: raw);
     if (raw is Map) {
-      return LocalizedText(ar: Parse.stringOrNull(raw['ar']), en: Parse.stringOrNull(raw['en']));
+      return LocalizedText(
+        ar: Parse.stringOrNull(raw['ar']),
+        en: Parse.stringOrNull(raw['en']),
+      );
     }
     return const LocalizedText();
   }
@@ -194,11 +201,17 @@ class PaymentRequest {
   final DateTime? createdAt;
   final ReceiptFile? receipt;
 
-  bool get canSubmit => status == PaymentStatus.pendingPayment || status == PaymentStatus.needsInfo || status == PaymentStatus.rejected;
+  bool get canSubmit =>
+      status == PaymentStatus.pendingPayment ||
+      status == PaymentStatus.needsInfo ||
+      status == PaymentStatus.rejected;
 
   bool get canCancel => status == PaymentStatus.pendingPayment;
 
-  factory PaymentRequest.fromJson(Map<String, Object?> json, {Object? receipt}) => PaymentRequest(
+  factory PaymentRequest.fromJson(
+    Map<String, Object?> json, {
+    Object? receipt,
+  }) => PaymentRequest(
     id: Parse.string(json['id']),
     status: PaymentStatus.parse(json['status']),
     paymentCode: Parse.string(json['payment_code']),
@@ -238,7 +251,11 @@ class PaymentRequest {
     'receipt': receipt?.toJson(),
   };
 
-  PaymentRequest copyWith({PaymentStatus? status, ReceiptFile? receipt, String? rejectReason}) => PaymentRequest(
+  PaymentRequest copyWith({
+    PaymentStatus? status,
+    ReceiptFile? receipt,
+    String? rejectReason,
+  }) => PaymentRequest(
     id: id,
     status: status ?? this.status,
     paymentCode: paymentCode,
@@ -306,7 +323,10 @@ class ReceiptFile {
 
   factory ReceiptFile.fromJson(Map<String, Object?> json) => ReceiptFile(
     id: Parse.string(json['id']),
-    contentType: Parse.string(json['content_type'], fallback: 'application/octet-stream'),
+    contentType: Parse.string(
+      json['content_type'],
+      fallback: 'application/octet-stream',
+    ),
     sizeBytes: Parse.integer(json['size_bytes']),
     sha256: Parse.stringOrNull(json['sha256']),
     uploadedAt: Parse.date(json['uploaded_at']),
@@ -343,7 +363,11 @@ class ReceiptDraft {
 }
 
 class PaymentSubmission {
-  const PaymentSubmission({required this.reference, this.senderName, this.receiptId});
+  const PaymentSubmission({
+    required this.reference,
+    this.senderName,
+    this.receiptId,
+  });
 
   final String reference;
   final String? senderName;

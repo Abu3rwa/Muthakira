@@ -47,9 +47,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
       }
     });
     try {
-      final LedgerPage page = await context.services.walletRepository.fetchLedger(
-        cursor: more ? _cursor : null,
-      );
+      final LedgerPage page = await context.services.walletRepository
+          .fetchLedger(cursor: more ? _cursor : null);
       if (!mounted) return;
       setState(() {
         if (!more) _items.clear();
@@ -79,7 +78,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   Widget _buildBody() {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_failure != null && _items.isEmpty) return ErrorView(failure: _failure!, onRetry: _load);
+    if (_failure != null && _items.isEmpty)
+      return ErrorView(failure: _failure!, onRetry: _load);
     if (_items.isEmpty) {
       return EmptyView(
         title: context.l10n.ledgerEmpty,
@@ -92,7 +92,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
     for (final LedgerEntry entry in _items) {
       final DateTime day = DateUtils.dateOnly(entry.createdAt.toLocal());
       if (lastDay == null || !DateUtils.isSameDay(lastDay, day)) {
-        rows.add(_DayHeading(label: context.fmt.date(entry.createdAt), first: lastDay == null));
+        rows.add(
+          _DayHeading(
+            label: context.fmt.date(entry.createdAt),
+            first: lastDay == null,
+          ),
+        );
         lastDay = day;
       }
       rows.add(LedgerRow(entry: entry, showDate: false));
@@ -130,7 +135,10 @@ class _DayHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(top: first ? AppSpacing.xs : AppSpacing.md, bottom: AppSpacing.xxs),
+      padding: EdgeInsets.only(
+        top: first ? AppSpacing.xs : AppSpacing.md,
+        bottom: AppSpacing.xxs,
+      ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -163,7 +171,9 @@ class _Footer extends StatelessWidget {
         child: Text(
           context.l10n.ledgerAllShown,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       );
     }
@@ -176,17 +186,25 @@ class _Footer extends StatelessWidget {
             Text(
               context.l10n.ledgerLoadMoreFailed,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
             ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
               failureMessage(context.l10n, failure!),
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: AppSpacing.xs),
           ],
-          SecondaryButton(label: context.l10n.loadMoreLedger, isLoading: loading, onPressed: loading ? null : onMore),
+          SecondaryButton(
+            label: context.l10n.loadMoreLedger,
+            isLoading: loading,
+            onPressed: loading ? null : onMore,
+          ),
         ],
       ),
     );

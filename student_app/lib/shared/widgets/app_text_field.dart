@@ -84,7 +84,10 @@ class AppTextField extends StatelessWidget {
 /// Accepts Arabic-Indic digits and converts them as the student types.
 class _WesternDigitsFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final String converted = toWesternDigits(newValue.text);
     if (converted == newValue.text) return newValue;
     return newValue.copyWith(
@@ -137,7 +140,9 @@ class _PasswordFieldState extends State<PasswordField> {
       autofillHints: widget.autofillHints,
       keyboardType: TextInputType.visiblePassword,
       suffix: IconButton(
-        icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+        icon: Icon(
+          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        ),
         tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
         onPressed: () => setState(() => _obscure = !_obscure),
       ),

@@ -7,7 +7,12 @@ String groupCode(String code, {int size = 5}) {
   final StringBuffer buffer = StringBuffer();
   for (int index = 0; index < raw.length; index += size) {
     if (index > 0) buffer.write('-');
-    buffer.write(raw.substring(index, index + size > raw.length ? raw.length : index + size));
+    buffer.write(
+      raw.substring(
+        index,
+        index + size > raw.length ? raw.length : index + size,
+      ),
+    );
   }
   return buffer.toString();
 }

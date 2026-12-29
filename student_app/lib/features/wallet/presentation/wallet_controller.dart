@@ -11,7 +11,8 @@ import '../domain/entities.dart';
 import '../domain/wallet_repository.dart';
 
 class WalletController extends ChangeNotifier {
-  WalletController({required WalletRepository repository}) : _repository = repository;
+  WalletController({required WalletRepository repository})
+    : _repository = repository;
 
   final WalletRepository _repository;
 
@@ -40,7 +41,9 @@ class WalletController extends ChangeNotifier {
 
   Future<void> load() async {
     final WalletRepository repository = _repository;
-    final ApiWalletRepository? cached = repository is ApiWalletRepository ? repository : null;
+    final ApiWalletRepository? cached = repository is ApiWalletRepository
+        ? repository
+        : null;
     if (cached != null) {
       final WalletSnapshot? saved = await cached.cachedWallet();
       if (saved != null) {

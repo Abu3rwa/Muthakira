@@ -1,0 +1,16 @@
+{
+  "name": "باكر — الأنشطة التفاعلية",
+  "short_name": "باكر",
+  "description": "أنشطة تفاعلية قصيرة في مواد الشهادة السودانية، تعمل داخل المتصفح، وتكتمل داخل تطبيق باكر.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/activities",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBF5F2",
+  "theme_color": "#8E3B52",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

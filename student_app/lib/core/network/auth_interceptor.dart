@@ -41,7 +41,10 @@ class AuthInterceptor extends Interceptor {
   bool _isPublic(String path) => _publicPaths.any(path.endsWith);
 
   @override
-  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     if (!_isPublic(options.path)) {
       final token = _tokens.accessToken ?? await _tokens.readAccessToken();
       if (token != null && token.isNotEmpty) {
@@ -52,10 +55,16 @@ class AuthInterceptor extends Interceptor {
   }
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     final bool unauthorized = err.response?.statusCode == 401;
     final bool retried = err.requestOptions.extra[retriedFlag] == true;
-    if (!unauthorized || retried || _isPublic(err.requestOptions.path) || _client == null) {
+    if (!unauthorized ||
+        retried ||
+        _isPublic(err.requestOptions.path) ||
+        _client == null) {
       return handler.next(err);
     }
 
@@ -93,8 +102,10 @@ class AuthInterceptor extends Interceptor {
         ApiPaths.refresh,
         data: <String, dynamic>{'refreshToken': refreshToken},
       );
-      final Map<String, dynamic> body = (response.data as Map).cast<String, dynamic>();
-      final Map<String, dynamic> tokens = (body['tokens'] as Map).cast<String, dynamic>();
+      final Map<String, dynamic> body = (response.data as Map)
+          .cast<String, dynamic>();
+      final Map<String, dynamic> tokens = (body['tokens'] as Map)
+          .cast<String, dynamic>();
       final String? access = tokens['access_token'] as String?;
       final String? rotated = tokens['refresh_token'] as String?;
       if (access == null || rotated == null) {
@@ -104,7 +115,16 @@ class AuthInterceptor extends Interceptor {
       await _tokens.save(accessToken: access, refreshToken: rotated);
       return true;
     } on DioException catch (error) {
-      await _expire(_codeOf(error));
+      final int? status = error.response?.statusCode;
+      // Only an explicit rejection of the refresh token ends the session; a
+      // dead connection, a 5xx or a throttle says nothing about the account.
+      final bool rejected =
+          status != null &&
+          status >= 400 &&
+          status < 500 &&
+          status != 408 &&
+          status != 429;
+      if (rejected) await _expire(_codeOf(error));
       return false;
     }
   }
@@ -115,7 +135,9 @@ class AuthInterceptor extends Interceptor {
       final String? code = (data['error'] as Map)['code'] as String?;
       if (code != null && code.isNotEmpty) return code;
     }
-    return error.response?.statusCode == 403 ? ErrorCodes.accountBlocked : ErrorCodes.invalidRefreshToken;
+    return error.response?.statusCode == 403
+        ? ErrorCodes.accountBlocked
+        : ErrorCodes.invalidRefreshToken;
   }
 
   Future<void> _expire(String code) async {

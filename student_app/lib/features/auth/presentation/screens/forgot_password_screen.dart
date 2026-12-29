@@ -52,8 +52,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _resetWithCode() async {
     setState(() => _showErrors = true);
-    final String? codeError = AuthValidation.resetCode(context.l10n, _code.text);
-    final String? passwordError = AuthValidation.password(context.l10n, _password.text);
+    final String? codeError = AuthValidation.resetCode(
+      context.l10n,
+      _code.text,
+    );
+    final String? passwordError = AuthValidation.password(
+      context.l10n,
+      _password.text,
+    );
     if (codeError != null || passwordError != null) return;
     final bool ok = await context.auth.resetPasswordWithCode(
       email: AuthValidation.normaliseEmail(_email.text),
@@ -62,7 +68,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
     if (!ok || !mounted) return;
     context.auth.clearResetState();
-    await showResetSuccessDialog(context, 
+    await showResetSuccessDialog(
+      context,
       title: context.l10n.resetSuccessTitle,
       body: context.l10n.passwordChangedBody,
     );
@@ -72,8 +79,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _resetWithRecoveryCode() async {
     setState(() => _showErrors = true);
-    final String? codeError = AuthValidation.recoveryCode(context.l10n, _code.text);
-    final String? passwordError = AuthValidation.password(context.l10n, _password.text);
+    final String? codeError = AuthValidation.recoveryCode(
+      context.l10n,
+      _code.text,
+    );
+    final String? passwordError = AuthValidation.password(
+      context.l10n,
+      _password.text,
+    );
     if (codeError != null || passwordError != null) return;
     final bool ok = await context.auth.recoveryReset(
       email: AuthValidation.normaliseEmail(_email.text),
@@ -82,7 +95,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
     if (!ok || !mounted) return;
     final String? newCode = context.auth.recoveryCode;
-    await showResetSuccessDialog(context, 
+    await showResetSuccessDialog(
+      context,
       title: context.l10n.resetSuccessTitle,
       body: context.l10n.resetSuccessBody,
       recoveryCode: newCode,
@@ -125,12 +139,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 controller: _email,
                 enabled: !_codeSent,
                 keyboardType: TextInputType.emailAddress,
-                textInputAction: showCodeFields ? TextInputAction.next : TextInputAction.done,
+                textInputAction: showCodeFields
+                    ? TextInputAction.next
+                    : TextInputAction.done,
                 autofillHints: const <String>[AutofillHints.email],
                 normaliseDigits: true,
                 textDirection: TextDirection.ltr,
                 onSubmitted: showCodeFields ? null : (_) => _sendCode(),
-                errorText: _showErrors ? AuthValidation.email(context.l10n, _email.text) : null,
+                errorText: _showErrors
+                    ? AuthValidation.email(context.l10n, _email.text)
+                    : null,
               ),
               if (!showCodeFields) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),
@@ -148,7 +166,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: AppSpacing.md),
                 if (_codeSent && !_useRecoveryCode) ...<Widget>[
                   Text(
-                    context.l10n.resetCodeSentTo(AuthValidation.normaliseEmail(_email.text)),
+                    context.l10n.resetCodeSentTo(
+                      AuthValidation.normaliseEmail(_email.text),
+                    ),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -166,17 +186,27 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: AppSpacing.md),
                 ],
                 AppTextField(
-                  label: _useRecoveryCode ? context.l10n.recoveryCode : context.l10n.resetCode,
+                  label: _useRecoveryCode
+                      ? context.l10n.recoveryCode
+                      : context.l10n.resetCode,
                   hint: _useRecoveryCode ? null : context.l10n.resetCodeHint,
                   controller: _code,
-                  keyboardType: _useRecoveryCode ? TextInputType.text : TextInputType.number,
+                  keyboardType: _useRecoveryCode
+                      ? TextInputType.text
+                      : TextInputType.number,
                   textInputAction: TextInputAction.next,
                   normaliseDigits: true,
                   textDirection: TextDirection.ltr,
                   errorText: _showErrors
                       ? (_useRecoveryCode
-                            ? AuthValidation.recoveryCode(context.l10n, _code.text)
-                            : AuthValidation.resetCode(context.l10n, _code.text))
+                            ? AuthValidation.recoveryCode(
+                                context.l10n,
+                                _code.text,
+                              )
+                            : AuthValidation.resetCode(
+                                context.l10n,
+                                _code.text,
+                              ))
                       : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -186,13 +216,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   controller: _password,
                   obscure: _obscure,
                   textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _useRecoveryCode ? _resetWithRecoveryCode() : _resetWithCode(),
+                  onSubmitted: (_) => _useRecoveryCode
+                      ? _resetWithRecoveryCode()
+                      : _resetWithCode(),
                   suffix: IconButton(
                     onPressed: () => setState(() => _obscure = !_obscure),
-                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    tooltip: _obscure ? context.l10n.showPassword : context.l10n.hidePassword,
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    tooltip: _obscure
+                        ? context.l10n.showPassword
+                        : context.l10n.hidePassword,
                   ),
-                  errorText: _showErrors ? AuthValidation.password(context.l10n, _password.text) : null,
+                  errorText: _showErrors
+                      ? AuthValidation.password(context.l10n, _password.text)
+                      : null,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 PrimaryButton(
@@ -200,12 +240,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   isLoading: busy,
                   onPressed: busy
                       ? null
-                      : (_useRecoveryCode ? _resetWithRecoveryCode : _resetWithCode),
+                      : (_useRecoveryCode
+                            ? _resetWithRecoveryCode
+                            : _resetWithCode),
                 ),
                 TextButton(
                   onPressed: busy ? null : _switchMode,
                   child: Text(
-                    _useRecoveryCode ? context.l10n.useEmailedCode : context.l10n.useSavedRecoveryCode,
+                    _useRecoveryCode
+                        ? context.l10n.useEmailedCode
+                        : context.l10n.useSavedRecoveryCode,
                   ),
                 ),
                 if (!_useRecoveryCode)

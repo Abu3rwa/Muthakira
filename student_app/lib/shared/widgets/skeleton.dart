@@ -6,7 +6,12 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 
 class SkeletonBox extends StatefulWidget {
-  const SkeletonBox({super.key, this.width, this.height = 16, this.radius = AppRadii.input});
+  const SkeletonBox({
+    super.key,
+    this.width,
+    this.height = 16,
+    this.radius = AppRadii.input,
+  });
 
   final double? width;
   final double height;
@@ -16,15 +21,19 @@ class SkeletonBox extends StatefulWidget {
   State<SkeletonBox> createState() => _SkeletonBoxState();
 }
 
-class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStateMixin {
+class _SkeletonBoxState extends State<SkeletonBox>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
+  bool _started = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
     if (!MediaQuery.of(context).disableAnimations) {
       _controller.repeat(reverse: true);
     }
@@ -45,7 +54,11 @@ class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStat
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
-          color: Color.lerp(scheme.surfaceContainer, scheme.surfaceContainerHigh, _controller.value),
+          color: Color.lerp(
+            scheme.surfaceContainer,
+            scheme.surfaceContainerHigh,
+            _controller.value,
+          ),
           borderRadius: BorderRadius.circular(widget.radius),
         ),
       ),
@@ -73,7 +86,10 @@ class SkeletonCard extends StatelessWidget {
           const SkeletonBox(width: 140, height: 18),
           const SizedBox(height: AppSpacing.sm),
           for (int index = 0; index < lines; index += 1) ...<Widget>[
-            SkeletonBox(height: 12, width: index.isEven ? double.infinity : 200),
+            SkeletonBox(
+              height: 12,
+              width: index.isEven ? double.infinity : 200,
+            ),
             const SizedBox(height: AppSpacing.xs),
           ],
         ],
@@ -83,7 +99,11 @@ class SkeletonCard extends StatelessWidget {
 }
 
 class SkeletonList extends StatelessWidget {
-  const SkeletonList({super.key, this.count = 5, this.padding = const EdgeInsets.all(AppSpacing.screen)});
+  const SkeletonList({
+    super.key,
+    this.count = 5,
+    this.padding = const EdgeInsets.all(AppSpacing.screen),
+  });
 
   final int count;
   final EdgeInsetsGeometry padding;

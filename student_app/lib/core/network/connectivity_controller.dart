@@ -25,7 +25,9 @@ class ConnectivityController extends ChangeNotifier {
   }
 
   void _apply(List<ConnectivityResult> results) {
-    final bool online = results.any((ConnectivityResult result) => result != ConnectivityResult.none);
+    final bool online = results.any(
+      (ConnectivityResult result) => result != ConnectivityResult.none,
+    );
     if (online == _isOnline) return;
     _isOnline = online;
     notifyListeners();

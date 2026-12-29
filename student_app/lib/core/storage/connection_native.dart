@@ -8,8 +8,10 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+const String cacheDatabaseFileName = 'mothakira.sqlite';
+
 QueryExecutor openConnection() => LazyDatabase(() async {
   final Directory directory = await getApplicationDocumentsDirectory();
-  final File file = File(p.join(directory.path, 'mothakira.sqlite'));
+  final File file = File(p.join(directory.path, cacheDatabaseFileName));
   return NativeDatabase.createInBackground(file);
 });

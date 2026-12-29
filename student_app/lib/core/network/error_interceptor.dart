@@ -16,7 +16,8 @@ class ErrorInterceptor extends Interceptor {
 }
 
 AppFailure mapDioException(DioException error) {
-  if (error.type == DioExceptionType.cancel) return const AppFailure.cancelled();
+  if (error.type == DioExceptionType.cancel)
+    return const AppFailure.cancelled();
   final Response<dynamic>? response = error.response;
   if (response == null) {
     return switch (error.type) {

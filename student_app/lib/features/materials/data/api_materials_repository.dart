@@ -18,7 +18,9 @@ class ApiMaterialsRepository implements MaterialsRepository {
   @override
   Future<List<MaterialItem>> listMaterials() async {
     final Map<String, dynamic> json = await _api.getJson(ApiPaths.aiMaterials);
-    return Parse.mapList(json['items']).map(MaterialItem.fromJson).toList(growable: false);
+    return Parse.mapList(
+      json['items'],
+    ).map(MaterialItem.fromJson).toList(growable: false);
   }
 
   @override
@@ -59,42 +61,51 @@ class ApiMaterialsRepository implements MaterialsRepository {
       'subject': subject,
       'language': language,
     });
-    final Map<String, dynamic> json = await _api.upload(ApiPaths.aiMaterials, formData: form);
+    final Map<String, dynamic> json = await _api.upload(
+      ApiPaths.aiMaterials,
+      formData: form,
+    );
     return MaterialItem.fromJson(json);
   }
 
   @override
-  Future<GenerationJob> createGeneration(String materialId, {int count = generationMinQuestions}) async {
+  Future<GenerationRun> startGeneration(
+    String materialId, {
+    required int count,
+    required String operationKey,
+  }) async {
     try {
       final Map<String, dynamic> json = await _api.postJson(
         ApiPaths.aiGenerations,
-        body: <String, Object?>{'materialId': materialId, 'count': count},
+        body: <String, Object?>{
+          'materialId': materialId,
+          'count': count,
+          'operationKey': operationKey,
+        },
         receiveTimeout: Limits.aiGenerationTimeout,
       );
-      return GenerationJob.fromJson(json);
+      return GenerationRun.fromJson(json);
     } on AppFailure catch (failure) {
-      if (!failure.isTimeout) rethrow;
-      // The job may exist server-side even though the response was lost; the
-      // server also replays identical recent requests, so never re-pay blindly.
-      final GenerationJob? existing = await _recentJob(materialId, count);
+      if (!failure.isOffline) rethrow;
+      // The key is stable and the server replays it, so resume the run that
+      // may already exist rather than starting a second one.
+      final GenerationRun? existing = await _runOrNull(operationKey);
       if (existing != null) return existing;
       rethrow;
     }
   }
 
-  Future<GenerationJob?> _recentJob(String materialId, int count) async {
+  @override
+  Future<GenerationRun> generationRun(String operationKey) async {
+    final Map<String, dynamic> json = await _api.getJson(
+      ApiPaths.aiGenerationRun(operationKey),
+    );
+    return GenerationRun.fromJson(json);
+  }
+
+  Future<GenerationRun?> _runOrNull(String operationKey) async {
     try {
-      final List<GenerationJob> jobs = await listGenerations();
-      GenerationJob? latest;
-      for (final GenerationJob job in jobs) {
-        if (job.materialId != materialId || job.count != count) continue;
-        if (latest == null ||
-            (job.createdAt != null &&
-                (latest.createdAt == null || job.createdAt!.isAfter(latest.createdAt!)))) {
-          latest = job;
-        }
-      }
-      return latest;
+      return await generationRun(operationKey);
     } on AppFailure {
       return null;
     }
@@ -102,13 +113,19 @@ class ApiMaterialsRepository implements MaterialsRepository {
 
   @override
   Future<List<GenerationJob>> listGenerations() async {
-    final Map<String, dynamic> json = await _api.getJson(ApiPaths.aiGenerations);
-    return Parse.mapList(json['items']).map(GenerationJob.fromJson).toList(growable: false);
+    final Map<String, dynamic> json = await _api.getJson(
+      ApiPaths.aiGenerations,
+    );
+    return Parse.mapList(
+      json['items'],
+    ).map(GenerationJob.fromJson).toList(growable: false);
   }
 
   @override
   Future<GenerationJob> generation(String id) async {
-    final Map<String, dynamic> json = await _api.getJson(ApiPaths.aiGeneration(id));
+    final Map<String, dynamic> json = await _api.getJson(
+      ApiPaths.aiGeneration(id),
+    );
     return GenerationJob.fromJson(json);
   }
 }

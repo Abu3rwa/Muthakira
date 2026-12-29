@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "bakir-admin",
     "public": "dist",
     "ignore": ["firebase.json", ".firebaserc", "**/.*", "**/node_modules/**"],
     "headers": [

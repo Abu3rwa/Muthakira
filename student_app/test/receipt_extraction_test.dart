@@ -66,8 +66,16 @@ void main() {
     test('polls until the server has read the receipt', () async {
       final _MockPayments payments = _MockPayments();
       final List<ReceiptFile> answers = <ReceiptFile>[
-        _receipt(extraction: ReceiptExtraction.pending, reference: null, sender: null),
-        _receipt(extraction: ReceiptExtraction.pending, reference: null, sender: null),
+        _receipt(
+          extraction: ReceiptExtraction.pending,
+          reference: null,
+          sender: null,
+        ),
+        _receipt(
+          extraction: ReceiptExtraction.pending,
+          reference: null,
+          sender: null,
+        ),
         _receipt(),
       ];
       int call = 0;
@@ -90,7 +98,9 @@ void main() {
     test('stops as soon as the student replaces the receipt', () async {
       final _MockPayments payments = _MockPayments();
       bool current = true;
-      when(() => payments.receiptStatus(any())).thenAnswer((_) async => _receipt());
+      when(
+        () => payments.receiptStatus(any()),
+      ).thenAnswer((_) async => _receipt());
 
       final Future<ReceiptFile?> wait = readUploadedReceipt(
         payments,
@@ -106,9 +116,13 @@ void main() {
 
     test('gives up after its attempts run out', () async {
       final _MockPayments payments = _MockPayments();
-      when(
-        () => payments.receiptStatus(any()),
-      ).thenAnswer((_) async => _receipt(extraction: ReceiptExtraction.pending, reference: null, sender: null));
+      when(() => payments.receiptStatus(any())).thenAnswer(
+        (_) async => _receipt(
+          extraction: ReceiptExtraction.pending,
+          reference: null,
+          sender: null,
+        ),
+      );
 
       final ReceiptFile? settled = await readUploadedReceipt(
         payments,
@@ -125,7 +139,9 @@ void main() {
 
   group('applyReceiptFields', () {
     test('fills empty fields and keeps what the student typed', () {
-      final TextEditingController reference = TextEditingController(text: 'BK999999');
+      final TextEditingController reference = TextEditingController(
+        text: 'BK999999',
+      );
       final TextEditingController sender = TextEditingController();
 
       final ReceiptRead read = applyReceiptFields(
@@ -146,7 +162,11 @@ void main() {
       final TextEditingController sender = TextEditingController();
 
       final ReceiptRead read = applyReceiptFields(
-        receipt: _receipt(extraction: ReceiptExtraction.failed, reference: null, sender: null),
+        receipt: _receipt(
+          extraction: ReceiptExtraction.failed,
+          reference: null,
+          sender: null,
+        ),
         reference: reference,
         sender: sender,
       );
@@ -170,7 +190,11 @@ void main() {
     expect(receipt.extractedReference, isNull);
   });
 
-  Future<void> openForm(WidgetTester tester, {required ReceiptRead read, String language = 'ar'}) async {
+  Future<void> openForm(
+    WidgetTester tester, {
+    required ReceiptRead read,
+    String language = 'ar',
+  }) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -235,9 +259,13 @@ void main() {
   }
 
   for (final String language in <String>['ar', 'en']) {
-    testWidgets('the read note explains what happened in $language', (tester) async {
+    testWidgets('the read note explains what happened in $language', (
+      tester,
+    ) async {
       await openForm(tester, read: ReceiptRead.none, language: language);
-      final AppLocalizations l10n = AppLocalizations.of(tester.element(find.byType(ReceiptSubmitForm)));
+      final AppLocalizations l10n = AppLocalizations.of(
+        tester.element(find.byType(ReceiptSubmitForm)),
+      );
 
       await openForm(tester, read: ReceiptRead.filled, language: language);
       await reveal(tester, find.text(l10n.receiptExtracted));
@@ -254,11 +282,17 @@ void main() {
     testWidgets('sending waits for the read in $language', (tester) async {
       await openForm(tester, read: ReceiptRead.filled, language: language);
       await reveal(tester, find.byType(PrimaryButton));
-      expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed, isNotNull);
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNotNull,
+      );
 
       await openForm(tester, read: ReceiptRead.reading, language: language);
       await reveal(tester, find.byType(PrimaryButton));
-      expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed, isNull);
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNull,
+      );
 
       expect(tester.takeException(), isNull);
     });

@@ -11,8 +11,11 @@ import '../config/constants.dart';
 
 class SecretBox {
   SecretBox({FlutterSecureStorage? storage})
-    : _storage = storage ??
-          const FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          );
 
   final FlutterSecureStorage _storage;
   Encrypter? _encrypter;
@@ -21,9 +24,14 @@ class SecretBox {
     final Encrypter? existing = _encrypter;
     if (existing != null) return existing;
     final String? stored = await _storage.read(key: StorageKeys.cacheKey);
-    final Key key = stored == null ? Key.fromSecureRandom(32) : Key(base64Decode(stored));
+    final Key key = stored == null
+        ? Key.fromSecureRandom(32)
+        : Key(base64Decode(stored));
     if (stored == null) {
-      await _storage.write(key: StorageKeys.cacheKey, value: base64Encode(key.bytes));
+      await _storage.write(
+        key: StorageKeys.cacheKey,
+        value: base64Encode(key.bytes),
+      );
     }
     final Encrypter created = Encrypter(AES(key, mode: AESMode.gcm));
     _encrypter = created;
@@ -42,7 +50,10 @@ class SecretBox {
     if (split <= 0) throw const FormatException('Malformed sealed payload');
     final Encrypter cipher = await _cipher();
     final IV iv = IV(base64Decode(sealed.substring(0, split)));
-    return cipher.decrypt(Encrypted.fromBase64(sealed.substring(split + 1)), iv: iv);
+    return cipher.decrypt(
+      Encrypted.fromBase64(sealed.substring(split + 1)),
+      iv: iv,
+    );
   }
 
   Future<void> destroyKey() async {

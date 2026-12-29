@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/app_context.dart';
+import '../../../core/config/constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/semantic_colors.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/utils/bidi.dart';
 import '../../../shared/widgets/content_text.dart';
 import '../../exams/domain/exam_models.dart';
 import 'fill_blank_input.dart';
@@ -24,6 +26,7 @@ class AnswerInput extends StatefulWidget {
     required this.onChanged,
     this.enabled = true,
     this.revealedKey,
+    this.maxAnswerLength = Limits.maxAnswerLength,
   });
 
   final Question question;
@@ -34,6 +37,10 @@ class AnswerInput extends StatefulWidget {
 
   /// Shown once the server reveals the key, so a locked answer still teaches.
   final Object? revealedKey;
+
+  /// The server's cap for written answers; lesson exercises accept less than
+  /// a full essay.
+  final int maxAnswerLength;
 
   @override
   State<AnswerInput> createState() => _AnswerInputState();
@@ -53,23 +60,45 @@ class _AnswerInputState extends State<AnswerInput> {
     switch (widget.question.type) {
       case 'mcq':
       case 'matching_item':
-        _letter = initial is String ? initial : null;
+        _letter = initial is String && initial.trim().isNotEmpty
+            ? _displayLetter(initial)
+            : null;
       case 'multi_select':
-        _letters = initial is List ? initial.map((Object? item) => item.toString()).toList() : <String>[];
+        _letters = initial is List
+            ? initial
+                  .map(_displayLetter)
+                  .where((String item) => item.isNotEmpty)
+                  .toSet()
+                  .toList()
+            : <String>[];
       case 'true_false':
         _boolean = initial is bool ? initial : null;
       case 'ordering':
         final List<String> options = widget.question.options;
-        final List<String> saved = initial is List
-            ? initial.map((Object? item) => item.toString()).toList()
-            : <String>[];
+        final List<Object?> saved = initial is List
+            ? initial
+            : const <Object?>[];
         // The server accepts letters; older drafts may hold option text.
         _order = saved.length == options.length
-            ? saved.map((String item) {
-                final int index = options.indexOf(item);
-                return index >= 0 && index < widget.letters.length ? widget.letters[index] : item;
-              }).toList()
-            : widget.letters.take(options.length).toList();
+            ? saved
+                  .map((Object? item) {
+                    if (item is! String) return '';
+                    if (widget.letters.contains(item)) return item;
+                    final int letter = optionIndexForLetter(item);
+                    if (letter >= 0 && letter < widget.letters.length) {
+                      return widget.letters[letter];
+                    }
+                    final int text = options.indexOf(item);
+                    return text >= 0 && text < widget.letters.length
+                        ? widget.letters[text]
+                        : '';
+                  })
+                  .where((String item) => item.isNotEmpty)
+                  .toList()
+            : <String>[];
+        if (_order.length != options.length) {
+          _order = widget.letters.take(options.length).toList();
+        }
       case 'fill_blank':
       case 'language_analysis':
       case 'table_fill':
@@ -86,6 +115,16 @@ class _AnswerInputState extends State<AnswerInput> {
         if (mounted) _emit();
       });
     }
+  }
+
+  /// Maps a stored letter (possibly in the other alphabet) onto the letter
+  /// this screen shows.
+  String _displayLetter(Object? value) {
+    if (value is! String) return '';
+    final int index = optionIndexForLetter(value);
+    return index >= 0 && index < widget.letters.length
+        ? widget.letters[index]
+        : value.trim();
   }
 
   @override
@@ -113,69 +152,93 @@ class _AnswerInputState extends State<AnswerInput> {
       'true_false' => _trueFalse(context),
       'ordering' => _ordering(context),
       'fill_blank' || 'language_analysis' => FillBlankInput(
-          text: question.text,
-          initial: widget.initial,
-          enabled: widget.enabled,
-          onChanged: widget.onChanged,
-        ),
+        text: question.text,
+        initial: widget.initial,
+        enabled: widget.enabled,
+        onChanged: widget.onChanged,
+      ),
       'table_fill' => TableFillInput(
-          question: question,
-          initial: widget.initial,
-          enabled: widget.enabled,
-          onChanged: widget.onChanged,
-        ),
+        question: question,
+        initial: widget.initial,
+        enabled: widget.enabled,
+        onChanged: widget.onChanged,
+      ),
       'matrix_input' => MatrixInput(
-          question: question,
-          initial: widget.initial,
-          enabled: widget.enabled,
-          onChanged: widget.onChanged,
-        ),
+        question: question,
+        initial: widget.initial,
+        enabled: widget.enabled,
+        onChanged: widget.onChanged,
+      ),
       'truth_table' => TruthTableInput(
-          question: question,
-          initial: widget.initial,
-          enabled: widget.enabled,
-          onChanged: widget.onChanged,
-        ),
+        question: question,
+        initial: widget.initial,
+        enabled: widget.enabled,
+        onChanged: widget.onChanged,
+      ),
       'numeric' => _single(
-          context,
-          keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true),
-          hint: context.l10n.numericKeyboardHint,
-          formatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹+\-.,٫٬\s]')),
-          ],
+        context,
+        keyboard: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
         ),
+        hint: context.l10n.numericKeyboardHint,
+        formatters: <TextInputFormatter>[
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹+\-.,٫٬\s]')),
+        ],
+      ),
       'diacritics' => _single(context, multiline: true, reading: true),
-      'essay' || 'short_answer' => _single(context, multiline: true),
+      'essay' || 'short_answer' => _single(
+        context,
+        multiline: true,
+        maxLength: widget.maxAnswerLength,
+      ),
       _ => _single(context),
     };
   }
 
-  /// The revealed key as a set of option letters, for locked styling only.
-  Set<String> get _correctLetters {
+  /// The revealed key as a set of option indexes, for locked styling only.
+  /// Both alphabets map to the same index, so a legacy Latin key still locks
+  /// the correct Arabic option.
+  Set<int> get _correctIndexes {
     final Object? key = widget.revealedKey;
-    if (key is String) {
-      return key.split('||').map((String item) => item.trim()).where((String item) => item.isNotEmpty).toSet();
+    final List<String> tokens = switch (key) {
+      final String value => value.split('||'),
+      final List<dynamic> values =>
+        values
+            .map(
+              (dynamic item) =>
+                  item is List ? item.join(' ') : item.toString().trim(),
+            )
+            .toList(),
+      _ => const <String>[],
+    };
+    final Set<int> indexes = <int>{};
+    for (final String token in tokens) {
+      final int index = optionIndexForLetter(token);
+      if (index >= 0) indexes.add(index);
     }
-    if (key is List) {
-      return key.map((Object? item) => item is List ? item.join(' | ') : item.toString().trim()).toSet();
-    }
-    return const <String>{};
+    return indexes;
   }
 
   Widget _choice(BuildContext context, {required bool multi}) {
     final List<String> options = widget.question.options;
     final ColorScheme scheme = context.scheme;
     final SemanticColors colors = context.semantics;
-    final Set<String> correct = widget.enabled ? const <String>{} : _correctLetters;
+    final Set<int> correct = widget.enabled ? const <int>{} : _correctIndexes;
     return Column(
       children: <Widget>[
         for (int index = 0; index < options.length; index++)
           Builder(
             builder: (BuildContext context) {
-              final String letter = index < widget.letters.length ? widget.letters[index] : '${index + 1}';
-              final bool selected = multi ? _letters.contains(letter) : _letter == letter;
-              final bool isCorrect = correct.contains(letter);
-              final bool isWrongPick = correct.isNotEmpty && selected && !isCorrect;
+              final String letter = index < widget.letters.length
+                  ? widget.letters[index]
+                  : '${index + 1}';
+              final bool selected = multi
+                  ? _letters.contains(letter)
+                  : _letter == letter;
+              final bool isCorrect = correct.contains(index);
+              final bool isWrongPick =
+                  correct.isNotEmpty && selected && !isCorrect;
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 child: Semantics(
@@ -208,7 +271,9 @@ class _AnswerInputState extends State<AnswerInput> {
                           : () {
                               setState(() {
                                 if (multi) {
-                                  selected ? _letters.remove(letter) : _letters.add(letter);
+                                  selected
+                                      ? _letters.remove(letter)
+                                      : _letters.add(letter);
                                 } else {
                                   _letter = letter;
                                 }
@@ -216,7 +281,9 @@ class _AnswerInputState extends State<AnswerInput> {
                               _emit();
                             },
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: AppSpacing.minTapTarget),
+                        constraints: const BoxConstraints(
+                          minHeight: AppSpacing.minTapTarget,
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,
@@ -224,10 +291,40 @@ class _AnswerInputState extends State<AnswerInput> {
                           ),
                           child: Row(
                             children: <Widget>[
-                              Text('$letter.', style: context.text.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+                              Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 28,
+                                  minHeight: 28,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.xxs,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? scheme.surfaceContainerLow
+                                      : scheme.surfaceContainer,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  letter,
+                                  style: context.text.labelLarge?.copyWith(
+                                    color: isCorrect
+                                        ? colors.success
+                                        : isWrongPick
+                                        ? scheme.error
+                                        : selected
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
                               const SizedBox(width: AppSpacing.xs),
                               Expanded(
-                                child: ContentText(options[index], style: context.text.bodyLarge),
+                                child: ContentText(
+                                  options[index],
+                                  style: context.text.bodyLarge,
+                                ),
                               ),
                               const SizedBox(width: AppSpacing.xs),
                               Icon(
@@ -236,8 +333,13 @@ class _AnswerInputState extends State<AnswerInput> {
                                     : isWrongPick
                                     ? Icons.cancel_rounded
                                     : multi
-                                    ? (selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded)
-                                    : (selected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+                                    ? (selected
+                                          ? Icons.check_box_rounded
+                                          : Icons
+                                                .check_box_outline_blank_rounded)
+                                    : (selected
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_unchecked),
                                 color: isCorrect
                                     ? colors.success
                                     : isWrongPick
@@ -280,7 +382,12 @@ class _AnswerInputState extends State<AnswerInput> {
     );
   }
 
-  Widget _choicePill(BuildContext context, String label, bool selected, VoidCallback onTap) {
+  Widget _choicePill(
+    BuildContext context,
+    String label,
+    bool selected,
+    VoidCallback onTap,
+  ) {
     return Semantics(
       selected: selected,
       child: OutlinedButton(
@@ -288,7 +395,9 @@ class _AnswerInputState extends State<AnswerInput> {
         style: OutlinedButton.styleFrom(
           backgroundColor: selected ? context.scheme.primaryContainer : null,
           side: BorderSide(
-            color: selected ? context.scheme.primary : context.scheme.outlineVariant,
+            color: selected
+                ? context.scheme.primary
+                : context.scheme.outlineVariant,
             width: selected ? 2 : 1,
           ),
           minimumSize: const Size.fromHeight(AppSpacing.minTapTarget),
@@ -325,25 +434,40 @@ class _AnswerInputState extends State<AnswerInput> {
           key: ValueKey<String>(letter),
           margin: const EdgeInsets.only(bottom: AppSpacing.xs),
           child: Semantics(
-            label: context.l10n.orderingItemLabel('${index + 1}', '${_order.length}'),
+            label: context.l10n.orderingItemLabel(
+              '${index + 1}',
+              '${_order.length}',
+            ),
             child: Row(
               children: <Widget>[
                 SizedBox(
                   width: 32,
                   child: Center(
-                    child: Text('${index + 1}', style: context.text.titleSmall?.copyWith(color: context.scheme.onSurfaceVariant)),
+                    child: Text(
+                      '${index + 1}',
+                      style: context.text.titleSmall?.copyWith(
+                        color: context.scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
-                  child: ContentText(textOf(letter), style: context.text.bodyLarge),
+                  child: ContentText(
+                    textOf(letter),
+                    style: context.text.bodyLarge,
+                  ),
                 ),
                 IconButton(
-                  onPressed: widget.enabled && index > 0 ? () => _move(index, index - 1) : null,
+                  onPressed: widget.enabled && index > 0
+                      ? () => _move(index, index - 1)
+                      : null,
                   icon: const Icon(Icons.arrow_upward_rounded),
                   tooltip: context.l10n.moveUp,
                 ),
                 IconButton(
-                  onPressed: widget.enabled && index < _order.length - 1 ? () => _move(index, index + 1) : null,
+                  onPressed: widget.enabled && index < _order.length - 1
+                      ? () => _move(index, index + 1)
+                      : null,
                   icon: const Icon(Icons.arrow_downward_rounded),
                   tooltip: context.l10n.moveDown,
                 ),
@@ -352,7 +476,10 @@ class _AnswerInputState extends State<AnswerInput> {
                     index: index,
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.xs),
-                      child: Icon(Icons.drag_handle_rounded, color: context.scheme.onSurfaceVariant),
+                      child: Icon(
+                        Icons.drag_handle_rounded,
+                        color: context.scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
               ],
@@ -378,6 +505,7 @@ class _AnswerInputState extends State<AnswerInput> {
     TextInputType? keyboard,
     String? hint,
     List<TextInputFormatter>? formatters,
+    int? maxLength,
   }) {
     return TextField(
       controller: _text,
@@ -387,10 +515,17 @@ class _AnswerInputState extends State<AnswerInput> {
       textDirection: contentDirection(widget.question.text),
       minLines: multiline ? 4 : 1,
       maxLines: multiline ? null : 1,
-      textInputAction: multiline ? TextInputAction.newline : TextInputAction.done,
-      style: reading ? AppTheme.reading(scale: 0.82) : context.text.bodyLarge?.copyWith(height: 1.7),
+      maxLength: maxLength,
+      textInputAction: multiline
+          ? TextInputAction.newline
+          : TextInputAction.done,
+      style: reading
+          ? AppTheme.reading(scale: 0.82)
+          : context.text.bodyLarge?.copyWith(height: 1.7),
       onChanged: (_) => _emit(),
-      decoration: InputDecoration(hintText: hint ?? context.l10n.answerHintText),
+      decoration: InputDecoration(
+        hintText: hint ?? context.l10n.answerHintText,
+      ),
     );
   }
 }
@@ -410,7 +545,9 @@ class _Unavailable extends StatelessWidget {
       ),
       child: Text(
         message,
-        style: context.text.bodyMedium?.copyWith(color: context.scheme.onSurfaceVariant),
+        style: context.text.bodyMedium?.copyWith(
+          color: context.scheme.onSurfaceVariant,
+        ),
       ),
     );
   }

@@ -29,16 +29,17 @@ class _MockPrefs extends Mock implements PrefsStore {}
 
 class _MockAuth extends Mock implements AuthController {}
 
-ExamSummary _exam(String id, String subject, {bool practice = true}) => ExamSummary(
-  id: id,
-  examKey: id,
-  examYear: 2024,
-  session: 'الدور الأول',
-  classLevel: 'الثاني الثانوي',
-  subject: subject,
-  language: 'ar',
-  practiceEnabled: practice,
-);
+ExamSummary _exam(String id, String subject, {bool practice = true}) =>
+    ExamSummary(
+      id: id,
+      examKey: id,
+      examYear: 2024,
+      session: 'الدور الأول',
+      classLevel: 'الثاني الثانوي',
+      subject: subject,
+      language: 'ar',
+      practiceEnabled: practice,
+    );
 
 void main() {
   setUpAll(() => registerFallbackValue(const ExamFilter()));
@@ -67,9 +68,19 @@ void main() {
     when(() => prefs.setLastAttempt(any(), any())).thenAnswer((_) async {});
   });
 
-  Future<GoRouter> pumpSetup(WidgetTester tester, List<ExamSummary> papers) async {
-    when(() => exams.list(any(), limit: any(named: 'limit'), skip: any(named: 'skip'))).thenAnswer(
-      (_) async => ExamPage(items: papers, total: papers.length, limit: 20, skip: 0),
+  Future<GoRouter> pumpSetup(
+    WidgetTester tester,
+    List<ExamSummary> papers,
+  ) async {
+    when(
+      () => exams.list(
+        any(),
+        limit: any(named: 'limit'),
+        skip: any(named: 'skip'),
+      ),
+    ).thenAnswer(
+      (_) async =>
+          ExamPage(items: papers, total: papers.length, limit: 20, skip: 0),
     );
     tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1;
@@ -78,12 +89,20 @@ void main() {
     final GoRouter router = GoRouter(
       initialLocation: Routes.adaptive,
       routes: <RouteBase>[
-        GoRoute(path: Routes.adaptive, builder: (_, _) => const AdaptiveSetupScreen()),
+        GoRoute(
+          path: Routes.adaptive,
+          builder: (_, _) => const AdaptiveSetupScreen(),
+        ),
         GoRoute(
           path: Routes.adaptiveSession,
-          builder: (_, GoRouterState state) => Scaffold(body: Text('SESSION ${state.pathParameters['attemptId']}')),
+          builder: (_, GoRouterState state) => Scaffold(
+            body: Text('SESSION ${state.pathParameters['attemptId']}'),
+          ),
         ),
-        GoRoute(path: Routes.exams, builder: (_, _) => const Scaffold(body: Text('EXAMS'))),
+        GoRoute(
+          path: Routes.exams,
+          builder: (_, _) => const Scaffold(body: Text('EXAMS')),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -106,80 +125,95 @@ void main() {
     return router;
   }
 
-  AppLocalizations l10nOf(WidgetTester tester) => AppLocalizations.of(tester.element(find.byType(AdaptiveSetupScreen)));
+  AppLocalizations l10nOf(WidgetTester tester) =>
+      AppLocalizations.of(tester.element(find.byType(AdaptiveSetupScreen)));
 
-  testWidgets('only practice-enabled papers are offered and none of them are priced', (tester) async {
-    await pumpSetup(tester, <ExamSummary>[
-      _exam('exam-1', 'رياضيات'),
-      _exam('exam-2', 'فيزياء'),
-      _exam('exam-3', 'كيمياء', practice: false),
-    ]);
-    final AppLocalizations l10n = l10nOf(tester);
+  testWidgets(
+    'only practice-enabled papers are offered and none of them are priced',
+    (tester) async {
+      await pumpSetup(tester, <ExamSummary>[
+        _exam('exam-1', 'رياضيات'),
+        _exam('exam-2', 'فيزياء'),
+        _exam('exam-3', 'كيمياء', practice: false),
+      ]);
+      final AppLocalizations l10n = l10nOf(tester);
 
-    expect(find.text('رياضيات'), findsNWidgets(2));
-    expect(find.text('فيزياء'), findsNWidgets(2));
-    expect(find.text('كيمياء'), findsNothing);
-    expect(find.text(l10n.adaptiveNoControls), findsOneWidget);
-    expect(find.text(l10n.adaptiveFreeNote), findsOneWidget);
-    verifyNever(() => practice.start(any()));
-  });
+      expect(find.text('رياضيات'), findsNWidgets(2));
+      expect(find.text('فيزياء'), findsNWidgets(2));
+      expect(find.text('كيمياء'), findsNothing);
+      expect(find.text(l10n.adaptiveNoControls), findsOneWidget);
+      expect(find.text(l10n.adaptiveFreeNote), findsOneWidget);
+      verifyNever(() => practice.start(any()));
+    },
+  );
 
-  testWidgets('starting adaptive practice uses the server start and resumes by attempt id', (
-    tester,
-  ) async {
-    when(() => practice.start('exam-1')).thenAnswer(
-      (_) async => const StartAttemptResult(
-        attempt: Attempt(
-          id: 'attempt-7',
-          examId: 'exam-1',
-          status: AttemptStatus.open,
-          answersCount: 0,
-          correctCount: 0,
-          awardedMarks: 0,
-          startedAt: null,
-          lastActivityAt: null,
+  testWidgets(
+    'starting adaptive practice uses the server start and resumes by attempt id',
+    (tester) async {
+      when(() => practice.start('exam-1')).thenAnswer(
+        (_) async => const StartAttemptResult(
+          attempt: Attempt(
+            id: 'attempt-7',
+            examId: 'exam-1',
+            status: AttemptStatus.open,
+            answersCount: 0,
+            correctCount: 0,
+            awardedMarks: 0,
+            startedAt: null,
+            lastActivityAt: null,
+          ),
+          created: true,
         ),
-        created: true,
-      ),
-    );
-    final GoRouter router = await pumpSetup(tester, <ExamSummary>[_exam('exam-1', 'رياضيات')]);
+      );
+      final GoRouter router = await pumpSetup(tester, <ExamSummary>[
+        _exam('exam-1', 'رياضيات'),
+      ]);
 
-    await tester.tap(find.descendant(of: find.byType(Card), matching: find.text('رياضيات')));
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(Card), matching: find.text('رياضيات')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(tester.takeException(), isNull);
-    verify(() => practice.start('exam-1')).called(1);
-    verify(() => prefs.setLastAttempt('exam-1', 'attempt-7')).called(1);
-    expect(find.text('SESSION attempt-7'), findsOneWidget);
-    expect(router, isNotNull);
-  });
+      expect(tester.takeException(), isNull);
+      verify(() => practice.start('exam-1')).called(1);
+      verify(() => prefs.setLastAttempt('exam-1', 'attempt-7')).called(1);
+      expect(find.text('SESSION attempt-7'), findsOneWidget);
+      expect(router, isNotNull);
+    },
+  );
 
-  testWidgets('the subject chips filter without hiding the adaptive explanation', (tester) async {
-    await pumpSetup(tester, <ExamSummary>[
-      _exam('exam-1', 'رياضيات'),
-      _exam('exam-2', 'فيزياء'),
-    ]);
-    final AppLocalizations l10n = l10nOf(tester);
+  testWidgets(
+    'the subject chips filter without hiding the adaptive explanation',
+    (tester) async {
+      await pumpSetup(tester, <ExamSummary>[
+        _exam('exam-1', 'رياضيات'),
+        _exam('exam-2', 'فيزياء'),
+      ]);
+      final AppLocalizations l10n = l10nOf(tester);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'فيزياء'));
-    await tester.pumpAndSettle();
-    expect(find.text('رياضيات'), findsOneWidget);
-    expect(find.text(l10n.adaptiveNoControls), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'فيزياء'));
+      await tester.pumpAndSettle();
+      expect(find.text('رياضيات'), findsOneWidget);
+      expect(find.text(l10n.adaptiveNoControls), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'رياضيات'));
-    await tester.pumpAndSettle();
-    expect(find.text('فيزياء'), findsOneWidget);
-  });
+      await tester.tap(find.widgetWithText(ChoiceChip, 'رياضيات'));
+      await tester.pumpAndSettle();
+      expect(find.text('فيزياء'), findsOneWidget);
+    },
+  );
 
-  testWidgets('no practice-enabled paper states the empty case and links to the library', (
-    tester,
-  ) async {
-    await pumpSetup(tester, <ExamSummary>[_exam('exam-3', 'كيمياء', practice: false)]);
-    final AppLocalizations l10n = l10nOf(tester);
+  testWidgets(
+    'no practice-enabled paper states the empty case and links to the library',
+    (tester) async {
+      await pumpSetup(tester, <ExamSummary>[
+        _exam('exam-3', 'كيمياء', practice: false),
+      ]);
+      final AppLocalizations l10n = l10nOf(tester);
 
-    expect(find.text(l10n.emptyPractice), findsOneWidget);
-    await tester.tap(find.text(l10n.browseExams));
-    await tester.pumpAndSettle();
-    expect(find.text('EXAMS'), findsOneWidget);
-  });
+      expect(find.text(l10n.emptyPractice), findsOneWidget);
+      await tester.tap(find.text(l10n.browseExams));
+      await tester.pumpAndSettle();
+      expect(find.text('EXAMS'), findsOneWidget);
+    },
+  );
 }

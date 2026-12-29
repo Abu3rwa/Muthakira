@@ -16,7 +16,8 @@ class DiagnosticsScreen extends StatefulWidget {
 }
 
 class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
-  late Future<int> _pending = context.services.practiceRepository.pendingCount();
+  late Future<int> _pending = context.services.practiceRepository
+      .pendingCount();
   DateTime _checkedAt = DateTime.now();
   bool _refreshing = false;
 
@@ -45,17 +46,28 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         IconButton(
           onPressed: _refreshing ? null : _refresh,
           icon: _refreshing
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : const Icon(Icons.refresh_rounded),
           tooltip: context.l10n.retry,
         ),
       ],
       child: ListView(
-        padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, AppSpacing.xl),
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          AppSpacing.sm,
+          gutter,
+          AppSpacing.xl,
+        ),
         children: <Widget>[
           Text(
             context.l10n.diagnosticsIntro,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           Card(
@@ -67,11 +79,16 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   hint: context.l10n.diagnosticsApiHint,
                 ),
                 const Divider(height: 1),
-                _Row(label: context.l10n.appVersionLabel, value: Env.appVersion),
+                _Row(
+                  label: context.l10n.appVersionLabel,
+                  value: Env.appVersion,
+                ),
                 const Divider(height: 1),
                 _Row(
                   label: context.l10n.apiMode,
-                  value: Env.useFakeApi ? context.l10n.fakeApi : context.l10n.liveApi,
+                  value: Env.useFakeApi
+                      ? context.l10n.fakeApi
+                      : context.l10n.liveApi,
                   hint: context.l10n.diagnosticsApiHint,
                 ),
                 const Divider(height: 1),
@@ -79,22 +96,26 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   listenable: context.services.connectivity,
                   builder: (BuildContext context, Widget? _) => _Row(
                     label: context.l10n.connectionLabel,
-                    value: context.services.connectivity.isOnline ? context.l10n.online : context.l10n.offline,
+                    value: context.services.connectivity.isOnline
+                        ? context.l10n.online
+                        : context.l10n.offline,
                     hint: context.l10n.diagnosticsConnectionHint,
                   ),
                 ),
                 const Divider(height: 1),
                 FutureBuilder<int>(
                   future: _pending,
-                  builder: (BuildContext context, AsyncSnapshot<int> snapshot) => _Row(
-                    label: context.l10n.pendingAnswers,
-                    value: snapshot.hasData
-                        ? context.fmt.integer(snapshot.data!)
-                        : snapshot.hasError
-                        ? context.l10n.notAvailable
-                        : '…',
-                    hint: context.l10n.diagnosticsPendingHint,
-                  ),
+                  builder:
+                      (BuildContext context, AsyncSnapshot<int> snapshot) =>
+                          _Row(
+                            label: context.l10n.pendingAnswers,
+                            value: snapshot.hasData
+                                ? context.fmt.integer(snapshot.data!)
+                                : snapshot.hasError
+                                ? context.l10n.notAvailable
+                                : '…',
+                            hint: context.l10n.diagnosticsPendingHint,
+                          ),
                 ),
               ],
             ),
@@ -102,7 +123,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             context.l10n.lastChecked(context.fmt.time(_checkedAt)),
-            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -121,7 +144,10 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -132,7 +158,9 @@ class _Row extends StatelessWidget {
                 width: 112,
                 child: Text(
                   label,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -148,10 +176,15 @@ class _Row extends StatelessWidget {
           ),
           if (hint != null)
             Padding(
-              padding: const EdgeInsetsDirectional.only(start: 112 + AppSpacing.sm, top: AppSpacing.xxs),
+              padding: const EdgeInsetsDirectional.only(
+                start: 112 + AppSpacing.sm,
+                top: AppSpacing.xxs,
+              ),
               child: Text(
                 hint!,
-                style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
         ],

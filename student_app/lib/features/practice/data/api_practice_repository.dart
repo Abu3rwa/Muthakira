@@ -20,22 +20,67 @@ class ApiPracticeRepository implements PracticeRepository {
   String? get _userId => _scope.userId;
 
   @override
-  Future<StartAttemptResult> start(String examId) async {
+  Future<StartAttemptResult> start(
+    String examId, {
+    bool aiMarking = false,
+    AiGradingMode aiGradingMode = AiGradingMode.batch,
+  }) async {
     final Map<String, dynamic> json = await _api.postJson(
       ApiPaths.attempts,
-      body: <String, Object?>{'examId': examId},
+      body: <String, Object?>{
+        'examId': examId,
+        'aiMarking': aiMarking,
+        'aiGradingMode': aiGradingMode.wire,
+      },
     );
     return StartAttemptResult.fromJson(json);
   }
 
   @override
+  Future<AiMarkingToggleResult> setAiMarking(
+    String attemptId,
+    bool enabled,
+  ) async {
+    final Map<String, dynamic> json = await _api.patchJson(
+      ApiPaths.attemptAiMarking(attemptId),
+      body: <String, Object?>{'aiMarking': enabled},
+    );
+    return AiMarkingToggleResult.fromJson(json);
+  }
+
+  @override
+  Future<Attempt> setModelAnswer(String attemptId, bool show) async {
+    final Map<String, dynamic> json = await _api.patchJson(
+      ApiPaths.attemptModelAnswer(attemptId),
+      body: <String, Object?>{'show': show},
+    );
+    return Attempt.fromJson(Parse.map(json['attempt']));
+  }
+
+  @override
   Future<AttemptView> fetch(String attemptId) async {
-    final Map<String, dynamic> json = await _api.getJson(ApiPaths.attempt(attemptId));
+    final Map<String, dynamic> json = await _api.getJson(
+      ApiPaths.attempt(attemptId),
+    );
     return AttemptView.fromJson(json);
   }
 
   @override
-  Future<AnswerResult> submit(String attemptId, String questionId, Object answer) async {
+  Future<List<Attempt>> attempts(String examId) async {
+    final Map<String, dynamic> json = await _api.getJson(
+      ApiPaths.examAttempts(examId),
+    );
+    return Parse.mapList(
+      json['items'],
+    ).map(Attempt.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<AnswerResult> submit(
+    String attemptId,
+    String questionId,
+    Object answer,
+  ) async {
     late final AnswerResult result;
     try {
       final Map<String, dynamic> json = await _api.postJson(
@@ -66,7 +111,9 @@ class ApiPracticeRepository implements PracticeRepository {
 
   @override
   Future<AdaptiveStep> nextAdaptive(String attemptId) async {
-    final Map<String, dynamic> json = await _api.getJson(ApiPaths.attemptNextQuestion(attemptId));
+    final Map<String, dynamic> json = await _api.getJson(
+      ApiPaths.attemptNextQuestion(attemptId),
+    );
     return AdaptiveStep.fromJson(json);
   }
 
@@ -79,9 +126,9 @@ class ApiPracticeRepository implements PracticeRepository {
       );
       return AiGradeOutcome.fromJson(json);
     } on AppFailure catch (failure) {
-      final bool recoverable = failure.isTimeout ||
+      final bool recoverable =
+          failure.isTimeout ||
           failure.code == ErrorCodes.answerAlreadyMarked ||
-          failure.code == ErrorCodes.reviewAlreadyPending ||
           failure.code == ErrorCodes.aiInFlight;
       if (!recoverable) rethrow;
       final AiGradeOutcome? stored = await _storedOutcome(attemptId, answerId);
@@ -95,29 +142,31 @@ class ApiPracticeRepository implements PracticeRepository {
     }
   }
 
+  @override
+  Future<BatchGradeResult> gradeBatch(String attemptId) async {
+    final Map<String, dynamic> json = await _api.postJson(
+      ApiPaths.attemptBatchGrade(attemptId),
+    );
+    return BatchGradeResult.fromJson(json);
+  }
+
   /// Re-reads the attempt after a timeout/conflict and rebuilds the outcome
   /// from what the server actually stored. Free: no new AI call is made.
-  Future<AiGradeOutcome?> _storedOutcome(String attemptId, String answerId) async {
+  Future<AiGradeOutcome?> _storedOutcome(
+    String attemptId,
+    String answerId,
+  ) async {
     try {
       final AttemptView view = await fetch(attemptId);
       for (final AnswerRecord record in view.answers) {
         if (record.id != answerId) continue;
         if (record.aiMarked) {
           return AiGradeOutcome(
-            awaitingReview: false,
             creditsCharged: 0,
             awardedMarks: record.awardedMarks,
             correct: record.correct,
             feedback: record.aiFeedback,
             missingPoints: record.missingPoints,
-            replayed: true,
-          );
-        }
-        if (record.aiReview?.isPending == true) {
-          return AiGradeOutcome(
-            awaitingReview: true,
-            creditsCharged: 0,
-            reviewId: record.aiReview!.id,
             replayed: true,
           );
         }
@@ -140,12 +189,18 @@ class ApiPracticeRepository implements PracticeRepository {
 
   @override
   Future<Attempt> close(String attemptId) async {
-    final Map<String, dynamic> json = await _api.postJson(ApiPaths.attemptClose(attemptId));
+    final Map<String, dynamic> json = await _api.postJson(
+      ApiPaths.attemptClose(attemptId),
+    );
     return Attempt.fromJson(Parse.map(json['attempt']));
   }
 
   @override
-  Future<QuestionReport> report(String questionId, String reason, {String? code}) async {
+  Future<QuestionReport> report(
+    String questionId,
+    String reason, {
+    String? code,
+  }) async {
     final Map<String, dynamic> json = await _api.postJson(
       ApiPaths.reportQuestion(questionId),
       body: <String, Object?>{'reason': reason, if (code != null) 'code': code},
@@ -154,7 +209,11 @@ class ApiPracticeRepository implements PracticeRepository {
   }
 
   @override
-  Future<void> saveDraft(String attemptId, String questionId, Object answer) async {
+  Future<void> saveDraft(
+    String attemptId,
+    String questionId,
+    Object answer,
+  ) async {
     final String? userId = _userId;
     if (userId == null) return;
     await _cache.saveDraft(userId, attemptId, questionId, answer);
@@ -191,10 +250,19 @@ class ApiPracticeRepository implements PracticeRepository {
       try {
         final Map<String, dynamic> json = await _api.postJson(
           ApiPaths.attemptAnswers(pending.attemptId),
-          body: <String, Object?>{'questionId': pending.questionId, 'answer': pending.payload},
+          body: <String, Object?>{
+            'questionId': pending.questionId,
+            'answer': pending.payload,
+          },
         );
         final AnswerResult result = AnswerResult.fromJson(json);
-        await _remember(userId, pending.attemptId, pending.questionId, pending.payload, result.answer);
+        await _remember(
+          userId,
+          pending.attemptId,
+          pending.questionId,
+          pending.payload,
+          result.answer,
+        );
         await _cache.removePending(pending.id);
         flushed += 1;
       } on ApiFailure catch (failure) {

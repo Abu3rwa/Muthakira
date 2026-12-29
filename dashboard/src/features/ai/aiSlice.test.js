@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeStore } from '../../app/store.js';
-import { fetchAiReviews, fetchAiUsage, resolveAiReview, runAiTest } from './aiSlice.js';
+import { fetchAiUsage, runAiTest } from './aiSlice.js';
 import { errorResponse, jsonResponse, signIn, stubFetch, urlOf } from '../../test/helpers.jsx';
 
 const SUMMARY = {
@@ -36,20 +36,6 @@ const usageRow = (overrides = {}) => ({
   ...overrides,
 });
 
-const reviewRow = (overrides = {}) => ({
-  id: 'r1',
-  kind: 'grading',
-  ref_id: 'a1',
-  reason: 'Low confidence (0.4)',
-  payload: { proposed_marks: 2, maximum_marks: 4, confidence: 0.4, feedback: 'ok', missing_points: [] },
-  status: 'pending',
-  user: { id: 's1', name: 'سارة' },
-  resolution_note: null,
-  resolved_at: null,
-  created_at: '2026-11-11T10:00:00.000Z',
-  ...overrides,
-});
-
 describe('ai slice', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -78,70 +64,6 @@ describe('ai slice', () => {
 
     expect(urlOf(fetchMock.mock.calls[0])).toContain('/admin/ai/usage?feature=generation&limit=50&skip=0');
     expect(store.getState().ai.usage.filters.feature).toBe('generation');
-  });
-
-  it('loads the review queue filtered by status', async () => {
-    const fetchMock = stubFetch(() => jsonResponse({ items: [reviewRow()], total: 1 }));
-    const store = makeStore();
-
-    await store.dispatch(fetchAiReviews({ skip: 0 }));
-
-    const state = store.getState().ai.reviews;
-    expect(state.status).toBe('ready');
-    expect(state.items[0].id).toBe('r1');
-    expect(urlOf(fetchMock.mock.calls[0])).toContain('/admin/ai/reviews?status=pending&limit=50&skip=0');
-  });
-
-  it('removes an approved review from the pending queue and sends the note', async () => {
-    const fetchMock = stubFetch((url) => {
-      if (url.endsWith('/resolve')) return jsonResponse({ id: 'r1', kind: 'grading', status: 'approved' });
-      return jsonResponse({ items: [reviewRow()], total: 1 });
-    });
-    const store = makeStore();
-    await store.dispatch(fetchAiReviews({ skip: 0 }));
-
-    await store.dispatch(resolveAiReview({ id: 'r1', status: 'approved', note: 'checked' }));
-
-    const state = store.getState().ai;
-    expect(state.reviews.items).toHaveLength(0);
-    expect(state.reviews.total).toBe(0);
-    expect(state.saving).toBe(false);
-    expect(state.saveError).toBeNull();
-    const call = fetchMock.mock.calls.find((entry) => urlOf(entry).endsWith('/resolve'));
-    expect(call[1].method).toBe('POST');
-    expect(JSON.parse(call[1].body)).toEqual({ status: 'approved', note: 'checked' });
-  });
-
-  it('omits an empty note from the resolve body', async () => {
-    const fetchMock = stubFetch((url) => {
-      if (url.endsWith('/resolve')) return jsonResponse({ id: 'r1', kind: 'grading', status: 'rejected' });
-      return jsonResponse({ items: [reviewRow()], total: 1 });
-    });
-    const store = makeStore();
-    await store.dispatch(fetchAiReviews({ skip: 0 }));
-
-    await store.dispatch(resolveAiReview({ id: 'r1', status: 'rejected' }));
-
-    const call = fetchMock.mock.calls.find((entry) => urlOf(entry).endsWith('/resolve'));
-    expect(JSON.parse(call[1].body)).toEqual({ status: 'rejected' });
-    expect(store.getState().ai.reviews.items).toHaveLength(0);
-  });
-
-  it('keeps the review in the queue when the server refuses the resolve', async () => {
-    stubFetch((url) => {
-      if (url.endsWith('/resolve')) return errorResponse(409, 'REVIEW_NOT_PENDING');
-      return jsonResponse({ items: [reviewRow()], total: 1 });
-    });
-    const store = makeStore();
-    await store.dispatch(fetchAiReviews({ skip: 0 }));
-
-    await store.dispatch(resolveAiReview({ id: 'r1', status: 'approved' }));
-
-    const state = store.getState().ai;
-    expect(state.reviews.items).toHaveLength(1);
-    expect(state.reviews.total).toBe(1);
-    expect(state.saving).toBe(false);
-    expect(state.saveError.code).toBe('REVIEW_NOT_PENDING');
   });
 
   it('stores the self-test result', async () => {

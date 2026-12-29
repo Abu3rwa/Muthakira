@@ -12,6 +12,17 @@ export function errorDetails(error) {
       typeof item === 'string' ? item : `${item.path ?? item.field ?? ''} ${item.message ?? ''}`.trim(),
     );
   }
+  if (Array.isArray(details.errors)) {
+    return details.errors
+      .map((item) => {
+        if (item == null) return '';
+        if (typeof item === 'string') return item;
+        const path = item.field ?? item.path ?? '';
+        const text = item.message ?? item.code ?? '';
+        return [path, text].filter(Boolean).join(' — ');
+      })
+      .filter(Boolean);
+  }
   if (Array.isArray(details.problems)) {
     return details.problems
       .map((problem) => {

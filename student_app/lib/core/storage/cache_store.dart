@@ -23,28 +23,43 @@ class CacheStore {
   final AppDatabase _db;
   final SecretBox _secrets;
 
-  Future<void> put(String userId, String key, Object? value, {bool sensitive = false}) async {
+  Future<void> put(
+    String userId,
+    String key,
+    Object? value, {
+    bool sensitive = false,
+  }) async {
     final String encoded = jsonEncode(value);
     final String payload = sensitive ? await _secrets.seal(encoded) : encoded;
-    await _db.into(_db.cacheEntries).insertOnConflictUpdate(
-      CacheEntriesCompanion.insert(
-        userId: userId,
-        key: key,
-        payload: payload,
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
-        encrypted: Value<bool>(sensitive),
-      ),
-    );
+    await _db
+        .into(_db.cacheEntries)
+        .insertOnConflictUpdate(
+          CacheEntriesCompanion.insert(
+            userId: userId,
+            key: key,
+            payload: payload,
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+            encrypted: Value<bool>(sensitive),
+          ),
+        );
   }
 
   Future<CacheHit?> read(String userId, String key) async {
-    final CacheEntry? row = await (_db.select(_db.cacheEntries)
-          ..where((CacheEntries entry) => entry.userId.equals(userId) & entry.key.equals(key)))
-        .getSingleOrNull();
+    final CacheEntry? row =
+        await (_db.select(_db.cacheEntries)..where(
+              (CacheEntries entry) =>
+                  entry.userId.equals(userId) & entry.key.equals(key),
+            ))
+            .getSingleOrNull();
     if (row == null) return null;
     try {
-      final String decoded = row.encrypted ? await _secrets.open(row.payload) : row.payload;
-      return CacheHit(value: jsonDecode(decoded), updatedAt: DateTime.fromMillisecondsSinceEpoch(row.updatedAt));
+      final String decoded = row.encrypted
+          ? await _secrets.open(row.payload)
+          : row.payload;
+      return CacheHit(
+        value: jsonDecode(decoded),
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(row.updatedAt),
+      );
     } on Object {
       await remove(userId, key);
       return null;
@@ -52,14 +67,18 @@ class CacheStore {
   }
 
   Future<void> remove(String userId, String key) async {
-    await (_db.delete(_db.cacheEntries)
-          ..where((CacheEntries entry) => entry.userId.equals(userId) & entry.key.equals(key)))
+    await (_db.delete(_db.cacheEntries)..where(
+          (CacheEntries entry) =>
+              entry.userId.equals(userId) & entry.key.equals(key),
+        ))
         .go();
   }
 
   Future<void> removePrefix(String userId, String prefix) async {
-    await (_db.delete(_db.cacheEntries)
-          ..where((CacheEntries entry) => entry.userId.equals(userId) & entry.key.like('$prefix%')))
+    await (_db.delete(_db.cacheEntries)..where(
+          (CacheEntries entry) =>
+              entry.userId.equals(userId) & entry.key.like('$prefix%'),
+        ))
         .go();
   }
 
@@ -67,31 +86,52 @@ class CacheStore {
 
   // ---------------------------------------------------------------- drafts
 
-  Future<void> saveDraft(String userId, String attemptId, String questionId, Object? answer) async {
-    await _db.into(_db.answerDrafts).insertOnConflictUpdate(
-      AnswerDraftsCompanion.insert(
-        userId: userId,
-        attemptId: attemptId,
-        questionId: questionId,
-        payload: jsonEncode(answer),
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
+  Future<void> saveDraft(
+    String userId,
+    String attemptId,
+    String questionId,
+    Object? answer,
+  ) async {
+    await _db
+        .into(_db.answerDrafts)
+        .insertOnConflictUpdate(
+          AnswerDraftsCompanion.insert(
+            userId: userId,
+            attemptId: attemptId,
+            questionId: questionId,
+            payload: jsonEncode(answer),
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
   }
 
-  Future<Map<String, Object?>> loadDrafts(String userId, String attemptId) async {
-    final List<AnswerDraft> rows = await (_db.select(_db.answerDrafts)
-          ..where((AnswerDrafts row) => row.userId.equals(userId) & row.attemptId.equals(attemptId)))
-        .get();
-    return <String, Object?>{for (final AnswerDraft row in rows) row.questionId: _tryDecode(row.payload)};
+  Future<Map<String, Object?>> loadDrafts(
+    String userId,
+    String attemptId,
+  ) async {
+    final List<AnswerDraft> rows =
+        await (_db.select(_db.answerDrafts)..where(
+              (AnswerDrafts row) =>
+                  row.userId.equals(userId) & row.attemptId.equals(attemptId),
+            ))
+            .get();
+    return <String, Object?>{
+      for (final AnswerDraft row in rows)
+        row.questionId: _tryDecode(row.payload),
+    };
   }
 
-  Future<void> deleteDraft(String userId, String attemptId, String questionId) async {
-    await (_db.delete(_db.answerDrafts)
-          ..where(
-            (AnswerDrafts row) =>
-                row.userId.equals(userId) & row.attemptId.equals(attemptId) & row.questionId.equals(questionId),
-          ))
+  Future<void> deleteDraft(
+    String userId,
+    String attemptId,
+    String questionId,
+  ) async {
+    await (_db.delete(_db.answerDrafts)..where(
+          (AnswerDrafts row) =>
+              row.userId.equals(userId) &
+              row.attemptId.equals(attemptId) &
+              row.questionId.equals(questionId),
+        ))
         .go();
   }
 
@@ -108,25 +148,33 @@ class CacheStore {
     required int attemptsCount,
     required DateTime answeredAt,
   }) async {
-    await _db.into(_db.submittedAnswers).insertOnConflictUpdate(
-      SubmittedAnswersCompanion.insert(
-        userId: userId,
-        attemptId: attemptId,
-        questionId: questionId,
-        payload: jsonEncode(answer),
-        markingStatus: markingStatus,
-        correct: Value<bool?>(correct),
-        awardedMarks: Value<double?>(awardedMarks),
-        attemptsCount: Value<int>(attemptsCount),
-        answeredAt: answeredAt.millisecondsSinceEpoch,
-      ),
-    );
+    await _db
+        .into(_db.submittedAnswers)
+        .insertOnConflictUpdate(
+          SubmittedAnswersCompanion.insert(
+            userId: userId,
+            attemptId: attemptId,
+            questionId: questionId,
+            payload: jsonEncode(answer),
+            markingStatus: markingStatus,
+            correct: Value<bool?>(correct),
+            awardedMarks: Value<double?>(awardedMarks),
+            attemptsCount: Value<int>(attemptsCount),
+            answeredAt: answeredAt.millisecondsSinceEpoch,
+          ),
+        );
   }
 
-  Future<Map<String, Object?>> loadSubmitted(String userId, String attemptId) async {
-    final List<SubmittedAnswer> rows = await (_db.select(_db.submittedAnswers)
-          ..where((SubmittedAnswers row) => row.userId.equals(userId) & row.attemptId.equals(attemptId)))
-        .get();
+  Future<Map<String, Object?>> loadSubmitted(
+    String userId,
+    String attemptId,
+  ) async {
+    final List<SubmittedAnswer> rows =
+        await (_db.select(_db.submittedAnswers)..where(
+              (SubmittedAnswers row) =>
+                  row.userId.equals(userId) & row.attemptId.equals(attemptId),
+            ))
+            .get();
     return <String, Object?>{
       for (final SubmittedAnswer row in rows)
         row.questionId: <String, Object?>{
@@ -135,7 +183,9 @@ class CacheStore {
           'correct': row.correct,
           'awarded_marks': row.awardedMarks,
           'attempts_count': row.attemptsCount,
-          'answered_at': DateTime.fromMillisecondsSinceEpoch(row.answeredAt).toIso8601String(),
+          'answered_at': DateTime.fromMillisecondsSinceEpoch(
+            row.answeredAt,
+          ).toIso8601String(),
         },
     };
   }
@@ -148,36 +198,42 @@ class CacheStore {
     required String questionId,
     required Object? payload,
   }) async {
-    final PendingAnswer? existing = await (_db.select(_db.pendingAnswers)
-          ..where(
-            (PendingAnswers row) =>
-                row.userId.equals(userId) & row.attemptId.equals(attemptId) & row.questionId.equals(questionId),
-          ))
-        .getSingleOrNull();
+    final PendingAnswer? existing =
+        await (_db.select(_db.pendingAnswers)..where(
+              (PendingAnswers row) =>
+                  row.userId.equals(userId) &
+                  row.attemptId.equals(attemptId) &
+                  row.questionId.equals(questionId),
+            ))
+            .getSingleOrNull();
     final String json = jsonEncode(payload);
     if (existing != null) {
-      await (_db.update(_db.pendingAnswers)..where((PendingAnswers row) => row.id.equals(existing.id)))
+      await (_db.update(_db.pendingAnswers)
+            ..where((PendingAnswers row) => row.id.equals(existing.id)))
           .write(PendingAnswersCompanion(payload: Value<String>(json)));
       return;
     }
-    await _db.into(_db.pendingAnswers).insert(
-      PendingAnswersCompanion.insert(
-        userId: userId,
-        attemptId: attemptId,
-        questionId: questionId,
-        payload: json,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
+    await _db
+        .into(_db.pendingAnswers)
+        .insert(
+          PendingAnswersCompanion.insert(
+            userId: userId,
+            attemptId: attemptId,
+            questionId: questionId,
+            payload: json,
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
   }
 
   Future<List<QueuedAnswer>> pendingAnswers(String userId) async {
-    final List<PendingAnswer> rows = await (_db.select(_db.pendingAnswers)
-          ..where((PendingAnswers row) => row.userId.equals(userId))
-          ..orderBy(<OrderClauseGenerator<PendingAnswers>>[
-            (PendingAnswers row) => OrderingTerm.asc(row.createdAt),
-          ]))
-        .get();
+    final List<PendingAnswer> rows =
+        await (_db.select(_db.pendingAnswers)
+              ..where((PendingAnswers row) => row.userId.equals(userId))
+              ..orderBy(<OrderClauseGenerator<PendingAnswers>>[
+                (PendingAnswers row) => OrderingTerm.asc(row.createdAt),
+              ]))
+            .get();
     return <QueuedAnswer>[
       for (final PendingAnswer row in rows)
         QueuedAnswer(
@@ -191,16 +247,23 @@ class CacheStore {
   }
 
   Future<void> removePending(int id) async {
-    await (_db.delete(_db.pendingAnswers)..where((PendingAnswers row) => row.id.equals(id))).go();
+    await (_db.delete(
+      _db.pendingAnswers,
+    )..where((PendingAnswers row) => row.id.equals(id))).go();
   }
 
   Future<void> markPendingFailed(int id, String error) async {
-    final PendingAnswer? row = await (_db.select(_db.pendingAnswers)
-          ..where((PendingAnswers item) => item.id.equals(id)))
-        .getSingleOrNull();
+    final PendingAnswer? row = await (_db.select(
+      _db.pendingAnswers,
+    )..where((PendingAnswers item) => item.id.equals(id))).getSingleOrNull();
     final int tries = (row?.attempts ?? 0) + 1;
-    await (_db.update(_db.pendingAnswers)..where((PendingAnswers item) => item.id.equals(id))).write(
-      PendingAnswersCompanion(attempts: Value<int>(tries), lastError: Value<String>(error)),
+    await (_db.update(
+      _db.pendingAnswers,
+    )..where((PendingAnswers item) => item.id.equals(id))).write(
+      PendingAnswersCompanion(
+        attempts: Value<int>(tries),
+        lastError: Value<String>(error),
+      ),
     );
   }
 

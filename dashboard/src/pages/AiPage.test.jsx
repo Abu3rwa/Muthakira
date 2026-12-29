@@ -130,6 +130,22 @@ describe('AiPage', () => {
     expect(screen.getByRole('tab', { name: 'Generation' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('names batch grading as its own feature and filters by it', async () => {
+    const fetchMock = stubFetch(() => usageResponse([row({ feature: 'grading_batch_exercise', credits_charged: 2 })]));
+    renderWithProviders(<AiPage />, { preloadedState: authenticatedState() });
+
+    await screen.findByText('سارة');
+    expect(screen.getAllByText('Exercise grading (batch)').length).toBeGreaterThan(1);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Exam grading (batch)' }));
+
+    await waitFor(() =>
+      expect(urlOf(fetchMock.mock.calls[1])).toBe(
+        '/api/v1/admin/ai/usage?feature=grading_batch_exam&limit=50&skip=0',
+      ),
+    );
+  });
+
   it('shows a failed fetch as an error with a retry, never as an empty ledger', async () => {
     let offline = true;
     const fetchMock = stubFetch(() =>

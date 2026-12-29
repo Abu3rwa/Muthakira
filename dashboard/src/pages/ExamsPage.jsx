@@ -91,10 +91,17 @@ export default function ExamsPage() {
           <Badge tone="success" plain>
             {t('exams.isFree')}
           </Badge>
+        ) : row.unlock_cost == null ? (
+          <Badge
+            tone="neutral"
+            plain
+            title={defaultCost == null ? undefined : t('exams.defaultCost', { cost: defaultCost })}
+          >
+            {t('exams.defaultPrice')}
+          </Badge>
         ) : (
-          <span className="num" title={row.unlock_cost == null ? t('exams.defaultCost', { cost: defaultCost ?? '—' }) : undefined}>
-            <Credits value={row.unlock_cost ?? defaultCost ?? 0} />
-            {row.unlock_cost == null ? <span className="muted">*</span> : null}
+          <span className="num">
+            <Credits value={row.unlock_cost} />
           </span>
         ),
     },

@@ -39,14 +39,18 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
     for (final GenerationJob job in jobs) {
       final GenerationJob? kept = latest[job.materialId];
       final DateTime? created = job.createdAt;
-      if (kept == null || (created != null && (kept.createdAt == null || created.isAfter(kept.createdAt!)))) {
+      if (kept == null ||
+          (created != null &&
+              (kept.createdAt == null || created.isAfter(kept.createdAt!)))) {
         latest[job.materialId] = job;
       }
     }
     return _MaterialsData(materials: materials, jobs: latest);
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() {
+    _future = _load();
+  });
 
   Future<void> _add() async {
     final bool? added = await context.push<bool>(Routes.materialAdd);
@@ -54,7 +58,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
   }
 
   Future<void> _generate(MaterialItem material) async {
-    final String? jobId = await context.push<String>(Routes.generationConfirmOf(material.id), extra: material);
+    final String? jobId = await context.push<String>(
+      Routes.generationConfirmOf(material.id),
+      extra: material,
+    );
     if (jobId == null || !mounted) return;
     _reload();
     await context.push<void>(Routes.generationOf(jobId));
@@ -67,63 +74,75 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
       appBar: AppBar(title: Text(context.l10n.myMaterials)),
       body: FutureBuilder<_MaterialsData>(
         future: _future,
-        builder: (BuildContext context, AsyncSnapshot<_MaterialsData> snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            final Object error = snapshot.error!;
-            return ErrorView(
-              failure: error is AppFailure ? error : const AppFailure.network(),
-              onRetry: _reload,
-            );
-          }
-          final _MaterialsData data = snapshot.data ??
-              const _MaterialsData(materials: <MaterialItem>[], jobs: <String, GenerationJob>{});
-          final double gutter = AppSpacing.gutterOf(context);
-          return RefreshIndicator(
-            onRefresh: () async => _reload(),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, AppSpacing.xl),
-              children: <Widget>[
-                Text(
-                  context.l10n.materialsEntryHint,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.scheme.onSurfaceVariant,
-                    height: 1.6,
+        builder:
+            (BuildContext context, AsyncSnapshot<_MaterialsData> snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                final Object error = snapshot.error!;
+                return ErrorView(
+                  failure: error is AppFailure
+                      ? error
+                      : const AppFailure.network(),
+                  onRetry: _reload,
+                );
+              }
+              final _MaterialsData data =
+                  snapshot.data ??
+                  const _MaterialsData(
+                    materials: <MaterialItem>[],
+                    jobs: <String, GenerationJob>{},
+                  );
+              final double gutter = AppSpacing.gutterOf(context);
+              return RefreshIndicator(
+                onRefresh: () async => _reload(),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    gutter,
+                    AppSpacing.sm,
+                    gutter,
+                    AppSpacing.xl,
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                PrimaryButton(
-                  label: context.l10n.materialAdd,
-                  icon: Icons.note_add_outlined,
-                  onPressed: _add,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                if (data.materials.isEmpty)
-                  EmptyView(
-                    title: context.l10n.materialsEmpty,
-                    message: context.l10n.materialsEmptyHint,
-                    icon: Icons.library_books_outlined,
-                  )
-                else
-                  for (final MaterialItem material in data.materials)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: MaterialCard(
-                        material: material,
-                        job: data.jobs[material.id],
-                        onGenerate: () => _generate(material),
-                        onOpenStatus: (GenerationJob job) =>
-                            context.push<void>(Routes.generationOf(job.id)),
-                        onOpenSet: (GenerationJob job) =>
-                            context.push<void>(Routes.exam(job.examId!)),
+                  children: <Widget>[
+                    Text(
+                      context.l10n.materialsEntryHint,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: context.scheme.onSurfaceVariant,
+                        height: 1.6,
                       ),
                     ),
-              ],
-            ),
-          );
-        },
+                    const SizedBox(height: AppSpacing.md),
+                    PrimaryButton(
+                      label: context.l10n.materialAdd,
+                      icon: Icons.note_add_outlined,
+                      onPressed: _add,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    if (data.materials.isEmpty)
+                      EmptyView(
+                        title: context.l10n.materialsEmpty,
+                        message: context.l10n.materialsEmptyHint,
+                        icon: Icons.library_books_outlined,
+                      )
+                    else
+                      for (final MaterialItem material in data.materials)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: MaterialCard(
+                            material: material,
+                            job: data.jobs[material.id],
+                            onGenerate: () => _generate(material),
+                            onOpenStatus: (GenerationJob job) =>
+                                context.push<void>(Routes.generationOf(job.id)),
+                            onOpenSet: (GenerationJob job) =>
+                                context.push<void>(Routes.exam(job.examId!)),
+                          ),
+                        ),
+                  ],
+                ),
+              );
+            },
       ),
     );
   }

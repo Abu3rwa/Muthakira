@@ -16,8 +16,13 @@ class BlockedScreen extends StatelessWidget {
   const BlockedScreen({super.key});
 
   Future<void> _contactSupport(BuildContext context) async {
-    final Uri uri = Uri(scheme: 'https', host: 'wa.me', path: '/${AppInfo.supportWhatsApp}');
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
+    final Uri uri = Uri(
+      scheme: 'https',
+      host: 'wa.me',
+      path: '/${AppInfo.supportWhatsApp}',
+    );
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+        context.mounted) {
       context.snack('${context.l10n.support}: ${AppInfo.supportPhone}');
     }
   }
@@ -46,11 +51,16 @@ class BlockedScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     context.l10n.blockedBody,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  CopyField(label: context.l10n.support, value: AppInfo.supportPhone),
+                  CopyField(
+                    label: context.l10n.support,
+                    value: AppInfo.supportPhone,
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   PrimaryButton(
                     label: context.l10n.contactSupport,

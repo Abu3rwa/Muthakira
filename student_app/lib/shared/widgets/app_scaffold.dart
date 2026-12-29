@@ -15,6 +15,9 @@ class AppPage extends StatelessWidget {
     this.showBack = true,
     this.floatingActionButton,
     this.bottom,
+    this.footer,
+    this.backdrop,
+    this.centerTitle,
   });
 
   final String title;
@@ -24,18 +27,46 @@ class AppPage extends StatelessWidget {
   final Widget? floatingActionButton;
   final PreferredSizeWidget? bottom;
 
+  /// A persistent bottom bar for primary navigation, so the controls that move
+  /// through a flow stay reachable however long the content is.
+  final Widget? footer;
+
+  /// A full-bleed illustration behind the page, reaching the status bar. The
+  /// app bar turns transparent and the body starts below it, so the art never
+  /// swallows the title.
+  final Widget? backdrop;
+
+  /// Centres the app bar title; the rest of the app keeps its start alignment.
+  final bool? centerTitle;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final bool art = backdrop != null;
+    final Widget page = Scaffold(
+      backgroundColor: art ? Colors.transparent : null,
       appBar: AppBar(
         title: Text(title),
         automaticallyImplyLeading: showBack,
         actions: actions,
         bottom: bottom,
+        centerTitle: centerTitle,
+        backgroundColor: art ? Colors.transparent : null,
       ),
       floatingActionButton: floatingActionButton,
+      bottomNavigationBar: footer == null
+          ? null
+          : Material(
+              elevation: 8,
+              color: Theme.of(context).colorScheme.surface,
+              child: SafeArea(top: false, child: footer!),
+            ),
       body: SafeArea(top: false, child: child),
     );
+    if (!art) return page;
+    // The art sits behind the whole page, app bar included, while the body
+    // still starts below the bar so scrolling content never runs under the
+    // title.
+    return Stack(fit: StackFit.expand, children: <Widget>[backdrop!, page]);
   }
 }
 
@@ -81,12 +112,18 @@ class AuthPage extends StatelessWidget {
                       child: IconButton(
                         onPressed: () => Navigator.of(context).maybePop(),
                         icon: const Icon(Icons.arrow_back_rounded),
-                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).backButtonTooltip,
                       ),
                     ),
                   if (title != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
-                    Text(title!, style: text.headlineSmall, textAlign: TextAlign.center),
+                    Text(
+                      title!,
+                      style: text.headlineSmall,
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                   if (subtitle != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
@@ -100,7 +137,10 @@ class AuthPage extends StatelessWidget {
                   ],
                   const SizedBox(height: AppSpacing.lg),
                   child,
-                  if (footer != null) ...<Widget>[const SizedBox(height: AppSpacing.lg), footer!],
+                  if (footer != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.lg),
+                    footer!,
+                  ],
                 ],
               ),
             ),

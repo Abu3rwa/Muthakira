@@ -39,7 +39,8 @@ class PaymentDetailBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final bool closed = request.status == PaymentStatus.expired ||
+    final bool closed =
+        request.status == PaymentStatus.expired ||
         request.status == PaymentStatus.cancelled ||
         request.status == PaymentStatus.unknown;
     return RefreshIndicator(
@@ -52,14 +53,21 @@ class PaymentDetailBody extends StatelessWidget {
           AppSpacing.xl,
         ),
         children: <Widget>[
-          PaymentStatusPanel(request: request, onRefresh: onRefresh, onNewRequest: onNewRequest),
+          PaymentStatusPanel(
+            request: request,
+            onRefresh: onRefresh,
+            onNewRequest: onNewRequest,
+          ),
           const SizedBox(height: AppSpacing.lg),
           SectionHeader(title: context.l10n.requestSummaryTitle),
           PaymentSummaryCard(request: request, showInstructions: !closed),
           if (!closed) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
             SectionHeader(title: context.l10n.paymentInstructionsTitle),
-            TransferInstructionsCard(request: request, onOpenBankak: onOpenBankak),
+            TransferInstructionsCard(
+              request: request,
+              onOpenBankak: onOpenBankak,
+            ),
           ],
           if (request.receipt != null || request.canSubmit) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
@@ -68,11 +76,15 @@ class PaymentDetailBody extends StatelessWidget {
               Card(
                 child: ListTile(
                   leading: Icon(
-                    request.receipt!.isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                    request.receipt!.isPdf
+                        ? Icons.picture_as_pdf_outlined
+                        : Icons.image_outlined,
                     color: scheme.primary,
                   ),
                   title: Text(context.l10n.receiptLabel),
-                  subtitle: Text(context.fmt.dateTime(request.receipt!.uploadedAt)),
+                  subtitle: Text(
+                    context.fmt.dateTime(request.receipt!.uploadedAt),
+                  ),
                   trailing: Icon(
                     Directionality.of(context) == TextDirection.rtl
                         ? Icons.chevron_left_rounded
@@ -107,7 +119,9 @@ class PaymentDetailBody extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Text(
             context.l10n.paymentHelpBody,
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -129,12 +143,17 @@ class _MissingReceipt extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(Icons.receipt_long_outlined, color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.receipt_long_outlined,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               context.l10n.receiptMissing,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],

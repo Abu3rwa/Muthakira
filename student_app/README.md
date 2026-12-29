@@ -1,6 +1,6 @@
 # student_app
 
-Flutter student client for Mothakira (مذكرة). Server-authoritative: money,
+Flutter student client for Bakir (باكر). Server-authoritative: money,
 marks, unlock state and AI fees are always decided by the API; the app only
 displays what it receives.
 

@@ -17,10 +17,18 @@ Future<ReceiptSource?> showReceiptSourceSheet(BuildContext context) {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.xs),
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.xs,
+            ),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: Text(sheetContext.l10n.receiptSourceTitle, style: Theme.of(sheetContext).textTheme.titleMedium),
+              child: Text(
+                sheetContext.l10n.receiptSourceTitle,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
             ),
           ),
           ListTile(
@@ -45,14 +53,21 @@ Future<ReceiptSource?> showReceiptSourceSheet(BuildContext context) {
   );
 }
 
-Future<bool> confirmReceiptAccess(BuildContext context, {required String title, required String body}) async {
+Future<bool> confirmReceiptAccess(
+  BuildContext context, {
+  required String title,
+  required String body,
+}) async {
   final bool? allowed = await showDialog<bool>(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       title: Text(title),
       content: Text(body),
       actions: <Widget>[
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(dialogContext.l10n.cancel)),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(dialogContext.l10n.cancel),
+        ),
         FilledButton(
           onPressed: () => Navigator.of(dialogContext).pop(true),
           child: Text(dialogContext.l10n.confirm),

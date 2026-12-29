@@ -8,7 +8,8 @@ class Parse {
   static Map<String, Object?> map(Object? value) =>
       value is Map ? value.cast<String, Object?>() : <String, Object?>{};
 
-  static List<Object?> list(Object? value) => value is List ? value : <Object?>[];
+  static List<Object?> list(Object? value) =>
+      value is List ? value : <Object?>[];
 
   static List<Map<String, Object?>> mapList(Object? value) =>
       list(value).map(map).toList(growable: false);
@@ -70,7 +71,8 @@ class Parse {
   static DateTime? date(Object? value) {
     if (value is DateTime) return value;
     if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
-    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+    if (value is int)
+      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
     return null;
   }
 

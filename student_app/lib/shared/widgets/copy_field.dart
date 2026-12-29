@@ -35,7 +35,12 @@ class CopyField extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.copied), duration: const Duration(seconds: 2)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.copied),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   @override
@@ -44,7 +49,10 @@ class CopyField extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: emphasise ? scheme.primaryContainer : scheme.surfaceContainerLow,
         borderRadius: AppRadii.inputAll,
@@ -59,7 +67,9 @@ class CopyField extends StatelessWidget {
                 Text(
                   label,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: emphasise ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                    color: emphasise
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
@@ -67,13 +77,20 @@ class CopyField extends StatelessWidget {
                   textDirection: TextDirection.ltr,
                   child: Text(
                     isolateLtr(display ?? value),
-                    style: (emphasise ? theme.textTheme.headlineSmall : theme.textTheme.titleMedium)
-                        ?.copyWith(
-                          color: emphasise ? scheme.onPrimaryContainer : scheme.onSurface,
-                          fontFamily: monospace ? 'monospace' : null,
-                          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-                          letterSpacing: monospace ? 1.2 : 0,
-                        ),
+                    style:
+                        (emphasise
+                                ? theme.textTheme.headlineSmall
+                                : theme.textTheme.titleMedium)
+                            ?.copyWith(
+                              color: emphasise
+                                  ? scheme.onPrimaryContainer
+                                  : scheme.onSurface,
+                              fontFamily: monospace ? 'monospace' : null,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                              letterSpacing: monospace ? 1.2 : 0,
+                            ),
                   ),
                 ),
               ],
@@ -85,7 +102,9 @@ class CopyField extends StatelessWidget {
             icon: const Icon(Icons.copy_rounded),
             tooltip: l10n.copy,
             iconSize: 22,
-            style: IconButton.styleFrom(minimumSize: const Size.square(AppSpacing.minTapTarget)),
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(AppSpacing.minTapTarget),
+            ),
           ),
         ],
       ),

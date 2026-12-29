@@ -38,7 +38,9 @@ List<String> truthRowBits(int variables, int row) => <String>[
 
 class _TruthTableInputState extends State<TruthTableInput> {
   late final List<String> _variables = widget.question.options;
-  late final int _rowCount = _variables.isEmpty || _variables.length > 4 ? 0 : 1 << _variables.length;
+  late final int _rowCount = _variables.isEmpty || _variables.length > 4
+      ? 0
+      : 1 << _variables.length;
   late final List<String?> _outputs = List<String?>.filled(_rowCount, null);
 
   @override
@@ -64,7 +66,8 @@ class _TruthTableInputState extends State<TruthTableInput> {
   }
 
   /// Bit of `variable` for `row`, counting the first variable as the top bit.
-  String _bit(int row, int variable) => truthRowBits(_variables.length, row)[variable];
+  String _bit(int row, int variable) =>
+      truthRowBits(_variables.length, row)[variable];
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +81,9 @@ class _TruthTableInputState extends State<TruthTableInput> {
         ),
         child: Text(
           context.l10n.structureUnavailable,
-          style: context.text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          style: context.text.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         ),
       );
     }
@@ -94,17 +99,24 @@ class _TruthTableInputState extends State<TruthTableInput> {
             TableRow(
               decoration: BoxDecoration(color: scheme.surfaceContainerHigh),
               children: <Widget>[
-                for (final String variable in _variables) _cell(context, variable, bold: true),
+                for (final String variable in _variables)
+                  _cell(context, variable, bold: true),
                 _cell(context, context.l10n.truthTableOutput, bold: true),
               ],
             ),
             for (var row = 0; row < _rowCount; row += 1)
               TableRow(
                 children: <Widget>[
-                  for (var variable = 0; variable < _variables.length; variable += 1)
+                  for (
+                    var variable = 0;
+                    variable < _variables.length;
+                    variable += 1
+                  )
                     _cell(context, _bit(row, variable)),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xxs,
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
@@ -122,7 +134,12 @@ class _TruthTableInputState extends State<TruthTableInput> {
     );
   }
 
-  Widget _bitButton(BuildContext context, int row, String bit, String semanticLabel) {
+  Widget _bitButton(
+    BuildContext context,
+    int row,
+    String bit,
+    String semanticLabel,
+  ) {
     final bool selected = _outputs[row] == bit;
     return Semantics(
       selected: selected,
@@ -137,11 +154,18 @@ class _TruthTableInputState extends State<TruthTableInput> {
             padding: EdgeInsets.zero,
             backgroundColor: selected ? context.scheme.primaryContainer : null,
             side: BorderSide(
-              color: selected ? context.scheme.primary : context.scheme.outlineVariant,
+              color: selected
+                  ? context.scheme.primary
+                  : context.scheme.outlineVariant,
               width: selected ? 2 : 1,
             ),
           ),
-          child: Text(bit, style: context.text.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(
+            bit,
+            style: context.text.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ),
     );
@@ -149,7 +173,10 @@ class _TruthTableInputState extends State<TruthTableInput> {
 
   Widget _cell(BuildContext context, String text, {bool bold = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
       child: Text(
         text,
         textAlign: TextAlign.center,

@@ -31,7 +31,8 @@ class SubmitReceiptScreen extends StatefulWidget {
 }
 
 class _SubmitReceiptScreenState extends State<SubmitReceiptScreen> {
-  late Future<PaymentRequest> _request = context.services.paymentRepository.getRequest(widget.requestId);
+  late Future<PaymentRequest> _request = context.services.paymentRepository
+      .getRequest(widget.requestId);
   final TextEditingController _reference = TextEditingController();
   final TextEditingController _sender = TextEditingController();
 
@@ -128,9 +129,11 @@ class _SubmitReceiptScreenState extends State<SubmitReceiptScreen> {
       });
       if (!uploaded.isReading) {
         // A PDF, or a server with AI switched off: no note, the student just types.
-        setState(() => _read = uploaded.extraction == ReceiptExtraction.off
-            ? ReceiptRead.none
-            : ReceiptRead.manual);
+        setState(
+          () => _read = uploaded.extraction == ReceiptExtraction.off
+              ? ReceiptRead.none
+              : ReceiptRead.manual,
+        );
         return;
       }
       final ReceiptFile? settled = await readUploadedReceipt(
@@ -155,13 +158,20 @@ class _SubmitReceiptScreenState extends State<SubmitReceiptScreen> {
   }
 
   void _apply(ReceiptFile receipt) => setState(
-    () => _read = applyReceiptFields(receipt: receipt, reference: _reference, sender: _sender),
+    () => _read = applyReceiptFields(
+      receipt: receipt,
+      reference: _reference,
+      sender: _sender,
+    ),
   );
 
   Future<void> _submit(PaymentRequest request) async {
     final String reference = _reference.text.trim();
-    final String? referenceError = reference.length < 4 ? context.l10n.errorInvalidReference : null;
-    final bool receiptMissing = _draft == null && request.receipt == null && _uploadedReceiptId == null;
+    final String? referenceError = reference.length < 4
+        ? context.l10n.errorInvalidReference
+        : null;
+    final bool receiptMissing =
+        _draft == null && request.receipt == null && _uploadedReceiptId == null;
     setState(() {
       _referenceError = referenceError;
       _receiptError = receiptMissing ? context.l10n.errorReceiptRequired : null;
@@ -174,21 +184,28 @@ class _SubmitReceiptScreenState extends State<SubmitReceiptScreen> {
       String? receiptId = _uploadedReceiptId;
       if (receiptId == null && _draft != null) {
         setState(() => _uploading = true);
-        final ReceiptFile uploaded = await paymentRepository.uploadReceipt(_draft!);
+        final ReceiptFile uploaded = await paymentRepository.uploadReceipt(
+          _draft!,
+        );
         receiptId = uploaded.id;
         if (mounted) setState(() => _uploadedReceiptId = receiptId);
       }
       final String sender = _sender.text.trim();
       await paymentRepository.submitReceipt(
         request.id,
-        PaymentSubmission(reference: reference, senderName: sender.isEmpty ? null : sender, receiptId: receiptId),
+        PaymentSubmission(
+          reference: reference,
+          senderName: sender.isEmpty ? null : sender,
+          receiptId: receiptId,
+        ),
       );
       if (mounted) context.pop(true);
     } on AppFailure catch (failure) {
       if (!mounted) return;
       final String? field = failure.fieldError('reference');
       setState(() {
-        if (field != null) _referenceError = fieldMessage(context.l10n, failure, 'reference');
+        if (field != null)
+          _referenceError = fieldMessage(context.l10n, failure, 'reference');
       });
       context.snack(failureMessage(context.l10n, failure));
     } finally {
@@ -207,49 +224,55 @@ class _SubmitReceiptScreenState extends State<SubmitReceiptScreen> {
       title: context.l10n.submitReceipt,
       child: FutureBuilder<PaymentRequest>(
         future: _request,
-        builder: (BuildContext context, AsyncSnapshot<PaymentRequest> snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            final Object error = snapshot.error!;
-            return ErrorView(
-              failure: error is AppFailure ? error : const AppFailure.network(),
-              onRetry: () => setState(() {
-                _request = context.services.paymentRepository.getRequest(widget.requestId);
-              }),
-            );
-          }
-          final PaymentRequest request = snapshot.data!;
-          return ReceiptSubmitForm(
-            request: request,
-            reference: _reference,
-            sender: _sender,
-            draft: _draft,
-            preparing: _preparing,
-            uploaded: _uploadedReceiptId != null,
-            compressed: _compressed,
-            busy: _busy,
-            uploading: _uploading,
-            referenceError: _referenceError,
-            receiptError: _receiptError,
-            read: _read,
-            onPick: _pick,
-            onReplace: _chooseSource,
-            onRemove: () {
-              _startReading();
-              setState(() {
-                _draft = null;
-                _compressed = false;
-              });
+        builder:
+            (BuildContext context, AsyncSnapshot<PaymentRequest> snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                final Object error = snapshot.error!;
+                return ErrorView(
+                  failure: error is AppFailure
+                      ? error
+                      : const AppFailure.network(),
+                  onRetry: () => setState(() {
+                    _request = context.services.paymentRepository.getRequest(
+                      widget.requestId,
+                    );
+                  }),
+                );
+              }
+              final PaymentRequest request = snapshot.data!;
+              return ReceiptSubmitForm(
+                request: request,
+                reference: _reference,
+                sender: _sender,
+                draft: _draft,
+                preparing: _preparing,
+                uploaded: _uploadedReceiptId != null,
+                compressed: _compressed,
+                busy: _busy,
+                uploading: _uploading,
+                referenceError: _referenceError,
+                receiptError: _receiptError,
+                read: _read,
+                onPick: _pick,
+                onReplace: _chooseSource,
+                onRemove: () {
+                  _startReading();
+                  setState(() {
+                    _draft = null;
+                    _compressed = false;
+                  });
+                },
+                onViewAttached: () => showDialog<void>(
+                  context: context,
+                  builder: (BuildContext dialogContext) =>
+                      ReceiptViewer(request: request),
+                ),
+                onSubmit: () => _submit(request),
+              );
             },
-            onViewAttached: () => showDialog<void>(
-              context: context,
-              builder: (BuildContext dialogContext) => ReceiptViewer(request: request),
-            ),
-            onSubmit: () => _submit(request),
-          );
-        },
       ),
     );
   }

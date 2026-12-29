@@ -75,15 +75,22 @@ class AuthController extends ChangeNotifier {
       return;
     }
     try {
-      final SessionSnapshot snapshot = await _repository.me().timeout(restoreTimeout);
-      _adopt(snapshot);
+      final SessionSnapshot snapshot = await _repository.me().timeout(
+        restoreTimeout,
+      );
+      await _adopt(snapshot);
     } on TimeoutException {
-      // The server may still be waking up; keep the tokens and let the next
-      // launch retry instead of trapping the user on the splash forever.
-      _setStatus(AuthStatus.signedOut);
+      // The server may still be waking up; keep the tokens and open with the
+      // last confirmed identity instead of trapping the user on the splash.
+      await _restoreCached();
     } on AppFailure catch (failure) {
       if (failure.isBlocked) {
         _setStatus(AuthStatus.blocked);
+        return;
+      }
+      if (failure.isOffline || failure.isServer) {
+        // A dead connection or a broken server is not a rejected session.
+        await _restoreCached();
         return;
       }
       await _clearLocalQuietly();
@@ -93,6 +100,30 @@ class AuthController extends ChangeNotifier {
       _setStatus(AuthStatus.signedOut);
     } finally {
       if (_status == AuthStatus.unknown) _setStatus(AuthStatus.signedOut);
+    }
+  }
+
+  /// Opens the app with the last confirmed identity after a failed refresh of
+  /// the profile. Tokens stay on disk so a later launch retries for real.
+  Future<void> _restoreCached() async {
+    final Map<String, Object?>? cached = _prefs.session;
+    if (cached == null) {
+      _setStatus(AuthStatus.signedOut);
+      return;
+    }
+    try {
+      final Map<String, Object?> json = (cached['user'] as Map)
+          .cast<String, Object?>();
+      final AppUser user = AppUser.fromJson(json);
+      final Object? profile = cached['profile'];
+      _user = user;
+      _profile = profile is Map
+          ? StudentProfile.fromJson(profile.cast<String, Object?>())
+          : StudentProfile(language: user.language);
+      _scope.set(user.id);
+      _setStatus(user.isBlocked ? AuthStatus.blocked : AuthStatus.signedIn);
+    } on Object {
+      _setStatus(AuthStatus.signedOut);
     }
   }
 
@@ -117,19 +148,30 @@ class AuthController extends ChangeNotifier {
     );
     _recoveryCode = result.recoveryCode;
     _user = result.user;
-    _profile = result.profile ?? StudentProfile(classLevel: classLevel, stream: stream, language: language);
+    _profile =
+        result.profile ??
+        StudentProfile(
+          classLevel: classLevel,
+          stream: stream,
+          language: language,
+        );
     _scope.set(result.user.id);
     await _prefs.setTermsAccepted(true);
+    await _persistSession();
     _setStatus(AuthStatus.signedIn);
   });
 
-  Future<bool> login({required String email, required String password}) => _run(() async {
-    final AuthResult result = await _repository.login(email: email, password: password);
-    _user = result.user;
-    _scope.set(result.user.id);
-    _setStatus(AuthStatus.signedIn);
-    await _loadProfile();
-  });
+  Future<bool> login({required String email, required String password}) =>
+      _run(() async {
+        final AuthResult result = await _repository.login(
+          email: email,
+          password: password,
+        );
+        _user = result.user;
+        _scope.set(result.user.id);
+        _setStatus(AuthStatus.signedIn);
+        await _loadProfile();
+      });
 
   /// Sends a reset code. Always succeeds for a well-formed address; the
   /// repository never reveals whether the account exists.
@@ -142,7 +184,11 @@ class AuthController extends ChangeNotifier {
     required String code,
     required String newPassword,
   }) => _run(() async {
-    await _repository.resetPasswordWithCode(email: email, code: code, newPassword: newPassword);
+    await _repository.resetPasswordWithCode(
+      email: email,
+      code: code,
+      newPassword: newPassword,
+    );
   });
 
   /// Offline fallback for students who saved the recovery code at signup.
@@ -172,7 +218,11 @@ class AuthController extends ChangeNotifier {
     await _clearLocal();
     _user = null;
     _profile = null;
-    _setStatus(code == ErrorCodes.accountBlocked ? AuthStatus.blocked : AuthStatus.signedOut);
+    _setStatus(
+      code == ErrorCodes.accountBlocked
+          ? AuthStatus.blocked
+          : AuthStatus.signedOut,
+    );
   }
 
   void clearRecoveryCode() {
@@ -199,17 +249,50 @@ class AuthController extends ChangeNotifier {
   Future<void> _loadProfile() async {
     try {
       final SessionSnapshot snapshot = await _repository.me();
-      _adopt(snapshot);
+      await _adopt(snapshot);
     } on AppFailure {
       // The session is already valid; a failed profile read must not sign out.
     }
   }
 
-  void _adopt(SessionSnapshot snapshot) {
+  Future<void> _adopt(SessionSnapshot snapshot) async {
     _user = snapshot.user;
     _profile = snapshot.profile;
     _scope.set(snapshot.user.id);
-    _setStatus(snapshot.user.isBlocked ? AuthStatus.blocked : AuthStatus.signedIn);
+    await _persistSession();
+    _setStatus(
+      snapshot.user.isBlocked ? AuthStatus.blocked : AuthStatus.signedIn,
+    );
+  }
+
+  Future<void> _persistSession() async {
+    final AppUser? user = _user;
+    if (user == null) return;
+    final StudentProfile? profile = _profile;
+    try {
+      await _prefs.setSession(<String, Object?>{
+        'user': <String, Object?>{
+          'id': user.id,
+          'name': user.name,
+          'phone': user.phone,
+          'email': user.email,
+          'kind': user.kind,
+          'role': user.role,
+          'status': user.status,
+          'language': user.language,
+          'created_at': user.createdAt?.toIso8601String(),
+        },
+        if (profile != null)
+          'profile': <String, Object?>{
+            'class_level': profile.classLevel,
+            'stream': profile.stream,
+            'language': profile.language,
+          },
+      });
+    } on Object {
+      // A failed prefs write must never fail a sign-in; the session simply
+      // cannot open offline until the next successful launch caches it.
+    }
   }
 
   Future<bool> _run(Future<void> Function() action) async {

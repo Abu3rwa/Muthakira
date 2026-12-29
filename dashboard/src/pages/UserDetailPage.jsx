@@ -2,7 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../app/hooks.js';
-import { blockUser, fetchUser, unblockUser } from '../features/users/usersSlice.js';
+import { can } from '../app/permissions.js';
+import {
+  adjustCredits,
+  blockUser,
+  fetchUser,
+  fetchUserDevices,
+  grantCredits,
+  overrideUserDevice,
+  resendGiftEmail,
+  unblockUser,
+} from '../features/users/usersSlice.js';
 import { confirmAction, toast } from '../app/feedback.js';
 import { PAYMENT_TONES } from '../lib/constants.js';
 import { formatCredits, formatDate, formatMoney } from '../lib/format.js';
@@ -19,14 +29,32 @@ export default function UserDetailPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const detail = useAppSelector((state) => state.users.detail);
+  const devicesState = useAppSelector((state) => state.users.devices);
   const record = detail.byId[id];
+  const devices = devicesState.byUser[id];
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const canWrite = can(role, 'users.write');
+  const canCredits = can(role, 'credits.write');
   const [blockOpen, setBlockOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState(null);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const [mode, setMode] = useState('grant');
+  const [amount, setAmount] = useState('');
+  const [creditReason, setCreditReason] = useState('');
+  const [expiryDays, setExpiryDays] = useState('');
+  const [notifyStudent, setNotifyStudent] = useState(true);
+  const [pendingGift, setPendingGift] = useState(null);
+  const [creditError, setCreditError] = useState(null);
+  const [overrideOpen, setOverrideOpen] = useState(false);
+  const [targetDevice, setTargetDevice] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
+  const [overrideError, setOverrideError] = useState(null);
 
   useEffect(() => {
     dispatch(fetchUser(id));
-  }, [dispatch, id]);
+    if (role === 'owner') dispatch(fetchUserDevices(id));
+  }, [dispatch, id, role]);
 
   if (detail.status === 'loading' && !record) return <div className="page"><Loading /></div>;
 
@@ -83,6 +111,150 @@ export default function UserDetailPage() {
     );
   };
 
+  const closeCredits = () => {
+    setCreditsOpen(false);
+    setCreditError(null);
+    setPendingGift(null);
+  };
+
+  const submitCredits = (event) => {
+    event.preventDefault();
+    const value = Number(amount);
+    if (!Number.isInteger(value) || value === 0 || (mode === 'grant' && value < 0)) {
+      setCreditError(t(mode === 'grant' ? 'users.grantAmountInvalid' : 'users.adjustAmountInvalid'));
+      return;
+    }
+    if (mode === 'grant' && value > 1000) {
+      setCreditError(t('users.grantLimit'));
+      return;
+    }
+    const trimmedReason = creditReason.trim();
+    if (trimmedReason.length < 2) {
+      setCreditError(t('users.creditReasonRequired'));
+      return;
+    }
+    let days = null;
+    if (mode === 'grant') {
+      days = Number(expiryDays);
+      if (expiryDays.trim() === '' || !Number.isInteger(days) || days < 1 || days > 3650) {
+        setCreditError(t('users.expiryInvalid'));
+        return;
+      }
+    }
+    setCreditError(null);
+    const label = t(mode === 'grant' ? 'users.grantCredits' : 'users.adjustCredits');
+    dispatch(
+      confirmAction(
+        {
+          title: label,
+          body: t(mode === 'grant' ? 'users.confirmGrant' : 'users.confirmAdjust', {
+            credits: value,
+            name: user.name,
+          }),
+          confirmLabel: label,
+          tone: mode === 'grant' ? 'success' : 'warning',
+        },
+        async () => {
+          try {
+            if (mode === 'grant') {
+              const result = await dispatch(
+                grantCredits({
+                  userId: id,
+                  credits: value,
+                  reason: trimmedReason,
+                  expiresInDays: days,
+                  notifyStudent: notifyStudent && Boolean(user.email),
+                }),
+              ).unwrap();
+              dispatch(fetchUser(id));
+              const emailStatus = result?.email?.status;
+              if (emailStatus === 'failed') {
+                setPendingGift({
+                  lotId: result.lot_id,
+                  message: result.email.message ?? t('users.giftEmailUnknown'),
+                });
+                return;
+              }
+              closeCredits();
+              setAmount('');
+              setCreditReason('');
+              dispatch(
+                toast(
+                  emailStatus === 'sent'
+                    ? t('users.giftEmailSent')
+                    : emailStatus === 'no_email'
+                      ? t('users.giftEmailNoAddress')
+                      : t('users.creditsSaved'),
+                  emailStatus === 'no_email' ? 'warning' : 'success',
+                ),
+              );
+              return;
+            }
+            await dispatch(adjustCredits({ userId: id, amount: value, reason: trimmedReason })).unwrap();
+            closeCredits();
+            setAmount('');
+            setCreditReason('');
+            dispatch(fetchUser(id));
+            dispatch(toast(t('users.creditsSaved'), 'success'));
+          } catch {
+            /* the slice keeps the error for the modal */
+          }
+        },
+      ),
+    );
+  };
+
+  const retryGiftEmail = async () => {
+    try {
+      const result = await dispatch(resendGiftEmail({ userId: id, lotId: pendingGift.lotId })).unwrap();
+      const emailStatus = result?.email?.status;
+      if (emailStatus === 'sent') {
+        closeCredits();
+        dispatch(toast(t('users.giftEmailRetried'), 'success'));
+      } else if (emailStatus === 'no_email') {
+        closeCredits();
+        dispatch(toast(t('users.giftEmailNoAddress'), 'warning'));
+      } else {
+        setPendingGift((current) => (
+          current ? { ...current, message: result?.email?.message ?? t('users.giftEmailUnknown') } : current
+        ));
+      }
+    } catch (error) {
+      setPendingGift((current) => (
+        current ? { ...current, message: error?.message ?? t('users.giftEmailUnknown') } : current
+      ));
+    }
+  };
+
+  const submitOverride = async (event) => {
+    event.preventDefault();
+    if (!targetDevice) {
+      setOverrideError(t('users.devices.overrideDeviceRequired'));
+      return;
+    }
+    const trimmed = overrideReason.trim();
+    if (trimmed.length < 4) {
+      setOverrideError(t('users.devices.overrideReasonRequired'));
+      return;
+    }
+    setOverrideError(null);
+    try {
+      await dispatch(overrideUserDevice({ userId: id, device_id: targetDevice, reason: trimmed })).unwrap();
+      dispatch(fetchUserDevices(id));
+      dispatch(toast(t('users.devices.overrideDone'), 'success'));
+      setOverrideOpen(false);
+      setTargetDevice('');
+      setOverrideReason('');
+    } catch {
+      /* the slice keeps the error for the modal */
+    }
+  };
+
+  const binding = devices?.binding;
+  const approved = binding?.device;
+  const knownDevices = devices?.devices ?? [];
+  const history = devices?.history ?? [];
+
   return (
     <div className="page">
       <div className="page-head">
@@ -113,22 +285,48 @@ export default function UserDetailPage() {
             {t('app.back')}
           </button>
           {isStudent ? (
-            user.status === 'active' ? (
-              <button
-                type="button"
-                className="btn btn--danger btn--sm"
-                disabled={detail.saving}
-                onClick={() => setBlockOpen(true)}
-              >
-                <Icon name="lock" size={14} />
-                {t('users.block')}
-              </button>
-            ) : (
-              <button type="button" className="btn btn--success btn--sm" disabled={detail.saving} onClick={unblock}>
-                <Icon name="check" size={14} />
-                {t('users.unblock')}
-              </button>
-            )
+            <>
+              {canCredits ? (
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  disabled={detail.saving}
+                  onClick={() => {
+                    setMode('grant');
+                    setAmount('');
+                    setCreditReason('');
+                    setExpiryDays('30');
+                    setNotifyStudent(true);
+                    setPendingGift(null);
+                    setCreditError(null);
+                    setCreditsOpen(true);
+                  }}
+                >
+                  <Icon name="wallet" size={14} />
+                  {t('users.credits')}
+                </button>
+              ) : null}
+              {canWrite ? (
+                user.status === 'active' ? (
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--sm"
+                    disabled={detail.saving}
+                    onClick={() => setBlockOpen(true)}
+                  >
+                    <Icon name="lock" size={14} />
+                    {t('users.block')}
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn--success btn--sm" disabled={detail.saving} onClick={unblock}>
+                    <Icon name="check" size={14} />
+                    {t('users.unblock')}
+                  </button>
+                )
+              ) : (
+                <span className="muted" style={{ fontSize: 'var(--text-sm)' }}>{t('users.readOnlyAccount')}</span>
+              )}
+            </>
           ) : (
             <span className="muted" style={{ fontSize: 'var(--text-sm)' }}>{t('users.adminAccount')}</span>
           )}
@@ -245,6 +443,68 @@ export default function UserDetailPage() {
             </div>
           </div>
 
+          {isStudent ? (
+            <div className="card">
+              <div className="card__head">
+                <Icon name="lock" />
+                <h2 className="grow">{t('users.devices.title')}</h2>
+                {role === 'owner' && knownDevices.length ? (
+                  <button
+                    type="button"
+                    className="btn btn--outline btn--sm"
+                    onClick={() => {
+                      setOverrideError(null);
+                      setOverrideOpen(true);
+                    }}
+                  >
+                    <Icon name="refresh" size={14} />
+                    {t('users.devices.override')}
+                  </button>
+                ) : null}
+              </div>
+              <div className="card__body">
+                {devicesState.status === 'error' && !devices ? (
+                  <p className="muted">{t('users.devices.loadFailed')}</p>
+                ) : null}
+                {devices && !approved ? <p className="muted">{t('users.devices.none')}</p> : null}
+                {approved ? (
+                  <KeyValue
+                    items={[
+                      [t('users.devices.label'), approved.label ?? t('users.devices.unnamed')],
+                      [t('users.devices.platform'), approved.platform ?? '—'],
+                      [t('users.devices.activated'), <DateCell value={binding.activated_at} withTime={false} />],
+                      [
+                        t('users.devices.nextTransfer'),
+                        binding.can_transfer ? t('users.devices.now') : <DateCell value={binding.next_transfer_at} withTime={false} />,
+                      ],
+                      [t('users.devices.lastSeen'), <DateCell value={approved.last_seen_at} withTime={false} />],
+                    ]}
+                  />
+                ) : null}
+                {history.length ? (
+                  <div className="stack stack--tight">
+                    <h3 className="field__label">{t('users.devices.historyTitle')}</h3>
+                    <ul className="stack stack--tight">
+                      {history.map((entry) => (
+                        <li
+                          key={entry._id ?? `${entry.kind}-${entry.created_at}`}
+                          className="row row--between"
+                        >
+                          <span>
+                            {t(`users.devices.kind_.${entry.kind}`, { defaultValue: entry.kind })}
+                            {entry.reason ? <span className="muted"> · {entry.reason}</span> : null}
+                          </span>
+                          <DateCell value={entry.created_at} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                <p className="field__hint">{t('users.devices.hint')}</p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="card">
             <div className="card__head">
               <Icon name="wallet" />
@@ -305,6 +565,206 @@ export default function UserDetailPage() {
                 onChange={(event) => setReason(event.target.value)}
               />
             </Field>
+          </form>
+        </Modal>
+      ) : null}
+      {creditsOpen ? (
+        <Modal
+          title={t('users.credits')}
+          description={t('users.creditsBody', { name: user.name })}
+          onClose={detail.saving ? undefined : closeCredits}
+          labelledBy="credits-user-title"
+          footer={
+            pendingGift ? (
+              <>
+                <button type="button" className="btn btn--ghost" onClick={closeCredits} disabled={detail.saving}>
+                  {t('app.close')}
+                </button>
+                <button type="button" className="btn btn--primary" onClick={retryGiftEmail} disabled={detail.saving}>
+                  {detail.saving ? <span className="spinner" aria-hidden="true" /> : <Icon name="mail" />}
+                  {t('users.giftEmailRetry')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn btn--ghost" onClick={closeCredits} disabled={detail.saving}>
+                  {t('app.cancel')}
+                </button>
+                <button type="submit" form="credits-user-form" className="btn btn--primary" disabled={detail.saving}>
+                  {detail.saving ? <span className="spinner" aria-hidden="true" /> : <Icon name="wallet" />}
+                  {t(mode === 'grant' ? 'users.grantCredits' : 'users.adjustCredits')}
+                </button>
+              </>
+            )
+          }
+        >
+          {pendingGift ? (
+            <div className="stack">
+              <div className="notice notice--warning">
+                <Icon name="alert" />
+                <span>{t('users.giftEmailFailed', { message: pendingGift.message })}</span>
+              </div>
+              <p className="field__hint">{t('users.giftEmailFailedHint')}</p>
+            </div>
+          ) : (
+            <form id="credits-user-form" className="stack" onSubmit={submitCredits} noValidate>
+              <InlineError error={detail.error} />
+              <div className="tabs" role="tablist" aria-label={t('users.credits')}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'grant'}
+                  className={`tab${mode === 'grant' ? ' tab--active' : ''}`}
+                  onClick={() => {
+                    setMode('grant');
+                    setCreditError(null);
+                  }}
+                >
+                  {t('users.grantCredits')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'adjust'}
+                  className={`tab${mode === 'adjust' ? ' tab--active' : ''}`}
+                  onClick={() => {
+                    setMode('adjust');
+                    setCreditError(null);
+                  }}
+                >
+                  {t('users.adjustCredits')}
+                </button>
+              </div>
+              <p className="field__hint">{t(mode === 'grant' ? 'users.grantHint' : 'users.adjustHint')}</p>
+              {creditError ? (
+                <span className="field__error" role="alert">
+                  {creditError}
+                </span>
+              ) : null}
+              <Field label={t('users.creditsAmount')} required htmlFor="credits-amount">
+                <input
+                  id="credits-amount"
+                  className="input num ltr"
+                  type="number"
+                  inputMode="numeric"
+                  step={1}
+                  min={mode === 'grant' ? 1 : undefined}
+                  max={mode === 'grant' ? 1000 : 1000000}
+                  value={amount}
+                  aria-invalid={Boolean(creditError)}
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+              </Field>
+              {mode === 'grant' ? (
+                <>
+                  <Field label={t('users.expiryDays')} required htmlFor="credits-expiry">
+                    <input
+                      id="credits-expiry"
+                      className="input num ltr"
+                      type="number"
+                      inputMode="numeric"
+                      step={1}
+                      min={1}
+                      max={3650}
+                      value={expiryDays}
+                      placeholder="30"
+                      onChange={(event) => setExpiryDays(event.target.value)}
+                    />
+                  </Field>
+                  <label
+                    className="row"
+                    style={{ gap: 8, alignItems: 'flex-start', cursor: user.email ? 'pointer' : 'default' }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={notifyStudent && Boolean(user.email)}
+                      disabled={!user.email}
+                      onChange={(event) => setNotifyStudent(event.target.checked)}
+                    />
+                    <span>
+                      {t('users.giftEmail')}
+                      <span className="field__hint" style={{ display: 'block' }}>
+                        {user.email ? t('users.giftEmailHint') : t('users.giftEmailNoAddressHint')}
+                      </span>
+                    </span>
+                  </label>
+                </>
+              ) : null}
+              <Field label={t('users.creditReason')} required htmlFor="credits-reason">
+                <textarea
+                  id="credits-reason"
+                  className="textarea"
+                  rows={3}
+                  maxLength={500}
+                  value={creditReason}
+                  placeholder={t('users.creditReasonHint')}
+                  onChange={(event) => setCreditReason(event.target.value)}
+                />
+              </Field>
+            </form>
+          )}
+        </Modal>
+      ) : null}
+      {overrideOpen ? (
+        <Modal
+          title={t('users.devices.overrideTitle')}
+          description={t('users.devices.overrideBody', { name: user.name })}
+          onClose={devicesState.saving ? undefined : () => setOverrideOpen(false)}
+          labelledBy="device-override-title"
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => setOverrideOpen(false)}
+                disabled={devicesState.saving}
+              >
+                {t('app.cancel')}
+              </button>
+              <button type="submit" form="device-override-form" className="btn btn--primary" disabled={devicesState.saving}>
+                {devicesState.saving ? <span className="spinner" aria-hidden="true" /> : <Icon name="refresh" />}
+                {t('users.devices.override')}
+              </button>
+            </>
+          }
+        >
+          <form id="device-override-form" className="stack" onSubmit={submitOverride} noValidate>
+            <InlineError error={devicesState.error} />
+            <Field label={t('users.devices.target')} required htmlFor="device-target">
+              <select
+                id="device-target"
+                className="select"
+                value={targetDevice}
+                onChange={(event) => setTargetDevice(event.target.value)}
+              >
+                <option value="">{t('users.devices.chooseDevice')}</option>
+                {knownDevices.map((device) => (
+                  <option key={device.id} value={device.id}>
+                    {device.label ?? t('users.devices.unnamed')} · {device.platform}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field
+              label={t('users.devices.reason')}
+              required
+              hint={t('users.devices.reasonHint')}
+              htmlFor="device-reason"
+            >
+              <textarea
+                id="device-reason"
+                className="textarea"
+                rows={3}
+                maxLength={500}
+                value={overrideReason}
+                onChange={(event) => setOverrideReason(event.target.value)}
+              />
+            </Field>
+            {overrideError ? (
+              <p className="field__error" role="alert">
+                {overrideError}
+              </p>
+            ) : null}
           </form>
         </Modal>
       ) : null}

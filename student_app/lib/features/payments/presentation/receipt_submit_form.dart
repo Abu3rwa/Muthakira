@@ -75,7 +75,9 @@ class ReceiptSubmitForm extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        request.package.name.resolve(context.localeController.languageCode),
+                        request.package.name.resolve(
+                          context.localeController.languageCode,
+                        ),
                         style: theme.textTheme.titleSmall,
                       ),
                       const SizedBox(height: AppSpacing.xxs),
@@ -106,7 +108,10 @@ class ReceiptSubmitForm extends StatelessWidget {
           onViewAttached: onViewAttached,
         ),
         const SizedBox(height: AppSpacing.lg),
-        if (read != ReceiptRead.none) ...<Widget>[ReceiptReadNote(read: read), const SizedBox(height: AppSpacing.sm)],
+        if (read != ReceiptRead.none) ...<Widget>[
+          ReceiptReadNote(read: read),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         SectionHeader(title: context.l10n.referenceLabel),
         AppTextField(
           label: context.l10n.referenceLabel,
@@ -127,15 +132,21 @@ class ReceiptSubmitForm extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xl),
         PrimaryButton(
-          label: uploading ? context.l10n.receiptUploading : context.l10n.submitReceipt,
+          label: uploading
+              ? context.l10n.receiptUploading
+              : context.l10n.submitReceipt,
           icon: Icons.upload_file_outlined,
           isLoading: busy,
-          onPressed: busy || preparing || read == ReceiptRead.reading ? null : onSubmit,
+          onPressed: busy || preparing || read == ReceiptRead.reading
+              ? null
+              : onSubmit,
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
           context.l10n.manualReviewNotice,
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -163,15 +174,26 @@ class ReceiptReadNote extends StatelessWidget {
     return Row(
       children: <Widget>[
         busy
-            ? const SizedBox(width: 18, height: 18, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              )
             : Icon(
-                read == ReceiptRead.filled ? Icons.auto_awesome_outlined : Icons.edit_outlined,
+                read == ReceiptRead.filled
+                    ? Icons.auto_awesome_outlined
+                    : Icons.edit_outlined,
                 size: 18,
                 color: scheme.onSurfaceVariant,
               ),
         const SizedBox(width: AppSpacing.xs),
         Expanded(
-          child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          child: Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
     );

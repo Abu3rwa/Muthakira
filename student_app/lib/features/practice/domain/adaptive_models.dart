@@ -28,7 +28,8 @@ class AdaptiveStep {
   bool get exhausted => !hasQuestion && _exhaustedReasons.contains(reasonCode);
 
   /// Only trial/free questions were eligible because the paper is locked.
-  bool get blockedByAccess => !hasQuestion && _blockedReasons.contains(reasonCode);
+  bool get blockedByAccess =>
+      !hasQuestion && _blockedReasons.contains(reasonCode);
 
   factory AdaptiveStep.fromJson(Map<String, Object?> json) {
     final Map<String, Object?>? raw = json['question'] is Map
@@ -37,7 +38,9 @@ class AdaptiveStep {
     final Object? rawStimulus = raw?['stimulus'];
     return AdaptiveStep(
       question: raw == null ? null : Question.fromJson(raw),
-      stimulus: rawStimulus is Map ? Stimulus.fromJson(Parse.map(rawStimulus)) : null,
+      stimulus: rawStimulus is Map
+          ? Stimulus.fromJson(Parse.map(rawStimulus))
+          : null,
       reasonCode: Parse.string(json['reason_code']),
       remainingCount: Parse.integer(json['remaining_count']),
       targetDifficulty: Parse.integerOrNull(json['target_difficulty']),

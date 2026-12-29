@@ -11,7 +11,10 @@ class Env {
   /// When true the app talks to the in-memory fake API in `lib/dev/`.
   static const bool useFakeApi = bool.fromEnvironment('USE_FAKE_API');
 
-  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.0.0',
+  );
 
   static bool get isReleaseApi => apiBaseUrl.startsWith('https://');
 }

@@ -76,7 +76,8 @@ extension _FakeAiRoutes on FakeBackend {
               .toList(growable: false);
           return FakeReply.json(200, <String, Object?>{'items': items});
         }
-        if (method == 'POST') return FakeReply.json(201, _uploadMaterial(options));
+        if (method == 'POST')
+          return FakeReply.json(201, _uploadMaterial(options));
         throw const _FakeHttpError(404, ErrorCodes.notFound, 'No route');
       }
       if (segments[2] == 'text' && method == 'POST') {
@@ -86,7 +87,8 @@ extension _FakeAiRoutes on FakeBackend {
     }
     if (segments.length >= 2 && segments[1] == 'generations') {
       if (segments.length == 2) {
-        if (method == 'POST') return FakeReply.json(201, _createJob(_body(options)));
+        if (method == 'POST')
+          return FakeReply.json(201, _createJob(_body(options)));
         if (method == 'GET') {
           final List<Map<String, Object?>> items = store.jobs.reversed
               .map((FakeGenerationJob job) => job.toJson())
@@ -99,7 +101,11 @@ extension _FakeAiRoutes on FakeBackend {
         for (final FakeGenerationJob job in store.jobs) {
           if (job.id == segments[2]) return FakeReply.json(200, job.toJson());
         }
-        throw const _FakeHttpError(404, ErrorCodes.generationJobNotFound, 'Generation job not found');
+        throw const _FakeHttpError(
+          404,
+          ErrorCodes.generationJobNotFound,
+          'Generation job not found',
+        );
       }
     }
     throw const _FakeHttpError(404, ErrorCodes.notFound, 'No route');
@@ -131,7 +137,11 @@ extension _FakeAiRoutes on FakeBackend {
   Map<String, Object?> _textMaterial(Map<String, Object?> body) {
     final String text = _string(body['text']);
     if (text.length < 100) {
-      throw const _FakeHttpError(422, ErrorCodes.materialTooShort, 'The material needs at least 100 characters');
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.materialTooShort,
+        'The material needs at least 100 characters',
+      );
     }
     final FakeMaterial material = _newMaterial(
       classLevel: _grade(body['classLevel']),
@@ -148,7 +158,11 @@ extension _FakeAiRoutes on FakeBackend {
   Map<String, Object?> _uploadMaterial(RequestOptions options) {
     final Object? data = options.data;
     if (data is! FormData) {
-      throw const _FakeHttpError(400, ErrorCodes.materialFieldInvalid, 'Send the material in a "file" field');
+      throw const _FakeHttpError(
+        400,
+        ErrorCodes.materialFieldInvalid,
+        'Send the material in a "file" field',
+      );
     }
     final Map<String, String> fields = data.fields.fold(<String, String>{}, (
       Map<String, String> into,
@@ -165,16 +179,31 @@ extension _FakeAiRoutes on FakeBackend {
       bytes = entry.value.length;
     }
     if (filename == null) {
-      throw const _FakeHttpError(400, ErrorCodes.materialRequired, 'Attach a material file');
+      throw const _FakeHttpError(
+        400,
+        ErrorCodes.materialRequired,
+        'Attach a material file',
+      );
     }
     final String lowered = filename.toLowerCase();
     if (lowered.endsWith('.pdf')) {
-      throw const _FakeHttpError(400, ErrorCodes.materialPdfNotSupported, 'PDF materials are not supported yet');
+      throw const _FakeHttpError(
+        400,
+        ErrorCodes.materialPdfNotSupported,
+        'PDF materials are not supported yet',
+      );
     }
-    final bool isImage = lowered.endsWith('.png') || lowered.endsWith('.jpg') || lowered.endsWith('.jpeg');
+    final bool isImage =
+        lowered.endsWith('.png') ||
+        lowered.endsWith('.jpg') ||
+        lowered.endsWith('.jpeg');
     final bool isText = lowered.endsWith('.txt') || lowered.endsWith('.md');
     if (!isImage && !isText) {
-      throw const _FakeHttpError(422, ErrorCodes.materialTypeNotAllowed, 'Upload a .txt, .md, PNG or JPEG file');
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.materialTypeNotAllowed,
+        'Upload a .txt, .md, PNG or JPEG file',
+      );
     }
     final FakeMaterial material = _newMaterial(
       classLevel: _grade(fields['classLevel']),
@@ -197,13 +226,26 @@ extension _FakeAiRoutes on FakeBackend {
         break;
       }
     }
-    if (material == null) throw const _FakeHttpError(404, ErrorCodes.materialNotFound, 'Material not found');
+    if (material == null)
+      throw const _FakeHttpError(
+        404,
+        ErrorCodes.materialNotFound,
+        'Material not found',
+      );
     final int count = (body['count'] as num?)?.toInt() ?? 5;
     if (count < 5 || count > 10) {
-      throw const _FakeHttpError(422, ErrorCodes.validationError, 'Ask for 5 to 10 questions');
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.validationError,
+        'Ask for 5 to 10 questions',
+      );
     }
     if (store.balance - store.reserved < 1) {
-      throw const _FakeHttpError(402, ErrorCodes.insufficientCredits, 'Not enough credits');
+      throw const _FakeHttpError(
+        402,
+        ErrorCodes.insufficientCredits,
+        'Not enough credits',
+      );
     }
     // Server parity: identical recent requests replay the same job, and the
     // fee stays reserved (uncharged) until a human approves the questions.
@@ -211,7 +253,8 @@ extension _FakeAiRoutes on FakeBackend {
       if (existing.material.id == materialId &&
           existing.count == count &&
           existing.status == 'review' &&
-          DateTime.now().difference(existing.createdAt) < const Duration(minutes: 5)) {
+          DateTime.now().difference(existing.createdAt) <
+              const Duration(minutes: 5)) {
         return existing.toJson();
       }
     }
@@ -229,14 +272,23 @@ extension _FakeAiRoutes on FakeBackend {
   static String _grade(Object? raw) {
     final String value = _string(raw);
     if (value != '1' && value != '2' && value != '3') {
-      throw const _FakeHttpError(422, ErrorCodes.classLevelRequired, 'Choose grade 1, 2 or 3');
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.classLevelRequired,
+        'Choose grade 1, 2 or 3',
+      );
     }
     return value;
   }
 
   static String _subject(Object? raw) {
     final String value = _string(raw);
-    if (value.isEmpty) throw const _FakeHttpError(422, ErrorCodes.validationError, 'Subject is required');
+    if (value.isEmpty)
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.validationError,
+        'Subject is required',
+      );
     return value;
   }
 

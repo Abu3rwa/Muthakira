@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>السودان: جغرافيا واقتصاد</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 16px 28px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: #f7f4ec;
+      color: #1c2b2a;
+      -webkit-text-size-adjust: 100%;
+    }
+    header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    h1 { font-size: 18px; margin: 0; flex: 1; }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #d9d2c2; }
+    .dot--done { background: #1b9c5a; }
+    .dot--now { background: #8e3b52; }
+    .card {
+      background: #fffdf7;
+      border: 1px solid #e5ddcb;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(28, 43, 42, .06);
+    }
+    .question { font-size: 17px; font-weight: 700; margin: 0 0 12px; line-height: 1.5; }
+    .option {
+      display: block;
+      width: 100%;
+      margin: 0 0 8px;
+      padding: 12px 14px;
+      border: 1px solid #cdc4b0;
+      border-radius: 12px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      font-size: 16px;
+      text-align: start;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .option:active { transform: scale(.99); }
+    .option--right { border-color: #1b9c5a; background: #dcf3e6; }
+    .option--wrong { border-color: #d7263d; background: #fbe0e3; }
+    .option:disabled { opacity: .75; }
+    .feedback { min-height: 24px; margin: 8px 0 0; font-size: 15px; font-weight: 600; }
+    .feedback--right { color: #0f6b3c; }
+    .feedback--wrong { color: #96122a; }
+    .tools { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .tool {
+      padding: 8px 12px;
+      border: 1px solid #cdc4b0;
+      border-radius: 999px;
+      background: #fff;
+      color: #364746;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tool:disabled { opacity: .5; }
+    .next {
+      width: 100%;
+      margin-top: 12px;
+      padding: 13px;
+      border: 0;
+      border-radius: 12px;
+      background: #8e3b52;
+      color: #fff;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .next:disabled { opacity: .45; }
+    .score { font-size: 40px; font-weight: 800; margin: 6px 0; color: #8e3b52; }
+    .hint { font-size: 14px; color: #5f6e6c; margin: 8px 0 0; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>السودان: جغرافيا واقتصاد</h1>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </header>
+
+  <main class="card" id="card">
+    <p class="question" id="question"></p>
+    <div id="options"></div>
+    <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+    <div class="tools">
+      <button type="button" class="tool" id="hint">تلميح</button>
+      <button type="button" class="tool" id="reveal">أظهر الإجابة</button>
+    </div>
+    <button type="button" class="next" id="next" disabled>التالي</button>
+  </main>
+
+  <section class="card" id="result" hidden>
+    <p class="question">أكملت النشاط</p>
+    <div class="score" id="score"></div>
+    <p class="hint" id="message"></p>
+    <button type="button" class="next" id="again">أعد المحاولة</button>
+  </section>
+
+  <script>
+    // Connected mode. The Bakir app injects window.BakirNative; outside the app
+    // the calls are skipped and this page still works on its own.
+    (function () {
+      function post(type, payload) {
+        try {
+          if (window.BakirNative) {
+            window.BakirNative.postMessage(JSON.stringify(Object.assign({ type: type }, payload)));
+          }
+        } catch (error) {
+          /* standalone mode */
+        }
+      }
+      window.BakirActivity = {
+        report: function (task) { post('task', { task: task }); },
+        ready: function () { post('ready', {}); },
+        complete: function () { post('complete', {}); }
+      };
+      window.BakirActivity.ready();
+    })();
+
+    var questions = [
+      {
+        id: 'q1',
+        text: 'ما عاصمة السودان؟',
+        options: ['بورتسودان', 'الخرطوم', 'كسلا'],
+        answer: 1,
+        hint: 'تقع عند ملتقى النيلين.',
+        note: 'الخرطوم تقع عند ملتقى النيل الأزرق والنيل الأبيض.'
+      },
+      {
+        id: 'q2',
+        text: 'أي دولة تحدّ السودان من الشمال؟',
+        options: ['مصر', 'إثيوبيا', 'تشاد'],
+        answer: 0,
+        hint: 'تقع شمال الحدود الصحراوية.',
+        note: 'تحدّ السودان من الشمال مصر.'
+      },
+      {
+        id: 'q3',
+        text: 'محصول صمغي تشتهر به السودان ويُستخدم في الصناعات؟',
+        options: ['القطن', 'الصمغ العربي', 'السمسم'],
+        answer: 1,
+        hint: 'يُستخرج من شجرة الهشاب.',
+        note: 'السودان من أكبر منتجي الصمغ العربي في العالم.'
+      }
+    ];
+
+    var index = 0;
+    var score = 0;
+    var state = {};
+
+    var dots = document.getElementById('dots');
+    var questionEl = document.getElementById('question');
+    var optionsEl = document.getElementById('options');
+    var feedbackEl = document.getElementById('feedback');
+    var hintBtn = document.getElementById('hint');
+    var revealBtn = document.getElementById('reveal');
+    var nextBtn = document.getElementById('next');
+    var cardEl = document.getElementById('card');
+    var resultEl = document.getElementById('result');
+    var scoreEl = document.getElementById('score');
+    var messageEl = document.getElementById('message');
+    var againBtn = document.getElementById('again');
+
+    function report(task) {
+      if (window.BakirActivity) window.BakirActivity.report(task);
+    }
+
+    function record() {
+      if (!state[index]) {
+        state[index] = { id: questions[index].id, status: 'incorrect', attempts: 0, hints: 0, reveals: 0 };
+      }
+      return state[index];
+    }
+
+    function paintDots() {
+      dots.innerHTML = '';
+      for (var i = 0; i < questions.length; i += 1) {
+        var dot = document.createElement('span');
+        dot.className = 'dot';
+        if (state[i] && state[i].status === 'correct') dot.className += ' dot--done';
+        else if (i === index) dot.className += ' dot--now';
+        dots.appendChild(dot);
+      }
+    }
+
+    function render() {
+      var q = questions[index];
+      var entry = record();
+      questionEl.textContent = q.text;
+      optionsEl.innerHTML = '';
+      feedbackEl.textContent = '';
+      feedbackEl.className = 'feedback';
+      hintBtn.disabled = Boolean(entry.hints);
+      revealBtn.disabled = Boolean(entry.reveals) || entry.status === 'correct';
+      nextBtn.disabled = entry.status !== 'correct';
+      nextBtn.textContent = index === questions.length - 1 ? 'إنهاء' : 'التالي';
+
+      q.options.forEach(function (label, choice) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'option';
+        button.textContent = label;
+        button.addEventListener('click', function () { choose(choice, button); });
+        optionsEl.appendChild(button);
+      });
+      paintDots();
+    }
+
+    function choose(choice, button) {
+      var q = questions[index];
+      var entry = record();
+      if (entry.status === 'correct') return;
+      entry.attempts += 1;
+      if (choice === q.answer) {
+        entry.status = 'correct';
+        score += 1;
+        button.className = 'option option--right';
+        feedbackEl.textContent = 'أحسنت!';
+        feedbackEl.className = 'feedback feedback--right';
+        nextBtn.disabled = false;
+        Array.prototype.forEach.call(optionsEl.children, function (child) { child.disabled = true; });
+        revealBtn.disabled = true;
+      } else {
+        button.className = 'option option--wrong';
+        button.disabled = true;
+        feedbackEl.textContent = 'ليست الإجابة الصحيحة، حاول مرة أخرى.';
+        feedbackEl.className = 'feedback feedback--wrong';
+      }
+      report({ id: q.id, status: entry.status, attempts: entry.attempts, hints: entry.hints, reveals: entry.reveals });
+      paintDots();
+    }
+
+    hintBtn.addEventListener('click', function () {
+      var entry = record();
+      if (entry.hints) return;
+      entry.hints += 1;
+      hintBtn.disabled = true;
+      feedbackEl.textContent = questions[index].hint;
+      feedbackEl.className = 'feedback';
+      report({ id: questions[index].id, status: entry.status, attempts: entry.attempts, hints: entry.hints, reveals: entry.reveals });
+    });
+
+    revealBtn.addEventListener('click', function () {
+      var q = questions[index];
+      var entry = record();
+      if (entry.reveals || entry.status === 'correct') return;
+      entry.reveals += 1;
+      Array.prototype.forEach.call(optionsEl.children, function (child, choice) {
+        child.disabled = true;
+        if (choice === q.answer) child.className = 'option option--right';
+      });
+      feedbackEl.textContent = q.note;
+      feedbackEl.className = 'feedback';
+      nextBtn.disabled = false;
+      revealBtn.disabled = true;
+      report({ id: q.id, status: entry.status, attempts: entry.attempts, hints: entry.hints, reveals: entry.reveals });
+    });
+
+    nextBtn.addEventListener('click', function () {
+      if (index < questions.length - 1) {
+        index += 1;
+        render();
+        return;
+      }
+      cardEl.hidden = true;
+      resultEl.hidden = false;
+      scoreEl.textContent = score + ' / ' + questions.length;
+      messageEl.textContent = score === questions.length
+        ? 'ممتاز! أجبت عن كل الأسئلة من أول محاولة أو بعد المحاولة.'
+        : 'راجع الأسئلة التي احتجت فيها إلى تلميح، ثم أعد المحاولة.';
+      if (window.BakirActivity) window.BakirActivity.complete();
+    });
+
+    againBtn.addEventListener('click', function () {
+      index = 0;
+      score = 0;
+      state = {};
+      cardEl.hidden = false;
+      resultEl.hidden = true;
+      render();
+      if (window.BakirActivity) window.BakirActivity.ready();
+    });
+
+    render();
+  </script>
+</body>
+</html>

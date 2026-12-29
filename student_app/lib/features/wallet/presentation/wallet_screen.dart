@@ -11,6 +11,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/screen_state.dart';
 import '../../../shared/widgets/app_scaffold.dart';
+import '../../../shared/widgets/directional_chevron.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/states.dart';
 import '../domain/entities.dart';
@@ -28,9 +29,12 @@ class WalletScreen extends StatefulWidget {
 class _WalletScreenState extends State<WalletScreen> {
   late Future<LedgerPage> _ledger = _load();
 
-  Future<LedgerPage> _load() => context.services.walletRepository.fetchLedger(limit: 8);
+  Future<LedgerPage> _load() =>
+      context.services.walletRepository.fetchLedger(limit: 8);
 
-  void _reload() => setState(() => _ledger = _load());
+  void _reload() => setState(() {
+    _ledger = _load();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +62,11 @@ class _WalletScreenState extends State<WalletScreen> {
                 if (state is ScreenError<WalletSnapshot>) {
                   return Column(
                     children: <Widget>[
-                      ErrorView(failure: state.failure, onRetry: controller.refresh, compact: true),
+                      ErrorView(
+                        failure: state.failure,
+                        onRetry: controller.refresh,
+                        compact: true,
+                      ),
                       if (controller.updatedAt != null) ...<Widget>[
                         const SizedBox(height: AppSpacing.sm),
                         WalletSummaryPanel(
@@ -89,41 +97,61 @@ class _WalletScreenState extends State<WalletScreen> {
             const SizedBox(height: AppSpacing.lg),
             SectionHeader(
               title: context.l10n.ledgerTitle,
-              action: TextButton(onPressed: () => context.push(Routes.ledger), child: Text(context.l10n.seeAll)),
+              action: TextButton(
+                onPressed: () => context.push(Routes.ledger),
+                child: Text(context.l10n.seeAll),
+              ),
             ),
             FutureBuilder<LedgerPage>(
               future: _ledger,
-              builder: (BuildContext context, AsyncSnapshot<LedgerPage> snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snapshot.hasError) {
-                  final Object error = snapshot.error!;
-                  return ErrorView(
-                    failure: error is AppFailure ? error : const AppFailure.network(),
-                    onRetry: _reload,
-                    compact: true,
-                  );
-                }
-                final List<LedgerEntry> entries = snapshot.data?.items ?? const <LedgerEntry>[];
-                if (entries.isEmpty) {
-                  return EmptyView(
-                    title: context.l10n.ledgerEmpty,
-                    message: context.l10n.ledgerEmptyHint,
-                    icon: Icons.receipt_long_outlined,
-                  );
-                }
-                return Card(
-                  child: Column(
-                    children: <Widget>[
-                      for (final LedgerEntry entry in entries) LedgerRow(entry: entry),
-                    ],
-                  ),
-                );
-              },
+              builder:
+                  (BuildContext context, AsyncSnapshot<LedgerPage> snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.all(AppSpacing.lg),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      final Object error = snapshot.error!;
+                      return ErrorView(
+                        failure: error is AppFailure
+                            ? error
+                            : const AppFailure.network(),
+                        onRetry: _reload,
+                        compact: true,
+                      );
+                    }
+                    final List<LedgerEntry> entries =
+                        snapshot.data?.items ?? const <LedgerEntry>[];
+                    if (entries.isEmpty) {
+                      return EmptyView(
+                        title: context.l10n.ledgerEmpty,
+                        message: context.l10n.ledgerEmptyHint,
+                        icon: Icons.receipt_long_outlined,
+                      );
+                    }
+                    return Card(
+                      child: Column(
+                        children: <Widget>[
+                          for (final LedgerEntry entry in entries)
+                            LedgerRow(entry: entry),
+                        ],
+                      ),
+                    );
+                  },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Card(
+              child: ListTile(
+                leading: Icon(
+                  Icons.receipt_long_outlined,
+                  color: context.scheme.primary,
+                ),
+                title: Text(context.l10n.paymentsTitle),
+                trailing: const DirectionalChevron(),
+                onTap: () => context.push(Routes.payments),
+              ),
             ),
           ],
         ),

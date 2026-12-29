@@ -20,7 +20,16 @@ abstract interface class MaterialsRepository {
     required String contentType,
   });
 
-  Future<GenerationJob> createGeneration(String materialId, {int count = generationMinQuestions});
+  /// Starts an immediate-ready run. The operation key is stable, so a retry
+  /// after a lost response resumes the same run instead of paying twice.
+  Future<GenerationRun> startGeneration(
+    String materialId, {
+    required int count,
+    required String operationKey,
+  });
+
+  /// Reads the run by its key; costs nothing and never retries the work.
+  Future<GenerationRun> generationRun(String operationKey);
 
   Future<List<GenerationJob>> listGenerations();
 

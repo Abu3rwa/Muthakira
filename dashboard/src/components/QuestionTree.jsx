@@ -45,7 +45,7 @@ function Detail({ label, children }) {
   );
 }
 
-function QuestionNode({ node, childrenOf, open, toggle, language }) {
+function QuestionNode({ node, childrenOf, open, toggle, language, onEdit }) {
   const { t } = useTranslation();
   const isOpen = open.has(node.id);
   const kids = childrenOf(node.id);
@@ -54,32 +54,50 @@ function QuestionNode({ node, childrenOf, open, toggle, language }) {
 
   return (
     <div className={`tree__node${node.is_container ? ' tree__node--container' : ''}`}>
-      <button
-        type="button"
-        className="tree__head"
-        aria-expanded={isOpen}
-        onClick={() => toggle(node.id)}
-      >
-        <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={14} className={isOpen ? '' : 'flip-rtl'} />
-        <span className="tree__path ltr">{node.path}</span>
-        <span className={`tree__text${isOpen ? '' : ' truncate'}`}>{node.text}</span>
-        <span className="tree__tags">
-          <Badge tone="neutral" plain>
-            {t(`questionType.${node.type}`, { defaultValue: node.type })}
-          </Badge>
-          {!node.is_container ? (
-            <Badge tone={ACCESS_TONES[node.access] ?? 'neutral'} plain>
-              {t(`access.${node.access}`, { defaultValue: node.access })}
+      <div className="tree__row">
+        <button
+          type="button"
+          className="tree__head"
+          aria-expanded={isOpen}
+          onClick={() => toggle(node.id)}
+        >
+          <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={14} className={isOpen ? '' : 'flip-rtl'} />
+          <span className="tree__path ltr">{node.path}</span>
+          <span className={`tree__text${isOpen ? '' : ' truncate'}`}>{node.text}</span>
+          <span className="tree__tags">
+            <Badge tone="neutral" plain>
+              {t(`questionType.${node.type}`, { defaultValue: node.type })}
             </Badge>
-          ) : null}
-          {!node.is_container ? (
-            <Badge tone={KEY_STATUS_TONES[node.key_status] ?? 'neutral'} plain>
-              {t(`keyStatus.${node.key_status}`, { defaultValue: node.key_status })}
-            </Badge>
-          ) : null}
-          <span className="mono num muted">{formatMarks(node.marks, language)}</span>
-        </span>
-      </button>
+            {!node.is_container ? (
+              <Badge tone={ACCESS_TONES[node.access] ?? 'neutral'} plain>
+                {t(`access.${node.access}`, { defaultValue: node.access })}
+              </Badge>
+            ) : null}
+            {!node.is_container ? (
+              <Badge tone={KEY_STATUS_TONES[node.key_status] ?? 'neutral'} plain>
+                {t(`keyStatus.${node.key_status}`, { defaultValue: node.key_status })}
+              </Badge>
+            ) : null}
+            {node.rubric_problems?.length ? (
+              <Badge tone="warning" plain>
+                {t('exams.rubricNeedsFix')}
+              </Badge>
+            ) : null}
+            <span className="mono num muted">{formatMarks(node.marks, language)}</span>
+          </span>
+        </button>
+        {onEdit && !node.is_container ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm tree__edit"
+            onClick={() => onEdit(node)}
+            aria-label={`${t('exams.editQuestion')} · ${node.path}`}
+            title={t('exams.editQuestion')}
+          >
+            <Icon name="edit" size={14} />
+          </button>
+        ) : null}
+      </div>
 
       {isOpen ? (
         <div className="tree__body">
@@ -138,9 +156,31 @@ function QuestionNode({ node, childrenOf, open, toggle, language }) {
             <Detail label={t('exams.criteria')}>
               <ul className="stack stack--tight">
                 {node.criteria.map((criterion, index) => (
-                  <li key={index} className="row row--between">
-                    <span className="grow">{criterion.text}</span>
-                    <span className="mono num">{formatMarks(criterion.marks, language)}</span>
+                  <li key={index} className="stack stack--tight">
+                    <span className="row row--between">
+                      <span className="grow">{criterion.text}</span>
+                      <span className="mono num">{formatMarks(criterion.marks, language)}</span>
+                    </span>
+                    {criterion.required_points?.length ? (
+                      <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+                        {t('exams.requiredPoints')}: {criterion.required_points.join(' · ')}
+                      </span>
+                    ) : null}
+                    {criterion.full_credit ? (
+                      <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+                        {t('exams.fullCredit')}: {criterion.full_credit}
+                      </span>
+                    ) : null}
+                    {criterion.partial_credit ? (
+                      <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+                        {t('exams.partialCredit')}: {criterion.partial_credit}
+                      </span>
+                    ) : null}
+                    {criterion.zero_credit ? (
+                      <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+                        {t('exams.zeroCredit')}: {criterion.zero_credit}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -195,6 +235,7 @@ function QuestionNode({ node, childrenOf, open, toggle, language }) {
               open={open}
               toggle={toggle}
               language={language}
+              onEdit={onEdit}
             />
           ))}
         </div>
@@ -203,7 +244,7 @@ function QuestionNode({ node, childrenOf, open, toggle, language }) {
   );
 }
 
-export default function QuestionTree({ questions = [], language = 'ar' }) {
+export default function QuestionTree({ questions = [], language = 'ar', onEdit }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(() => new Set());
 
@@ -266,6 +307,7 @@ export default function QuestionTree({ questions = [], language = 'ar' }) {
             open={open}
             toggle={toggle}
             language={language}
+            onEdit={onEdit}
           />
         ))}
       </div>

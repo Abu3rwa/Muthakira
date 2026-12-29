@@ -54,6 +54,14 @@
   --font-sans: 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
 
+  /* Figure palette handed to inline SVG/CSS drawings. A figure never picks its
+     own page colours; it inherits these so it stays legible in the notebook. */
+  --fig-ink: #0e2a2b;
+  --fig-bg: #fffdf7;
+  --fig-accent: #e8a317;
+  --fig-land: #e7dcc0;
+  --fig-water: #bcd7e8;
+
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-md: 0.875rem;
@@ -90,6 +98,7 @@
   --z-sticky: 20;
   --z-topbar: 30;
   --z-drawer: 60;
+  --z-drawer-panel: 65;
   --z-modal: 70;
   --z-toast: 90;
 }

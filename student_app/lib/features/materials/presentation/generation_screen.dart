@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_context.dart';
 import '../../../app/app_routes.dart';
+import '../../../core/errors/error_messages.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/theme/semantic_colors.dart';
 import '../../../core/theme/tokens.dart';
@@ -15,6 +16,7 @@ import '../../../core/utils/grade_labels.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/states.dart';
+import '../../practice/domain/practice_models.dart';
 import '../domain/material_models.dart';
 
 class GenerationScreen extends StatefulWidget {
@@ -30,6 +32,7 @@ class _GenerationScreenState extends State<GenerationScreen> {
   GenerationJob? _job;
   AppFailure? _error;
   bool _loading = true;
+  bool _starting = false;
 
   @override
   void initState() {
@@ -39,7 +42,8 @@ class _GenerationScreenState extends State<GenerationScreen> {
 
   Future<void> _fetch() async {
     try {
-      final GenerationJob job = await context.services.materialsRepository.generation(widget.jobId);
+      final GenerationJob job = await context.services.materialsRepository
+          .generation(widget.jobId);
       if (mounted) {
         setState(() {
           _job = job;
@@ -74,6 +78,25 @@ class _GenerationScreenState extends State<GenerationScreen> {
     }
   }
 
+  Future<void> _startPractice(String examId) async {
+    if (_starting) return;
+    setState(() => _starting = true);
+    final services = context.services;
+    try {
+      final StartAttemptResult result = await services.practiceRepository.start(
+        examId,
+      );
+      if (!mounted) return;
+      await services.prefs.setLastAttempt(examId, result.attempt.id);
+      if (!mounted) return;
+      await context.push<void>(Routes.sessionSetupOf(result.attempt.id));
+    } on AppFailure catch (failure) {
+      if (mounted) context.snack(failureMessage(context.l10n, failure));
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final GenerationJob? job = _job;
@@ -100,18 +123,34 @@ class _GenerationScreenState extends State<GenerationScreen> {
       );
     }
     return ListView(
-      padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, AppSpacing.xl),
+      padding: EdgeInsets.fromLTRB(
+        gutter,
+        AppSpacing.sm,
+        gutter,
+        AppSpacing.xl,
+      ),
       children: <Widget>[
         if (_loading) const LinearProgressIndicator(minHeight: 2),
         if (_error != null) ...<Widget>[
           const SizedBox(height: AppSpacing.xs),
           Text(
             context.l10n.generationRefreshFailed,
-            style: context.text.bodySmall?.copyWith(color: context.scheme.error),
+            style: context.text.bodySmall?.copyWith(
+              color: context.scheme.error,
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
         ],
-        _StatusCard(job: job, onOpenSet: job.isReady ? () => context.push<void>(Routes.exam(job.examId!)) : null),
+        _StatusCard(
+          job: job,
+          starting: _starting,
+          onStartPractice: job.isReady
+              ? () => _startPractice(job.examId!)
+              : null,
+          onOpenSet: job.isReady
+              ? () => context.push<void>(Routes.exam(job.examId!))
+              : null,
+        ),
         const SizedBox(height: AppSpacing.md),
         SecondaryButton(
           label: context.l10n.generationRefresh,
@@ -127,14 +166,26 @@ class _GenerationScreenState extends State<GenerationScreen> {
 }
 
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.job, this.onOpenSet});
+  const _StatusCard({
+    required this.job,
+    required this.starting,
+    this.onStartPractice,
+    this.onOpenSet,
+  });
 
   final GenerationJob job;
+  final bool starting;
+  final VoidCallback? onStartPractice;
   final VoidCallback? onOpenSet;
 
   @override
   Widget build(BuildContext context) {
-    final (IconData icon, Color color, String title, String body) = switch (job.status) {
+    final (
+      IconData icon,
+      Color color,
+      String title,
+      String body,
+    ) = switch (job.status) {
       GenerationStatus.review => (
         Icons.hourglass_top_rounded,
         context.semantics.warning,
@@ -151,7 +202,9 @@ class _StatusCard extends StatelessWidget {
         Icons.error_outline_rounded,
         context.scheme.error,
         context.l10n.generationFailedStatus,
-        job.errorCode == 'AI_CONTENT_UNSAFE' ? context.l10n.generationUnsafe : context.l10n.generationFailedBody,
+        job.errorCode == 'AI_CONTENT_UNSAFE'
+            ? context.l10n.generationUnsafe
+            : context.l10n.generationFailedBody,
       ),
       GenerationStatus.rejected => (
         Icons.block_outlined,
@@ -178,7 +231,13 @@ class _StatusCard extends StatelessWidget {
                 Icon(icon, color: color),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(title, style: context.text.titleMedium?.copyWith(color: color, height: 1.4)),
+                  child: Text(
+                    title,
+                    style: context.text.titleMedium?.copyWith(
+                      color: color,
+                      height: 1.4,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -187,24 +246,36 @@ class _StatusCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               '${job.subject} · ${gradeLabel(context.l10n, job.classLevel)} · ${context.l10n.questionCount(job.count)}',
-              style: context.text.bodySmall?.copyWith(color: context.scheme.onSurfaceVariant),
+              style: context.text.bodySmall?.copyWith(
+                color: context.scheme.onSurfaceVariant,
+              ),
             ),
             if (job.status == GenerationStatus.ready) ...<Widget>[
               const SizedBox(height: AppSpacing.xs),
               Text(
                 context.l10n.generationOrigin,
-                style: context.text.bodySmall?.copyWith(color: context.scheme.onSurfaceVariant, height: 1.5),
+                style: context.text.bodySmall?.copyWith(
+                  color: context.scheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
               ),
             ],
             const SizedBox(height: AppSpacing.sm),
             if (_chargeLine(context) != null)
               Text(_chargeLine(context)!, style: context.text.labelMedium),
-            if (onOpenSet != null) ...<Widget>[
+            if (onStartPractice != null) ...<Widget>[
               const SizedBox(height: AppSpacing.md),
               PrimaryButton(
+                label: context.l10n.startPractice,
+                icon: Icons.play_arrow_rounded,
+                isLoading: starting,
+                onPressed: starting ? null : onStartPractice,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              SecondaryButton(
                 label: context.l10n.generationOpen,
                 icon: Icons.menu_book_rounded,
-                onPressed: onOpenSet,
+                onPressed: starting ? null : onOpenSet,
               ),
             ],
           ],
@@ -214,11 +285,16 @@ class _StatusCard extends StatelessWidget {
   }
 
   String? _chargeLine(BuildContext context) {
-    if (job.status == GenerationStatus.failed) return context.l10n.generationNoCharge;
-    if (job.status == GenerationStatus.rejected || job.status == GenerationStatus.unknown) {
+    if (job.status == GenerationStatus.failed) {
+      return context.l10n.generationNoCharge;
+    }
+    if (job.status == GenerationStatus.rejected ||
+        job.status == GenerationStatus.unknown) {
       return null;
     }
-    if (job.creditsCharged > 0) return context.l10n.generationCharged(job.creditsCharged);
+    if (job.creditsCharged > 0) {
+      return context.l10n.generationCharged(job.creditsCharged);
+    }
     return context.l10n.generationNoCharge;
   }
 }

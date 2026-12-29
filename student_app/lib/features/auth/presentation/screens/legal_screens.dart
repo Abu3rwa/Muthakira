@@ -41,7 +41,9 @@ class _LegalBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String body = field == _LegalField.terms ? context.l10n.termsBody : context.l10n.privacyBody;
+    final String body = field == _LegalField.terms
+        ? context.l10n.termsBody
+        : context.l10n.privacyBody;
     final bool arabic = Localizations.localeOf(context).languageCode == 'ar';
     return Align(
       alignment: Alignment.topCenter,

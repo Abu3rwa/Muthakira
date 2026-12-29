@@ -50,8 +50,15 @@ export function ConfirmHost() {
   const dispatch = useAppDispatch();
   const confirm = useAppSelector((state) => state.ui.confirm);
   const [busy, setBusy] = useState(false);
+  const [typed, setTyped] = useState('');
+
+  useEffect(() => {
+    setTyped('');
+  }, [confirm?.id]);
 
   if (!confirm) return null;
+
+  const typedOk = !confirm.requireText || typed.trim() === confirm.requireText;
 
   const close = () => {
     setBusy(false);
@@ -59,6 +66,7 @@ export function ConfirmHost() {
   };
 
   const run = async () => {
+    if (!typedOk) return;
     const handler = takeConfirmHandler(confirm.id);
     setBusy(true);
     try {
@@ -84,13 +92,27 @@ export function ConfirmHost() {
             type="button"
             className={`btn btn--${confirm.tone ?? 'primary'}`}
             onClick={run}
-            disabled={busy}
+            disabled={busy || !typedOk}
           >
             {busy ? <span className="spinner" aria-hidden="true" /> : null}
             {confirm.confirmLabel ?? t('app.confirm')}
           </button>
         </>
       }
-    />
+    >
+      {confirm.requireText ? (
+        <label className="field">
+          <span className="field__label">{t('app.typeToConfirm', { value: confirm.requireText })}</span>
+          <input
+            className="input"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            autoComplete="off"
+            dir="auto"
+            disabled={busy}
+          />
+        </label>
+      ) : null}
+    </Modal>
   );
 }

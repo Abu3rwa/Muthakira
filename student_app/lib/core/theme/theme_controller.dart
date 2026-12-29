@@ -6,10 +6,10 @@ import '../storage/prefs_store.dart';
 /// Theme mode, text scale, digit style and data saver, persisted locally.
 class ThemeController extends ChangeNotifier {
   ThemeController(this._prefs)
-      : _themeMode = _parseMode(_prefs.themeMode),
-        _textScale = _prefs.textScale.clamp(0.85, 1.5),
-        _digitStyle = _prefs.digitStyle,
-        _dataSaver = _prefs.dataSaver;
+    : _themeMode = _parseMode(_prefs.themeMode),
+      _textScale = _prefs.textScale.clamp(0.85, 2.0),
+      _digitStyle = _prefs.digitStyle,
+      _dataSaver = _prefs.dataSaver;
 
   final PrefsStore _prefs;
   ThemeMode _themeMode;
@@ -23,10 +23,10 @@ class ThemeController extends ChangeNotifier {
   bool get dataSaver => _dataSaver;
 
   static ThemeMode _parseMode(String value) => switch (value) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 
   Future<void> setThemeMode(ThemeMode mode) async {
     if (mode == _themeMode) return;

@@ -27,7 +27,11 @@ class AnswerDrafts extends Table {
   IntColumn get updatedAt => integer()();
 
   @override
-  Set<Column<Object>> get primaryKey => <Column<Object>>{userId, attemptId, questionId};
+  Set<Column<Object>> get primaryKey => <Column<Object>>{
+    userId,
+    attemptId,
+    questionId,
+  };
 }
 
 /// The API never returns the answer text, so the client keeps its own copy.
@@ -43,7 +47,11 @@ class SubmittedAnswers extends Table {
   IntColumn get answeredAt => integer()();
 
   @override
-  Set<Column<Object>> get primaryKey => <Column<Object>>{userId, attemptId, questionId};
+  Set<Column<Object>> get primaryKey => <Column<Object>>{
+    userId,
+    attemptId,
+    questionId,
+  };
 }
 
 @TableIndex(name: 'pending_by_user', columns: <Object>{#userId, #attemptId})
@@ -58,7 +66,9 @@ class PendingAnswers extends Table {
   TextColumn get lastError => text().nullable()();
 }
 
-@DriftDatabase(tables: <Type>[CacheEntries, AnswerDrafts, SubmittedAnswers, PendingAnswers])
+@DriftDatabase(
+  tables: <Type>[CacheEntries, AnswerDrafts, SubmittedAnswers, PendingAnswers],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -68,10 +78,18 @@ class AppDatabase extends _$AppDatabase {
   int get schemaVersion => 1;
 
   Future<void> wipeUser(String userId) async {
-    await (delete(cacheEntries)..where((CacheEntries row) => row.userId.equals(userId))).go();
-    await (delete(answerDrafts)..where((AnswerDrafts row) => row.userId.equals(userId))).go();
-    await (delete(submittedAnswers)..where((SubmittedAnswers row) => row.userId.equals(userId))).go();
-    await (delete(pendingAnswers)..where((PendingAnswers row) => row.userId.equals(userId))).go();
+    await (delete(
+      cacheEntries,
+    )..where((CacheEntries row) => row.userId.equals(userId))).go();
+    await (delete(
+      answerDrafts,
+    )..where((AnswerDrafts row) => row.userId.equals(userId))).go();
+    await (delete(
+      submittedAnswers,
+    )..where((SubmittedAnswers row) => row.userId.equals(userId))).go();
+    await (delete(
+      pendingAnswers,
+    )..where((PendingAnswers row) => row.userId.equals(userId))).go();
   }
 
   Future<void> wipeAll() async {

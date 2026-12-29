@@ -11,10 +11,13 @@ import '../domain/entities.dart';
 import '../domain/wallet_repository.dart';
 
 class ApiWalletRepository implements WalletRepository {
-  ApiWalletRepository({required ApiClient api, required CacheStore cache, required UserScope scope})
-    : _api = api,
-      _cache = cache,
-      _scope = scope;
+  ApiWalletRepository({
+    required ApiClient api,
+    required CacheStore cache,
+    required UserScope scope,
+  }) : _api = api,
+       _cache = cache,
+       _scope = scope;
 
   static const String snapshotKey = 'wallet.snapshot';
   static const String ledgerKey = 'wallet.ledger.first';
@@ -27,26 +30,30 @@ class ApiWalletRepository implements WalletRepository {
   Future<WalletSnapshot> fetchWallet() async {
     final Map<String, dynamic> body = await _api.getJson(ApiPaths.wallet);
     final WalletSnapshot snapshot = WalletSnapshot.fromJson(body);
-    await _cache.put(_scope.cacheOwner, snapshotKey, snapshot.toJson(), sensitive: true);
+    await _cache.put(
+      _scope.cacheOwner,
+      snapshotKey,
+      snapshot.toJson(),
+      sensitive: true,
+    );
     return snapshot;
   }
 
   @override
-  Future<LedgerPage> fetchLedger({int limit = Limits.ledgerPageSize, String? cursor}) async {
+  Future<LedgerPage> fetchLedger({
+    int limit = Limits.ledgerPageSize,
+    String? cursor,
+  }) async {
     final Map<String, dynamic> body = await _api.getJson(
       ApiPaths.ledger,
       query: <String, dynamic>{'limit': limit, 'cursor': cursor},
     );
     final LedgerPage page = LedgerPage.fromJson(body);
     if (cursor == null) {
-      await _cache.put(
-        _scope.cacheOwner,
-        ledgerKey,
-        <String, Object?>{
-          'items': page.items.map((LedgerEntry entry) => entry.toJson()).toList(),
-          'next_cursor': page.nextCursor,
-        },
-      );
+      await _cache.put(_scope.cacheOwner, ledgerKey, <String, Object?>{
+        'items': page.items.map((LedgerEntry entry) => entry.toJson()).toList(),
+        'next_cursor': page.nextCursor,
+      });
     }
     return page;
   }

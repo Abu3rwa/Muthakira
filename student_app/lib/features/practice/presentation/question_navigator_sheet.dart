@@ -34,14 +34,24 @@ class QuestionNavigatorSheet extends StatelessWidget {
     final List<_NavigatorGroup> groups = _group(entries);
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.xs),
-              child: Text(context.l10n.questionNavigator, style: context.text.titleLarge),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: Text(
+                context.l10n.questionNavigator,
+                style: context.text.titleLarge,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -49,9 +59,18 @@ class QuestionNavigatorSheet extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xxs,
                 children: <Widget>[
-                  _Legend(color: context.scheme.primary, label: context.l10n.currentLabel),
-                  _Legend(color: context.scheme.primaryContainer, label: context.l10n.answeredLabel),
-                  _Legend(color: context.semantics.infoContainer, label: context.l10n.pendingLabel),
+                  _Legend(
+                    color: context.scheme.primary,
+                    label: context.l10n.currentLabel,
+                  ),
+                  _Legend(
+                    color: context.scheme.primaryContainer,
+                    label: context.l10n.answeredLabel,
+                  ),
+                  _Legend(
+                    color: context.semantics.infoContainer,
+                    label: context.l10n.pendingLabel,
+                  ),
                   _Legend(color: null, label: context.l10n.unansweredLabel),
                 ],
               ),
@@ -64,7 +83,10 @@ class QuestionNavigatorSheet extends StatelessWidget {
                   for (final _NavigatorGroup group in groups) ...<Widget>[
                     if (group.title != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.xxs),
+                        padding: const EdgeInsets.only(
+                          top: AppSpacing.xs,
+                          bottom: AppSpacing.xxs,
+                        ),
                         child: ContentText(
                           group.title!,
                           style: context.text.titleSmall,
@@ -76,7 +98,11 @@ class QuestionNavigatorSheet extends StatelessWidget {
                       spacing: AppSpacing.xs,
                       runSpacing: AppSpacing.xs,
                       children: <Widget>[
-                        for (int index = group.start; index < group.start + group.count; index++)
+                        for (
+                          int index = group.start;
+                          index < group.start + group.count;
+                          index++
+                        )
                           _NavTarget(
                             number: index + 1,
                             current: index == currentIndex,
@@ -91,8 +117,17 @@ class QuestionNavigatorSheet extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
-              child: PrimaryButton(label: context.l10n.finishPractice, icon: Icons.flag_outlined, onPressed: onFinish),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              child: PrimaryButton(
+                label: context.l10n.finishPractice,
+                icon: Icons.flag_outlined,
+                onPressed: onFinish,
+              ),
             ),
           ],
         ),
@@ -103,12 +138,18 @@ class QuestionNavigatorSheet extends StatelessWidget {
   List<_NavigatorGroup> _group(List<PracticeEntry> list) {
     final List<_NavigatorGroup> groups = <_NavigatorGroup>[];
     for (int index = 0; index < list.length; index++) {
-      final String? title = list[index].sections.isEmpty ? null : list[index].sections.last.text;
+      final String? title = list[index].sections.isEmpty
+          ? null
+          : list[index].sections.last.text;
       if (groups.isEmpty || groups.last.title != title) {
         groups.add(_NavigatorGroup(title: title, start: index, count: 1));
       } else {
         final _NavigatorGroup last = groups.last;
-        groups[groups.length - 1] = _NavigatorGroup(title: title, start: last.start, count: last.count + 1);
+        groups[groups.length - 1] = _NavigatorGroup(
+          title: title,
+          start: last.start,
+          count: last.count + 1,
+        );
       }
     }
     return groups;
@@ -116,7 +157,11 @@ class QuestionNavigatorSheet extends StatelessWidget {
 }
 
 class _NavigatorGroup {
-  const _NavigatorGroup({required this.title, required this.start, required this.count});
+  const _NavigatorGroup({
+    required this.title,
+    required this.start,
+    required this.count,
+  });
 
   final String? title;
   final int start;
@@ -141,7 +186,8 @@ class _NavTarget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SemanticColors colors = context.semantics;
-    final bool pending = record != null && record!.markingStatus != MarkingStatus.marked;
+    final bool pending =
+        record != null && record!.markingStatus != MarkingStatus.marked;
     final bool answered = record != null;
     final Color background = current
         ? context.scheme.primary
@@ -150,7 +196,9 @@ class _NavTarget extends StatelessWidget {
         : answered
         ? context.scheme.primaryContainer
         : context.scheme.surfaceContainerLow;
-    final Color foreground = current ? context.scheme.onPrimary : context.scheme.onSurface;
+    final Color foreground = current
+        ? context.scheme.onPrimary
+        : context.scheme.onSurface;
     final String status = queued
         ? context.l10n.waitingToSend
         : pending
@@ -158,7 +206,8 @@ class _NavTarget extends StatelessWidget {
         : answered
         ? context.l10n.answeredLabel
         : context.l10n.unansweredLabel;
-    final String label = '${context.l10n.questionLabel('$number')}، $status'
+    final String label =
+        '${context.l10n.questionLabel('$number')}، $status'
         '${current ? '، ${context.l10n.currentLabel}' : ''}';
     return Semantics(
       label: label,
@@ -175,11 +224,17 @@ class _NavTarget extends StatelessWidget {
               padding: EdgeInsets.zero,
               backgroundColor: background,
               foregroundColor: foreground,
-              side: BorderSide(color: current ? context.scheme.primary : context.scheme.outlineVariant),
+              side: BorderSide(
+                color: current
+                    ? context.scheme.primary
+                    : context.scheme.outlineVariant,
+              ),
             ),
             child: Text(
               '$number',
-              style: context.text.labelLarge?.copyWith(fontWeight: current ? FontWeight.w700 : FontWeight.w500),
+              style: context.text.labelLarge?.copyWith(
+                fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
         ),
@@ -204,12 +259,19 @@ class _Legend extends StatelessWidget {
           height: 12,
           decoration: BoxDecoration(
             color: color ?? Theme.of(context).colorScheme.surfaceContainerLow,
-            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
             borderRadius: BorderRadius.circular(3),
           ),
         ),
         const SizedBox(width: 6),
-        Text(label, style: context.text.labelSmall?.copyWith(color: context.scheme.onSurfaceVariant)),
+        Text(
+          label,
+          style: context.text.labelSmall?.copyWith(
+            color: context.scheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }

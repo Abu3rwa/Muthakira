@@ -1,0 +1,72 @@
+/* Nile Rose — ألوان وقياسات مشتركة */
+:root {
+  --primary: #8E3B52;
+  --on-primary: #FFFBF9;
+  --primary-container: #F6E3E9;
+  --on-primary-container: #5C2438;
+  --accent: #985A3B;
+  --gold: #D9B26A;
+  --sage: #E4EFE6;
+  --success: #2F7D5B;
+  --clay: #F4E3D7;
+  --warning: #8A6400;
+  --error: #B3403A;
+  --info: #2F5D78;
+
+  --bg: #FBF5F2;
+  --surface: #FFFBF9;
+  --surface-2: #F6ECE8;
+  --surface-3: #F1E3E0;
+  --text: #3A2430;
+  --text-muted: #6B515B;
+  --border: #EBDCD9;
+  --outline: #C9AEB4;
+
+  --header-bg: rgba(251, 245, 242, 0.86);
+  --overlay: rgba(58, 36, 48, 0.42);
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 28px;
+  --shadow: 0 10px 30px -12px rgba(92, 36, 56, 0.25);
+
+  --font-ui: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Amiri", "IBM Plex Sans Arabic", serif;
+
+  --maxw: 1180px;
+  --header-h: 72px;
+  --gutter: clamp(16px, 4vw, 24px);
+  --section-pad: clamp(56px, 8vw, 104px);
+
+  --star-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%238E3B52' stroke-opacity='.06'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] {
+  --primary: #D98CA6;
+  --on-primary: #2A1219;
+  --primary-container: #4A2C38;
+  --on-primary-container: #F2C9D6;
+  --accent: #E9AD86;
+  --gold: #E3C083;
+  --sage: #2E3B33;
+  --success: #8FD3B0;
+  --clay: #402E22;
+  --warning: #E0BC66;
+  --error: #E88C87;
+  --info: #8FC0DA;
+
+  --bg: #1E1720;
+  --surface: #2A2130;
+  --surface-2: #241B28;
+  --surface-3: #332839;
+  --text: #F2E9EE;
+  --text-muted: #B9A8B3;
+  --border: #4A3B47;
+  --outline: #6E5A66;
+
+  --header-bg: rgba(30, 23, 32, 0.86);
+  --overlay: rgba(10, 6, 10, 0.62);
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+
+  --star-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23D98CA6' stroke-opacity='.055'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E");
+}

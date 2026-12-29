@@ -12,7 +12,9 @@ import '../domain/auth_repository.dart';
 import '../domain/entities.dart';
 
 class ApiAuthRepository implements AuthRepository {
-  ApiAuthRepository({required ApiClient api, required TokenStore tokens}) : _api = api, _tokens = tokens;
+  ApiAuthRepository({required ApiClient api, required TokenStore tokens})
+    : _api = api,
+      _tokens = tokens;
 
   final ApiClient _api;
   final TokenStore _tokens;
@@ -35,7 +37,9 @@ class ApiAuthRepository implements AuthRepository {
         'password': password,
         'name': name.trim(),
         'classLevel': classLevel.trim(),
-        'stream': stream == null || stream.trim().isEmpty ? null : stream.trim(),
+        'stream': stream == null || stream.trim().isEmpty
+            ? null
+            : stream.trim(),
         'language': language,
       },
     );
@@ -43,7 +47,10 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthResult> login({required String email, required String password}) async {
+  Future<AuthResult> login({
+    required String email,
+    required String password,
+  }) async {
     final Map<String, dynamic> body = await _api.postJson(
       ApiPaths.login,
       body: <String, dynamic>{'email': _email(email), 'password': password},
@@ -103,13 +110,24 @@ class ApiAuthRepository implements AuthRepository {
     );
   }
 
-  Future<AuthResult> _persist(Map<String, dynamic> body, {bool withRecoveryCode = false}) async {    final AuthTokens tokens = AuthTokens.fromJson(Parse.map(body['tokens']));
-    await _tokens.save(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken);
+  Future<AuthResult> _persist(
+    Map<String, dynamic> body, {
+    bool withRecoveryCode = false,
+  }) async {
+    final AuthTokens tokens = AuthTokens.fromJson(Parse.map(body['tokens']));
+    await _tokens.save(
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    );
     return AuthResult(
       user: AppUser.fromJson(Parse.map(body['user'])),
       tokens: tokens,
-      profile: body['profile'] == null ? null : StudentProfile.fromJson(Parse.map(body['profile'])),
-      recoveryCode: withRecoveryCode ? Parse.stringOrNull(body['recovery_code']) : null,
+      profile: body['profile'] == null
+          ? null
+          : StudentProfile.fromJson(Parse.map(body['profile'])),
+      recoveryCode: withRecoveryCode
+          ? Parse.stringOrNull(body['recovery_code'])
+          : null,
     );
   }
 }

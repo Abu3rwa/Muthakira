@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../app/hooks.js';
+import { can } from '../app/permissions.js';
 import {
   fetchMailStatus,
   fetchSettings,
   sendTestEmail,
   updateSetting,
 } from '../features/settings/settingsSlice.js';
-import { toast } from '../app/feedback.js';
+import { confirmAction, toast } from '../app/feedback.js';
 import Badge from '../components/Badge.jsx';
 import Icon from '../components/Icon.jsx';
 import { DateCell, Ltr } from '../components/Data.jsx';
@@ -31,7 +32,7 @@ function validate(item, draft) {
   return null;
 }
 
-function SettingRow({ item, draft, saving, error, onChange, onSave }) {
+function SettingRow({ item, draft, saving, error, readOnly, onChange, onSave }) {
   const { t } = useTranslation();
   const id = `setting-${item.key.replaceAll('.', '-')}`;
   const problem = validate(item, draft);
@@ -51,7 +52,7 @@ function SettingRow({ item, draft, saving, error, onChange, onSave }) {
               id={id}
               type="checkbox"
               checked={draft === 'true'}
-              disabled={saving}
+              disabled={saving || readOnly}
               aria-describedby={`${id}-hint`}
               onChange={(event) => onChange(String(event.target.checked))}
             />
@@ -68,7 +69,7 @@ function SettingRow({ item, draft, saving, error, onChange, onSave }) {
             step={item.type === 'number' ? 'any' : numeric ? 1 : undefined}
             maxLength={numeric ? undefined : item.max}
             value={draft}
-            disabled={saving}
+            disabled={saving || readOnly}
             aria-invalid={Boolean(problem)}
             aria-describedby={`${id}-hint`}
             style={{ maxWidth: numeric ? 180 : 320 }}
@@ -79,8 +80,8 @@ function SettingRow({ item, draft, saving, error, onChange, onSave }) {
           type="button"
           className="btn btn--primary btn--sm"
           onClick={onSave}
-          disabled={saving || unchanged || Boolean(problem)}
-          title={unchanged ? t('settings.unchanged') : undefined}
+          disabled={readOnly || saving || unchanged || Boolean(problem)}
+          title={readOnly ? t('settings.readOnlyHint') : unchanged ? t('settings.unchanged') : undefined}
         >
           {saving ? <span className="spinner" aria-hidden="true" /> : <Icon name="check" size={14} />}
           {saving ? t('app.saving') : t('settings.save')}
@@ -261,6 +262,8 @@ export default function SettingsPage() {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const state = useAppSelector((slice) => slice.settings);
+  const role = useAppSelector((slice) => slice.auth.user?.role);
+  const canWrite = can(role, 'settings.write');
   const [drafts, setDrafts] = useState({});
   const seen = useRef({});
 
@@ -281,7 +284,7 @@ export default function SettingsPage() {
     });
   }, [state.items]);
 
-  const save = async (item) => {
+  const save = (item) => {
     const draft = drafts[item.key] ?? '';
     const value =
       item.type === 'boolean'
@@ -289,12 +292,29 @@ export default function SettingsPage() {
         : item.type === 'integer' || item.type === 'number'
           ? Number(draft)
           : draft.trim();
-    try {
-      await dispatch(updateSetting({ key: item.key, value })).unwrap();
-      dispatch(toast(t('settings.saved'), 'success'));
-    } catch {
-      /* the slice keeps the row error */
-    }
+    const shown = item.type === 'boolean' ? (value ? t('app.yes') : t('app.no')) : String(value);
+    const run = async () => {
+      try {
+        await dispatch(updateSetting({ key: item.key, value })).unwrap();
+        dispatch(toast(t('settings.saved'), 'success'));
+      } catch {
+        /* the slice keeps the row error */
+      }
+    };
+    dispatch(
+      confirmAction(
+        {
+          title: t('settings.confirmSave'),
+          body: t('settings.confirmSaveBody', {
+            name: t(labelKey(item.key), { defaultValue: item.key }),
+            value: shown,
+          }),
+          confirmLabel: t('settings.save'),
+          tone: 'warning',
+        },
+        run,
+      ),
+    );
   };
 
   if (state.status === 'loading' && !state.items.length) return <div className="page"><Loading /></div>;
@@ -333,6 +353,13 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      {!canWrite ? (
+        <div className="notice" role="status">
+          <Icon name="lock" />
+          <span className="grow">{t('settings.readOnlyHint')}</span>
+        </div>
+      ) : null}
+
       {state.status === 'error' ? (
         <div className="notice notice--danger" role="alert">
           <span className="grow">{t('app.errorHint')}</span>
@@ -365,6 +392,7 @@ export default function SettingsPage() {
                     draft={drafts[item.key] ?? String(item.value ?? '')}
                     saving={state.savingKey === item.key}
                     error={state.rowErrors[item.key]}
+                    readOnly={!canWrite}
                     onChange={(value) => setDrafts((current) => ({ ...current, [item.key]: value }))}
                     onSave={() => save(item)}
                   />
