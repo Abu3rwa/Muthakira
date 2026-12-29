@@ -20,16 +20,29 @@ export const PAYMENT_TONES = {
   cancelled: 'neutral',
 };
 
-export const EXAM_STATUSES = ['draft', 'published', 'blocked'];
-export const EXAM_TONES = { draft: 'neutral', published: 'success', blocked: 'danger' };
+export const EXAM_STATUSES = ['draft', 'published', 'blocked', 'archived'];
+export const EXAM_TONES = { draft: 'neutral', published: 'success', blocked: 'danger', archived: 'info' };
 
 export const REPORT_STATUSES = ['open', 'resolved', 'dismissed'];
 export const REPORT_TONES = { open: 'warning', resolved: 'success', dismissed: 'neutral' };
 
-export const AI_REVIEW_STATUSES = ['pending', 'approved', 'rejected'];
-export const AI_REVIEW_TONES = { pending: 'warning', approved: 'success', rejected: 'danger' };
-export const AI_FEATURES = ['grading', 'generation', 'moderation', 'test'];
-export const AI_FEATURE_TONES = { grading: 'info', generation: 'success', moderation: 'warning', test: 'neutral' };
+export const AI_FEATURES = [
+  'grading',
+  'grading_batch_exercise',
+  'grading_batch_exam',
+  'generation',
+  'moderation',
+  'test',
+];
+export const AI_FEATURE_TONES = {
+  grading: 'info',
+  grading_batch_exercise: 'info',
+  grading_batch_exam: 'info',
+  generation: 'success',
+  moderation: 'warning',
+  receipt_extract: 'success',
+  test: 'neutral',
+};
 
 export const CHECKLIST_KEYS = ['amount_matches', 'date_recent', 'reference_matches', 'receiver_account_ours'];
 
@@ -76,7 +89,7 @@ export const AUDIT_ACTIONS = [
   'users.blocked',
   'users.unblocked',
   'reports.resolved',
-  'ai.review_resolved',
+  'exams.question_updated',
   'ai.test',
 ];
 

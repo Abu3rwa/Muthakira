@@ -10,19 +10,21 @@ import '../core/l10n/generated/app_localizations.dart';
 import '../core/l10n/locale_controller.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_controller.dart';
+import '../features/subjects/presentation/asset_scope.dart';
+import '../shared/widgets/offline_banner.dart';
 import 'app_router.dart';
 import 'app_services.dart';
 
-class MothakiraApp extends StatefulWidget {
-  const MothakiraApp({super.key, required this.services});
+class BakirApp extends StatefulWidget {
+  const BakirApp({super.key, required this.services});
 
   final AppServices services;
 
   @override
-  State<MothakiraApp> createState() => _MothakiraAppState();
+  State<BakirApp> createState() => _BakirAppState();
 }
 
-class _MothakiraAppState extends State<MothakiraApp> {
+class _BakirAppState extends State<BakirApp> {
   late final GoRouter _router = AppRouter.create(widget.services);
 
   @override
@@ -35,30 +37,41 @@ class _MothakiraAppState extends State<MothakiraApp> {
         ChangeNotifierProvider<ThemeController>.value(value: services.theme),
       ],
       child: ListenableBuilder(
-        listenable: Listenable.merge(<Listenable>[services.locale, services.theme]),
+        listenable: Listenable.merge(<Listenable>[
+          services.locale,
+          services.theme,
+        ]),
         builder: (BuildContext context, Widget? _) {
+          final bool naskh = services.locale.languageCode == 'ar';
           return Provider<Formatters>.value(
             value: Formatters(
               locale: services.locale.languageCode,
               digitStyle: services.theme.digitStyle,
             ),
-            child: MaterialApp.router(
-              onGenerateTitle: (BuildContext context) => AppLocalizations.of(context).appName,
-              theme: AppTheme.light(),
-              darkTheme: AppTheme.dark(),
-              themeMode: services.theme.themeMode,
-              locale: services.locale.locale,
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              routerConfig: _router,
-              builder: (BuildContext context, Widget? child) {
-                return MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(services.theme.textScale),
-                  ),
-                  child: child ?? const SizedBox.shrink(),
-                );
-              },
+            child: LibraryAssetScope(
+              downloads: services.studyDownloads,
+              child: MaterialApp.router(
+                debugShowCheckedModeBanner: false,
+                onGenerateTitle: (BuildContext context) =>
+                    AppLocalizations.of(context).appName,
+                theme: AppTheme.light(naskh: naskh),
+                darkTheme: AppTheme.dark(naskh: naskh),
+                themeMode: services.theme.themeMode,
+                locale: services.locale.locale,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                routerConfig: _router,
+                builder: (BuildContext context, Widget? child) {
+                  return MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(services.theme.textScale),
+                    ),
+                    child: OfflineBannerHost(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  );
+                },
+              ),
             ),
           );
         },

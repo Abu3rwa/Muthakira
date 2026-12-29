@@ -5,7 +5,11 @@ import '../../wallet/domain/entities.dart';
 import 'entities.dart';
 
 class SessionSnapshot {
-  const SessionSnapshot({required this.user, required this.profile, required this.wallet});
+  const SessionSnapshot({
+    required this.user,
+    required this.profile,
+    required this.wallet,
+  });
 
   final AppUser user;
   final StudentProfile profile;

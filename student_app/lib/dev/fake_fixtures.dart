@@ -128,7 +128,8 @@ FakeExam _science2023() => FakeExam(
     _stimulus(
       id: 'stim-sci-2023',
       title: 'الخلية',
-      text: 'الخلية هي الوحدة التركيبية والوظيفية للكائن الحي. تتكون من غشاء بلازمي '
+      text:
+          'الخلية هي الوحدة التركيبية والوظيفية للكائن الحي. تتكون من غشاء بلازمي '
           'وسيتوبلازم ونواة، وتحتوي على عضيات أهمها الميتوكوندريا المسؤولة عن إنتاج '
           'الطاقة. وتحصل الخلية على هذه الطاقة عن طريق التنفس الخلوي الذي يحتاج إلى '
           'الأكسجين والجلوكوز.',
@@ -172,7 +173,8 @@ FakeExam _science2023() => FakeExam(
       path: '1.3',
       parentId: 'q-sci-2023-1',
       type: 'fill_blank',
-      text: 'تُسمى العملية التي تنتقل بها الماء من التركيز العالي إلى المنخفض بـ ______.',
+      text:
+          'تُسمى العملية التي تنتقل بها الماء من التركيز العالي إلى المنخفض بـ ______.',
       access: 'free',
       key: <String>['الانتشار'],
       alternatives: const <String>['الانتشار البسيط'],
@@ -286,8 +288,16 @@ FakeExam _math2022() => FakeExam(
       parentId: 'q-math-2022-2',
       type: 'ordering',
       text: 'رتّب الخطوات الآتية لحل معادلة من الدرجة الأولى:',
-      options: const <String>['نسحب الحد المطلق', 'نقسم على معامل س', 'نتحقق من الحل'],
-      key: const <String>['نسحب الحد المطلق', 'نقسم على معامل س', 'نتحقق من الحل'],
+      options: const <String>[
+        'نسحب الحد المطلق',
+        'نقسم على معامل س',
+        'نتحقق من الحل',
+      ],
+      key: const <String>[
+        'نسحب الحد المطلق',
+        'نقسم على معامل س',
+        'نتحقق من الحل',
+      ],
       marks: 3,
     ),
     _q(
@@ -328,7 +338,8 @@ FakeExam _english2021() => FakeExam(
     _stimulus(
       id: 'stim-eng-2021',
       title: 'School Clubs',
-      text: 'Many schools have clubs. The English Club meets every Thursday. '
+      text:
+          'Many schools have clubs. The English Club meets every Thursday. '
           'Students join it to practise speaking and to read short stories. '
           'The club also helps new students make friends.',
     ),
@@ -350,7 +361,12 @@ FakeExam _english2021() => FakeExam(
       type: 'mcq',
       text: 'What is the main idea of the passage?',
       access: 'trial',
-      options: const <String>['School clubs', 'The Nile', 'City life', 'Sports'],
+      options: const <String>[
+        'School clubs',
+        'The Nile',
+        'City life',
+        'Sports',
+      ],
       key: 'أ',
       marks: 2,
     ),
@@ -419,7 +435,12 @@ FakeExam _arabic2022() => FakeExam(
       type: 'mcq',
       text: 'إعراب كلمة (العلمُ) في جملة: العلمُ نورٌ.',
       access: 'trial',
-      options: const <String>['مبتدأ مرفوع', 'خبر مرفوع', 'فاعل مرفوع', 'مفعول به'],
+      options: const <String>[
+        'مبتدأ مرفوع',
+        'خبر مرفوع',
+        'فاعل مرفوع',
+        'مفعول به',
+      ],
       key: 'أ',
       marks: 2,
       explanation: 'العلم مبتدأ مرفوع، ونور خبره.',
@@ -531,7 +552,12 @@ FakeExam _science2022() => FakeExam(
       type: 'mcq',
       text: 'الغاز الذي تحتاجه عملية التنفس الخلوي:',
       access: 'trial',
-      options: const <String>['الأكسجين', 'النيتروجين', 'ثاني أكسيد الكربون', 'الهيدروجين'],
+      options: const <String>[
+        'الأكسجين',
+        'النيتروجين',
+        'ثاني أكسيد الكربون',
+        'الهيدروجين',
+      ],
       key: 'أ',
       marks: 2,
     ),
@@ -561,7 +587,13 @@ FakeExam _science2022() => FakeExam(
   ],
 );
 
-Map<String, Object?> fakePackage(String id, String ar, String en, int credits, int price) => <String, Object?>{
+Map<String, Object?> fakePackage(
+  String id,
+  String ar,
+  String en,
+  int credits,
+  int price,
+) => <String, Object?>{
   'id': id,
   'name': <String, Object?>{'ar': ar, 'en': en},
   'credits': credits,

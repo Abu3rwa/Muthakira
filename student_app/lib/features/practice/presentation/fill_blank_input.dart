@@ -36,12 +36,16 @@ class _FillBlankInputState extends State<FillBlankInput> {
   void initState() {
     super.initState();
     final List<String> values = widget.initial is List
-        ? (widget.initial as List).map((Object? item) => item?.toString() ?? '').toList()
+        ? (widget.initial as List)
+              .map((Object? item) => item?.toString() ?? '')
+              .toList()
         : <String>[];
     final int markers = _marker.allMatches(widget.text).length;
     final int fields = markers > 0 ? markers : 1;
     for (var index = 0; index < fields; index += 1) {
-      _controllers.add(TextEditingController(text: index < values.length ? values[index] : ''));
+      _controllers.add(
+        TextEditingController(text: index < values.length ? values[index] : ''),
+      );
     }
   }
 
@@ -53,12 +57,16 @@ class _FillBlankInputState extends State<FillBlankInput> {
     super.dispose();
   }
 
-  void _emit() =>
-      widget.onChanged(_controllers.map((TextEditingController controller) => controller.text.trim()).toList());
+  void _emit() => widget.onChanged(
+    _controllers
+        .map((TextEditingController controller) => controller.text.trim())
+        .toList(),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle prompt = context.text.bodyLarge?.copyWith(height: 1.7) ?? const TextStyle();
+    final TextStyle prompt =
+        context.text.bodyLarge?.copyWith(height: 1.7) ?? const TextStyle();
     final TextDirection direction = contentDirection(widget.text);
     final List<String> parts = widget.text.split(_marker);
     if (parts.length == 1) {
@@ -81,7 +89,10 @@ class _FillBlankInputState extends State<FillBlankInput> {
             baseline: TextBaseline.alphabetic,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: SizedBox(width: 110, child: _field(context, index, prompt)),
+              child: SizedBox(
+                width: 110,
+                child: _field(context, index, prompt),
+              ),
             ),
           ),
         );
@@ -101,14 +112,21 @@ class _FillBlankInputState extends State<FillBlankInput> {
       textAlign: TextAlign.center,
       style: prompt.copyWith(
         fontWeight: FontWeight.w600,
-        color: widget.enabled ? context.scheme.primary : context.scheme.onSurfaceVariant,
+        color: widget.enabled
+            ? context.scheme.primary
+            : context.scheme.onSurfaceVariant,
       ),
-      textInputAction: index == _controllers.length - 1 ? TextInputAction.done : TextInputAction.next,
+      textInputAction: index == _controllers.length - 1
+          ? TextInputAction.done
+          : TextInputAction.next,
       onChanged: (_) => _emit(),
       decoration: const InputDecoration(
         isDense: true,
         hintText: '…',
-        contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.xs,
+          vertical: AppSpacing.xxs,
+        ),
         border: UnderlineInputBorder(),
       ),
     );

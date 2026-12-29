@@ -149,10 +149,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       verify(() => payments.createRequest('starter')).called(1);
-      expect(
-        router.state.uri.path,
-        Routes.payment('payment-1'),
-      );
+      expect(router.state.uri.path, Routes.payment('payment-1'));
       expect(find.text('Payment payment-1'), findsOneWidget);
     });
   }

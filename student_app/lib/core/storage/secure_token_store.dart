@@ -8,7 +8,11 @@ import '../config/constants.dart';
 
 class TokenStore {
   TokenStore({FlutterSecureStorage? storage})
-    : _storage = storage ?? const FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          );
 
   final FlutterSecureStorage _storage;
 
@@ -36,7 +40,10 @@ class TokenStore {
     return _refreshToken = await _storage.read(key: StorageKeys.refreshToken);
   }
 
-  Future<void> save({required String accessToken, required String refreshToken}) async {
+  Future<void> save({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
     _accessToken = accessToken;
     _refreshToken = refreshToken;
     await _storage.write(key: StorageKeys.accessToken, value: accessToken);

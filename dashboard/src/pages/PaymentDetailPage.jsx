@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../app/hooks.js';
+import { can } from '../app/permissions.js';
 import { approvePayment, fetchPayment, rejectPayment } from '../features/payments/paymentsSlice.js';
 import { confirmAction, toast } from '../app/feedback.js';
 import { CHECKLIST_KEYS, PAYMENT_TONES, REVIEWABLE_STATUSES } from '../lib/constants.js';
@@ -30,6 +31,8 @@ export default function PaymentDetailPage() {
   const navigate = useNavigate();
   const detail = useAppSelector((state) => state.payments.detail);
   const payment = detail.byId[id];
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const canReview = can(role, 'payments.review');
   const [checklist, setChecklist] = useState(emptyChecklist);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -44,6 +47,14 @@ export default function PaymentDetailPage() {
     setReason('');
     setReasonError(null);
   }, [id]);
+
+  // Saved review progress comes back with the detail so a second reviewer
+  // does not start over after a refresh.
+  const savedChecklist = payment?.checklist;
+  useEffect(() => {
+    if (!savedChecklist) return;
+    setChecklist({ ...emptyChecklist(), ...savedChecklist });
+  }, [savedChecklist]);
 
   if (detail.status === 'loading' && !payment) return <div className="page"><Loading /></div>;
 
@@ -63,7 +74,8 @@ export default function PaymentDetailPage() {
 
   if (!payment) return <div className="page"><Loading /></div>;
 
-  const reviewable = REVIEWABLE_STATUSES.includes(payment.status);
+  const statusReviewable = REVIEWABLE_STATUSES.includes(payment.status);
+  const reviewable = canReview && statusReviewable;
   const complete = CHECKLIST_KEYS.every((key) => checklist[key] === true);
   const account = payment.receiving_account || payment.bank?.account_number || '';
   const hintValues = {
@@ -239,7 +251,11 @@ export default function PaymentDetailPage() {
             </div>
             <div className="card__body stack">
               <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-                {reviewable ? t('payments.checklistHint') : t('payments.notReviewable')}
+                {statusReviewable && !canReview
+                  ? t('payments.reviewForbidden')
+                  : reviewable
+                    ? t('payments.checklistHint')
+                    : t('payments.notReviewable')}
               </p>
 
               <InlineError error={detail.error} />

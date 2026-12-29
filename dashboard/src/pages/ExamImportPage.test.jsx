@@ -19,6 +19,9 @@ const EXAMS_CSV =
   '2026-ar-math,ar,math,grade9,2026,first,امتحان الرياضيات\n';
 const QUESTIONS_CSV =
   'exam_key,path,type,marks,prompt_ar\n' + '2026-ar-math,q1,mcq,1,ما هو ناتج ٢ + ٢؟\n';
+const FIGURES_CSV =
+  'figure_key,subject,format,content\n' +
+  'ruler-markings,math,svg,"<svg viewBox=""0 0 10 10""><rect width=""10"" height=""10""/></svg>"\n';
 
 const csvFile = (name, text) => new File([text], name, { type: 'text/csv' });
 
@@ -66,6 +69,17 @@ beforeEach(async () => {
 });
 
 describe('ExamImportPage', () => {
+  it('clears the native file input so the same file can be picked again', async () => {
+    stubFetch(() => jsonResponse({ items: [], total: 0 }));
+    renderImport();
+
+    const input = screen.getByLabelText('exams.csv');
+    await userEvent.upload(input, csvFile('exams.csv', EXAMS_CSV));
+
+    await waitFor(() => expect(screen.getAllByText('exams.csv').length).toBeGreaterThan(1));
+    expect(input.value).toBe('');
+  });
+
   it('offers the three sample CSV files for download', async () => {
     stubFetch(() => jsonResponse({}));
     renderImport();
@@ -211,5 +225,66 @@ describe('ExamImportPage', () => {
     expect(await screen.findByText('Choose a .csv file.')).toBeInTheDocument();
     expect(validateButton()).toBeDisabled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends figures with the bundle when figures.csv is chosen and omits the field otherwise', async () => {
+    const fetchMock = stubFetch(() => jsonResponse({ warnings: [], exams: [paper()], figures: [] }));
+    renderImport();
+    await pickBothFiles();
+
+    await userEvent.click(validateButton());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(bodyOf(fetchMock.mock.calls[0])).toEqual({
+      exams: EXAMS_CSV,
+      questions: QUESTIONS_CSV,
+      dryRun: true,
+    });
+
+    await userEvent.upload(document.getElementById('file-figures'), csvFile('figures.csv', FIGURES_CSV));
+    await waitFor(() => expect(validateButton()).toBeEnabled());
+    await userEvent.click(validateButton());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(bodyOf(fetchMock.mock.calls[1])).toEqual({
+      exams: EXAMS_CSV,
+      questions: QUESTIONS_CSV,
+      figures: FIGURES_CSV,
+      dryRun: true,
+    });
+  });
+
+  it('validates and applies a standalone figures.csv against the figures endpoint', async () => {
+    const fetchMock = stubFetch(() =>
+      jsonResponse({
+        warnings: [],
+        figures: [
+          {
+            figure_key: 'ruler-markings',
+            subject: 'math',
+            action: 'created',
+            content_version: 1,
+          },
+        ],
+      }),
+    );
+    renderImport();
+
+    await userEvent.upload(
+      document.getElementById('file-figures-library'),
+      csvFile('figures.csv', FIGURES_CSV),
+    );
+    const check = await screen.findByRole('button', { name: 'Validate figures' });
+    await waitFor(() => expect(check).toBeEnabled());
+    await userEvent.click(check);
+
+    expect(await screen.findByText('ruler-markings')).toBeInTheDocument();
+    const apply = screen.getByRole('button', { name: 'Import figures' });
+    await waitFor(() => expect(apply).toBeEnabled());
+    await userEvent.click(apply);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(urlOf(fetchMock.mock.calls[0])).toBe('/api/v1/admin/figures/import');
+    expect(bodyOf(fetchMock.mock.calls[0])).toEqual({ text: FIGURES_CSV, dryRun: true });
+    expect(bodyOf(fetchMock.mock.calls[1])).toEqual({ text: FIGURES_CSV, dryRun: false });
   });
 });

@@ -1,0 +1,56 @@
+{
+  "content_version": 2,
+  "external_id": "synthetic-rich-fixture",
+  "name": "درس شامل تجريبي",
+  "source_refs": [
+    { "id": "source-page-12", "source_id": "source-synthetic", "relation": "explanation", "printed_page_start": "12", "printed_page_end": "12" }
+  ],
+  "parts": [
+    {
+      "id": "section-explanation",
+      "role": "explanation",
+      "heading": "الشرح",
+      "heading_level": 2,
+      "kinds": ["formula"],
+      "language": "ar",
+      "source_ref_ids": ["source-page-12"],
+      "page_start": 12,
+      "page_end": 13,
+      "blocks": [
+        {
+          "id": "block-text",
+          "language": "ar",
+          "direction": "auto",
+          "source_ref_ids": ["source-page-12"],
+          "type": "text",
+          "data": {
+            "text": {
+              "text": "نص تعليمي مع كلمة مهمة.",
+              "runs": [
+                { "text": "نص تعليمي مع كلمة ", "marks": [] },
+                { "text": "مهمة", "marks": ["strong"] },
+                { "text": ".", "marks": [] }
+              ]
+            }
+          }
+        },
+        { "id": "block-math", "type": "math", "data": { "tex": "M = \\frac{I}{A}", "plain_text": "M equals I divided by A", "display": "block" } },
+        { "id": "block-callout", "type": "callout", "data": { "tone": "note", "blocks": [{ "id": "block-callout-text", "type": "text", "data": { "text": "ملاحظة داخل التنبيه." } }] } },
+        { "id": "block-annotated", "type": "annotated_text", "data": { "text": "جاء الطالبُ.", "annotations": [{ "id": "annotation-1", "start": 4, "end": 11, "category": "parsing", "label": "فاعل", "explanation": "فاعل مرفوع.", "quote": "الطالبُ" }], "presentation": "inline" } },
+        { "id": "block-footnotes", "type": "footnotes", "data": { "notes": [{ "id": "note-1", "label": "*", "text": "حاشية." }] } },
+        { "id": "block-glossary", "type": "glossary", "data": { "presentation": "entries", "entries": [{ "id": "term-1", "term": "المقياس", "meaning": "نسبة مقارنة" }] } },
+        { "id": "block-source-link", "type": "source_link", "data": { "label": "ارجع إلى المصدر", "target": { "kind": "source_page", "source_id": "source-synthetic", "printed_label": "12" } } },
+        { "id": "block-layout", "type": "layout", "data": { "variant": "paired", "primary": [{ "id": "layout-primary", "type": "text", "data": { "text": "النص الأصلي" } }], "secondary": [{ "id": "layout-secondary", "type": "text", "data": { "text": "الترجمة" } }] } }
+      ]
+    },
+    {
+      "id": "section-example",
+      "role": "example",
+      "heading": "مثال",
+      "blocks": [
+        { "id": "block-worked", "type": "worked_example", "data": { "variant": "solution", "problem": [{ "id": "worked-problem", "type": "text", "data": { "text": "أوجد المقياس." } }], "steps": [{ "id": "worked-step", "blocks": [{ "id": "worked-math", "type": "math", "data": { "tex": "M = 1000", "plain_text": "M equals one thousand", "display": "block" } }] }], "conclusion": [{ "id": "worked-conclusion", "type": "text", "data": { "text": "المقياس 1000." } }] } },
+        { "id": "block-image", "type": "image", "data": { "asset_id": "asset-one", "alt": "رسم توضيحي", "purpose": "figure", "hotspots": [{ "id": "hotspot-one", "label": "موضع", "description": "وصف الموضع", "x": 0.5, "y": 0.5, "target_block_id": "block-text" }] } }
+      ]
+    }
+  ]
+}

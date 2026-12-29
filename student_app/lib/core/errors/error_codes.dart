@@ -32,7 +32,8 @@ class ErrorCodes {
   static const String answerNotFound = 'ANSWER_NOT_FOUND';
   static const String duplicateValue = 'DUPLICATE_VALUE';
   static const String packageNotFound = 'PACKAGE_NOT_FOUND';
-  static const String paymentAccountNotConfigured = 'PAYMENT_ACCOUNT_NOT_CONFIGURED';
+  static const String paymentAccountNotConfigured =
+      'PAYMENT_ACCOUNT_NOT_CONFIGURED';
   static const String tooManyOpenPayments = 'TOO_MANY_OPEN_PAYMENTS';
   static const String paymentAmountsExhausted = 'PAYMENT_AMOUNTS_EXHAUSTED';
   static const String paymentRequestNotFound = 'PAYMENT_REQUEST_NOT_FOUND';
@@ -56,10 +57,24 @@ class ErrorCodes {
   static const String aiTimeout = 'AI_TIMEOUT';
   static const String aiUpstreamError = 'AI_UPSTREAM_ERROR';
   static const String notAiMarkable = 'NOT_AI_MARKABLE';
+  static const String notMarkingReady = 'NOT_MARKING_READY';
+  static const String notSelfMarkable = 'NOT_SELF_MARKABLE';
   static const String answerAlreadyMarked = 'ANSWER_ALREADY_MARKED';
-  static const String reviewAlreadyPending = 'REVIEW_ALREADY_PENDING';
   static const String aiInFlight = 'AI_IN_FLIGHT';
+  static const String consentRequired = 'CONSENT_REQUIRED';
+  static const String consentRenewalRequired = 'CONSENT_RENEWAL_REQUIRED';
   static const String emptyAnswer = 'EMPTY_ANSWER';
+  static const String lessonHasNoExercises = 'LESSON_HAS_NO_EXERCISES';
+  static const String lessonExercisesNotFound = 'LESSON_EXERCISES_NOT_FOUND';
+  static const String exerciseNotFound = 'EXERCISE_NOT_FOUND';
+  static const String exerciseAnswerMarked = 'EXERCISE_ANSWER_MARKED';
+  static const String exerciseAlreadyMarked = 'EXERCISE_ALREADY_MARKED';
+  static const String exerciseNotMarked = 'EXERCISE_NOT_MARKED';
+  static const String modelAnswerUnavailable = 'MODEL_ANSWER_UNAVAILABLE';
+  static const String aiMarkingConsentRequired = 'AI_MARKING_CONSENT_REQUIRED';
+  static const String aiMarkingRenewalRequired =
+      'AI_MARKING_CONSENT_RENEWAL_REQUIRED';
+  static const String aiCheckUnavailable = 'AI_CHECK_UNAVAILABLE';
   static const String classLevelRequired = 'CLASS_LEVEL_REQUIRED';
   static const String materialRequired = 'MATERIAL_REQUIRED';
   static const String materialNotFound = 'MATERIAL_NOT_FOUND';
@@ -72,6 +87,28 @@ class ErrorCodes {
   static const String materialUploadFailed = 'MATERIAL_UPLOAD_FAILED';
   static const String materialFieldInvalid = 'MATERIAL_FIELD_INVALID';
   static const String generationJobNotFound = 'JOB_NOT_FOUND';
+  static const String activityNotFound = 'SIMULATION_NOT_FOUND';
+  static const String activityHtmlTooLarge = 'SIMULATION_HTML_TOO_LARGE';
+  static const String activityAttemptNotFound = 'SIMULATION_ATTEMPT_NOT_FOUND';
+  static const String activityAttemptClosed = 'SIMULATION_ATTEMPT_CLOSED';
+  static const String activityStateTooLarge = 'SIMULATION_STATE_TOO_LARGE';
+  static const String activityLocked = 'ACTIVITY_LOCKED';
+  static const String activityExpired = 'ACTIVITY_EXPIRED';
+  static const String activityOtherDevice = 'ACTIVITY_OTHER_DEVICE';
+  static const String activityUnavailable = 'ACTIVITY_UNAVAILABLE';
+  static const String activityPriceChanged = 'ACTIVITY_PRICE_CHANGED';
+  static const String activityNotOnSale = 'ACTIVITY_NOT_ON_SALE';
+  static const String activityDeviceRequired = 'ACTIVITY_DEVICE_REQUIRED';
+  static const String activityDeviceUnsupported = 'ACTIVITY_DEVICE_UNSUPPORTED';
+  static const String activityDeviceProofRequired =
+      'ACTIVITY_DEVICE_PROOF_REQUIRED';
+  static const String activityDeviceProofInvalid = 'ACTIVITY_DEVICE_PROOF_INVALID';
+  static const String activityDeviceProofExpired = 'ACTIVITY_DEVICE_PROOF_EXPIRED';
+  static const String activityDeviceUnknown = 'ACTIVITY_DEVICE_UNKNOWN';
+  static const String activityDeviceNotActivated =
+      'ACTIVITY_DEVICE_NOT_ACTIVATED';
+  static const String activityOperationInvalid = 'ACTIVITY_OPERATION_KEY_INVALID';
+  static const String activityPurchaseNotFound = 'ACTIVITY_PURCHASE_NOT_FOUND';
   static const String studentOnly = 'STUDENT_ONLY';
   static const String roleForbidden = 'ROLE_FORBIDDEN';
   static const String reportAlreadyOpen = 'REPORT_ALREADY_OPEN';

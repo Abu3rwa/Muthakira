@@ -45,13 +45,17 @@ class PresetPicker extends StatefulWidget {
 }
 
 class _PresetPickerState extends State<PresetPicker> {
-  late final TextEditingController _other = TextEditingController(text: _initialOtherText());
+  late final TextEditingController _other = TextEditingController(
+    text: _initialOtherText(),
+  );
   late String? _selected = _initialSelection();
 
   String _initialOtherText() {
     final String? initial = widget.initialValue;
     if (initial == null || initial.isEmpty) return '';
-    return widget.options.any((ChoiceOption o) => o.value == initial) ? '' : initial;
+    return widget.options.any((ChoiceOption o) => o.value == initial)
+        ? ''
+        : initial;
   }
 
   String? _initialSelection() {
@@ -86,11 +90,20 @@ class _PresetPickerState extends State<PresetPicker> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final List<DropdownMenuItem<String>> items = <DropdownMenuItem<String>>[
       if (widget.noneLabel != null)
-        DropdownMenuItem<String>(value: PresetPicker.noneSentinel, child: Text(widget.noneLabel!)),
+        DropdownMenuItem<String>(
+          value: PresetPicker.noneSentinel,
+          child: Text(widget.noneLabel!),
+        ),
       for (final ChoiceOption option in widget.options)
-        DropdownMenuItem<String>(value: option.value, child: Text(option.label)),
+        DropdownMenuItem<String>(
+          value: option.value,
+          child: Text(option.label),
+        ),
       if (widget.otherLabel != null)
-        DropdownMenuItem<String>(value: PresetPicker.otherSentinel, child: Text(widget.otherLabel!)),
+        DropdownMenuItem<String>(
+          value: PresetPicker.otherSentinel,
+          child: Text(widget.otherLabel!),
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

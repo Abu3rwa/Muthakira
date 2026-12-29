@@ -50,6 +50,7 @@ export default function ReportsPage() {
     event.preventDefault();
     if (!review) return;
     const trimmed = note.trim();
+    const failed = [];
     let done = 0;
     for (const id of review.ids) {
       try {
@@ -58,13 +59,17 @@ export default function ReportsPage() {
         ).unwrap();
         done += 1;
       } catch {
-        break;
+        failed.push(id);
       }
     }
     if (done) {
       dispatch(toast(done === 1 ? t('reports.done') : t('reports.bulkDone', { count: done }), 'success'));
-      closeReview();
     }
+    if (failed.length) {
+      setReview({ ...review, ids: failed, failed: failed.length, total: review.ids.length });
+      return;
+    }
+    closeReview();
   };
 
   const columns = [
@@ -76,20 +81,30 @@ export default function ReportsPage() {
     {
       key: 'question',
       label: t('reports.question'),
-      render: (row) => (
-        <span className="stack stack--tight" style={{ gap: 0 }}>
-          <Ltr className="mono">{row.question?.path ?? '—'}</Ltr>
-          <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
-            {t(`questionType.${row.question?.type}`, { defaultValue: row.question?.type ?? '' })}
+      render: (row) =>
+        row.kind === 'lesson' ? (
+          <span className="stack stack--tight" style={{ gap: 0 }}>
+            <span className="clamp-2">{row.exercise?.text ?? t('reports.question')}</span>
+            <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+              {row.answer?.awarded_marks ?? '—'} / {row.exercise?.marks ?? '—'}
+            </span>
           </span>
-        </span>
-      ),
+        ) : (
+          <span className="stack stack--tight" style={{ gap: 0 }}>
+            <Ltr className="mono">{row.question?.path ?? '—'}</Ltr>
+            <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+              {t(`questionType.${row.question?.type}`, { defaultValue: row.question?.type ?? '' })}
+            </span>
+          </span>
+        ),
     },
     {
       key: 'exam',
       label: t('reports.exam'),
       render: (row) =>
-        row.exam?.id ? (
+        row.kind === 'lesson' ? (
+          <span className="muted">{row.lesson?.name ?? '—'}</span>
+        ) : row.exam?.id ? (
           <Link
             to={`/exams/${row.exam.id}`}
             className="mono ltr"
@@ -280,6 +295,14 @@ export default function ReportsPage() {
         >
           <form id="report-review-form" onSubmit={submitReview} noValidate className="stack">
             <InlineError error={state.saveError} />
+            {review.failed ? (
+              <div className="notice notice--warning" role="alert">
+                <Icon name="alert" />
+                <span className="grow">
+                  {t('reports.bulkPartial', { count: review.failed, total: review.total ?? review.ids.length })}
+                </span>
+              </div>
+            ) : null}
             <Field label={t('reports.note')} htmlFor="report-note">
               <textarea
                 id="report-note"

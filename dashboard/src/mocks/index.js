@@ -67,7 +67,7 @@ const examDetail = (exam) => ({
   unpublished_at: exam.unpublished_at,
   blocked_at: exam.blocked_at,
   stimuli: exam.stimuli,
-  questions: exam.questions,
+  questions: exam.questions.map((question) => ({ ...question, rubric_problems: rubricProblems(question) })),
 });
 
 const userRow = (user) => ({
@@ -229,6 +229,59 @@ const QUESTION_TYPES = new Set([
   'short_answer', 'essay',
 ]);
 
+const needsRubric = (question) => {
+  const method = question.marking_method ?? null;
+  if (method === 'ai_rubric') return true;
+  if (question.type === 'short_answer' || question.type === 'essay') return true;
+  return question.type === 'language_analysis' && method === 'self_mark';
+};
+
+function parseRubricCell(raw) {
+  const value = String(raw ?? '').trim();
+  if (!value.startsWith('{')) return { criteria: [], version: null, kind: null };
+  try {
+    const parsed = JSON.parse(value);
+    return {
+      criteria: Array.isArray(parsed.criteria) ? parsed.criteria : [],
+      version: parsed.version ?? null,
+      kind: parsed.kind ?? null,
+    };
+  } catch {
+    return { criteria: [], version: null, kind: null };
+  }
+}
+
+function rubricProblems(question) {
+  if (!needsRubric(question)) return [];
+  const problems = [];
+  const criteria = question.criteria ?? [];
+  if (!criteria.length) problems.push('A rubric with at least one criterion is required');
+  if (!String(question.model_answer ?? '').trim()) problems.push('A model answer is required');
+  const kind = question.rubric_kind ?? (question.type === 'essay' ? 'writing' : 'points');
+  if (criteria.length && question.rubric_version !== 1) {
+    problems.push('The rubric needs version 1 scoring guidance; re-save it in the rubric editor');
+  }
+  criteria.forEach((criterion, index) => {
+    const label = `Criterion ${index + 1}`;
+    if (!String(criterion.text ?? '').trim()) problems.push(`${label}: text is required`);
+    if (!(criterion.marks > 0)) problems.push(`${label}: marks must be greater than zero`);
+    if (kind === 'writing') {
+      for (const field of ['full_credit', 'partial_credit', 'zero_credit']) {
+        if (!String(criterion[field] ?? '').trim()) problems.push(`${label}: ${field} is required`);
+      }
+    } else if (!(criterion.required_points ?? []).length) {
+      problems.push(`${label}: required_points is required`);
+    }
+  });
+  if (criteria.length) {
+    const sum = criteria.reduce((total, criterion) => total + (Number(criterion.marks) || 0), 0);
+    if (Math.abs(sum - question.marks) > 0.01) {
+      problems.push(`Criterion marks add up to ${sum} but the question is worth ${question.marks}`);
+    }
+  }
+  return problems;
+}
+
 function runImport(body) {
   const errors = [];
   const warnings = [];
@@ -287,6 +340,42 @@ function runImport(body) {
     if (row.marks !== '' && Number.isNaN(Number(row.marks))) {
       errors.push({ file: 'questions.csv', line, field: 'marks', message: `marks must be a number (got "${row.marks}")` });
     }
+    const rubricRaw = String(row.criteria ?? '').trim();
+    if (rubricRaw) {
+      if (!rubricRaw.startsWith('{')) {
+        errors.push({
+          file: 'questions.csv',
+          line,
+          field: 'criteria',
+          message: 'The criteria column takes one JSON rubric object, not "text::marks"',
+        });
+      } else {
+        let parsed = null;
+        try {
+          parsed = JSON.parse(rubricRaw);
+        } catch {
+          errors.push({ file: 'questions.csv', line, field: 'criteria', message: 'The criteria cell is not valid JSON' });
+        }
+        if (parsed) {
+          if (parsed.version !== 1) {
+            errors.push({ file: 'questions.csv', line, field: 'criteria', message: 'The rubric version must be 1' });
+          }
+          const list = Array.isArray(parsed.criteria) ? parsed.criteria : [];
+          if (!list.length) {
+            errors.push({ file: 'questions.csv', line, field: 'criteria', message: 'The rubric needs at least one criterion' });
+          }
+          const sum = list.reduce((total, criterion) => total + (Number(criterion.marks) || 0), 0);
+          if (row.marks !== '' && Math.abs(sum - Number(row.marks)) > 0.01) {
+            errors.push({
+              file: 'questions.csv',
+              line,
+              field: 'criteria',
+              message: `Criterion marks add up to ${sum} but the question is worth ${row.marks}`,
+            });
+          }
+        }
+      }
+    }
     const path = `${row.exam_key}/${row.path}`;
     if (seenPaths.has(path)) {
       errors.push({ file: 'questions.csv', line, field: 'path', message: `Duplicate path "${row.path}" in ${row.exam_key}` });
@@ -336,6 +425,7 @@ function runImport(body) {
       const parentPath = row.path.includes('.') ? row.path.split('.').slice(0, -1).join('.') : null;
       const parent = parentPath ? byPath.get(parentPath) : null;
       const isContainer = row.type === 'container';
+      const rubric = parseRubricCell(row.criteria);
       return {
         id: `${id}q${index + 1}`,
         parent_id: parent?.id ?? null,
@@ -355,7 +445,10 @@ function runImport(body) {
         children_count: rows.filter((child) => child.path.startsWith(`${row.path}.`)).length,
         key: row.key ? (row.key.includes('|') ? row.key.split('|') : row.key) : null,
         accepted_alternatives: (row.accepted_alternatives ?? '').split('|').filter(Boolean),
-        criteria: [],
+        criteria: rubric.criteria,
+        rubric_version: rubric.version,
+        rubric_kind: rubric.kind,
+        content_version: 1,
         model_answer: row.model_answer || null,
         explanation: row.explanation || null,
         key_raw: row.key || null,
@@ -644,6 +737,60 @@ async function route(method, path, query, body, headers) {
     return json(200, paginate(rows.map((exam) => examSummary(exam)), query));
   }
 
+  const questionMatch = path.match(/^\/admin\/exams\/([^/]+)\/questions\/([^/]+)$/);
+  if (questionMatch && method === 'PATCH') {
+    allow(user, ['owner', 'content_editor']);
+    const exam = state.exams.find((row) => row.id === questionMatch[1]);
+    if (!exam) throw new HttpError(404, 'EXAM_NOT_FOUND', 'Paper not found');
+    const question = exam.questions.find((row) => row.id === questionMatch[2]);
+    if (!question) throw new HttpError(404, 'QUESTION_NOT_FOUND', 'Question not found');
+    if (question.is_container) throw new HttpError(422, 'QUESTION_NOT_EDITABLE', 'Containers cannot be edited');
+    if (body.expectedVersion !== (question.content_version ?? 1)) {
+      throw new HttpError(409, 'QUESTION_VERSION_CONFLICT', 'This question was changed elsewhere; reload it');
+    }
+
+    const before = { text: question.text, marks: question.marks, content_version: question.content_version ?? 1 };
+    const next = {
+      ...question,
+      ...('text' in body ? { text: String(body.text ?? '').trim() } : {}),
+      ...('marks' in body ? { marks: Number(body.marks) } : {}),
+      ...('modelAnswer' in body ? { model_answer: body.modelAnswer || null } : {}),
+      ...('explanation' in body ? { explanation: body.explanation || null } : {}),
+    };
+    if (body.rubric) {
+      const kind = next.type === 'essay' ? 'writing' : 'points';
+      const problems = [];
+      if (body.rubric.version !== 1) problems.push('The rubric version must be 1');
+      if (body.rubric.kind !== kind) problems.push(`This question needs the "${kind}" rubric kind`);
+      const list = Array.isArray(body.rubric.criteria) ? body.rubric.criteria : [];
+      if (!list.length) problems.push('The rubric needs at least one criterion');
+      const sum = list.reduce((total, criterion) => total + (Number(criterion.marks) || 0), 0);
+      if (Math.abs(sum - next.marks) > 0.01) {
+        problems.push(`Criterion marks add up to ${sum} but the question is worth ${next.marks}`);
+      }
+      if (problems.length) throw new HttpError(422, 'RUBRIC_INVALID', 'The rubric is not valid', { problems });
+      next.criteria = list;
+      next.rubric_version = body.rubric.version;
+      next.rubric_kind = body.rubric.kind;
+    }
+    if (exam.status === 'published' && needsRubric(next) && rubricProblems(next).length) {
+      throw new HttpError(422, 'RUBRIC_NOT_READY', 'This published question is missing marking guidance', {
+        problems: rubricProblems(next),
+      });
+    }
+
+    Object.assign(question, next);
+    question.content_version = (question.content_version ?? 1) + 1;
+    question.updated_at = new Date().toISOString();
+    exam.total_marks = exam.questions.filter((row) => !row.is_container).reduce((total, row) => total + row.marks, 0);
+    exam.updated_at = new Date().toISOString();
+    record(user, 'exams.question_updated', 'exam', exam.id, before, {
+      content_version: question.content_version,
+      total_marks: exam.total_marks,
+    });
+    return json(200, { question: { ...question, rubric_problems: rubricProblems(question) }, total_marks: exam.total_marks });
+  }
+
   const examMatch = path.match(/^\/admin\/exams\/([^/]+)(\/publish|\/unpublish|\/block|\/config)?$/);
   if (examMatch) {
     allow(user, ['owner', 'content_editor']);
@@ -842,6 +989,51 @@ async function route(method, path, query, body, headers) {
     report.resolved_by = user.id;
     record(user, 'reports.resolved', 'question_report', report.id, before, { status: report.status });
     return json(200, report);
+  }
+
+  if (path === '/admin/ai/usage' && method === 'GET') {
+    allow(user, ['owner', 'content_editor']);
+    const feature = query.get('feature');
+    const rows = state.aiUsage.filter((row) => !feature || row.feature === feature);
+    const summary = {
+      month: new Date().toISOString().slice(0, 7),
+      enabled: true,
+      configured: true,
+      model: 'mock-grading-model',
+      budget_usd: 50,
+      spend_usd: Math.round(rows.reduce((sum, row) => sum + row.cost_usd, 0) * 1e6) / 1e6,
+      remaining_usd: Math.round((50 - rows.reduce((sum, row) => sum + row.cost_usd, 0)) * 1e6) / 1e6,
+      calls: rows.length,
+      failed_calls: rows.filter((row) => row.status === 'failed').length,
+      credits_charged: rows.reduce((sum, row) => sum + row.credits_charged, 0),
+      input_tokens: rows.reduce((sum, row) => sum + row.input_tokens, 0),
+      output_tokens: rows.reduce((sum, row) => sum + row.output_tokens, 0),
+      by_feature: Object.values(
+        rows.reduce((acc, row) => {
+          const current = acc[row.feature] ?? { feature: row.feature, calls: 0, spend_usd: 0, credits: 0 };
+          current.calls += 1;
+          current.spend_usd += row.cost_usd;
+          current.credits += row.credits_charged;
+          acc[row.feature] = current;
+          return acc;
+        }, {}),
+      ),
+    };
+    return json(200, { summary, ...paginate(rows, query) });
+  }
+
+  if (path === '/admin/ai/test' && method === 'POST') {
+    allow(user, ['owner']);
+    return json(200, {
+      configured: true,
+      enabled: true,
+      model: 'mock-grading-model',
+      base_url: 'https://mock.invalid/v1',
+      ok: true,
+      latency_ms: 412,
+      code: null,
+      error: null,
+    });
   }
 
   throw new HttpError(404, 'NOT_FOUND', `No mock handler for ${method} ${path}`);

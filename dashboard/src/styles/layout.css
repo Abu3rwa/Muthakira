@@ -29,7 +29,8 @@
     linear-gradient(180deg, var(--ink-900) 0%, var(--ink-950) 62%, #061a19 100%);
   border-inline-end: 1px solid #06201f;
   overflow-y: auto;
-  z-index: var(--z-topbar);
+  /* was var(--z-topbar); the drawer scrim must never cover the panel itself */
+  z-index: var(--z-drawer-panel);
 }
 
 .sidebar__brand {
@@ -509,7 +510,8 @@
     width: min(280px, 84vw);
     transform: translateX(var(--sidebar-offset, -100%));
     transition: transform var(--normal) var(--ease);
-    z-index: var(--z-drawer);
+    /* Above the scrim (--z-drawer) or the overlay swallows every nav tap. */
+    z-index: var(--z-drawer-panel);
   }
 
   [dir='rtl'] .sidebar {

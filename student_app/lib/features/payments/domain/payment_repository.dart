@@ -18,7 +18,10 @@ abstract interface class PaymentRepository {
   /// Poll after an upload until [ReceiptFile.extraction] is no longer pending.
   Future<ReceiptFile> receiptStatus(String id);
 
-  Future<PaymentRequest> submitReceipt(String requestId, PaymentSubmission submission);
+  Future<PaymentRequest> submitReceipt(
+    String requestId,
+    PaymentSubmission submission,
+  );
 
   Future<Uint8List> receiptBytes(String receiptId);
 }

@@ -17,16 +17,17 @@ class ExamFilter {
   final String? session;
   final int? examYear;
 
-  Map<String, dynamic> toQuery({required int limit, required int skip}) => <String, dynamic>{
-    if (language != null) 'language': language,
-    if (subject != null) 'subject': subject,
-    if (classLevel != null) 'class_level': classLevel,
-    if (stream != null) 'stream': stream,
-    if (session != null) 'session': session,
-    if (examYear != null) 'exam_year': examYear,
-    'limit': limit,
-    'skip': skip,
-  };
+  Map<String, dynamic> toQuery({required int limit, required int skip}) =>
+      <String, dynamic>{
+        if (language != null) 'language': language,
+        if (subject != null) 'subject': subject,
+        if (classLevel != null) 'class_level': classLevel,
+        if (stream != null) 'stream': stream,
+        if (session != null) 'session': session,
+        if (examYear != null) 'exam_year': examYear,
+        'limit': limit,
+        'skip': skip,
+      };
 
   ExamFilter copyWith({
     String? language,
@@ -52,11 +53,20 @@ class ExamFilter {
   }
 
   bool get isEmpty =>
-      subject == null && classLevel == null && stream == null && session == null && examYear == null;
+      subject == null &&
+      classLevel == null &&
+      stream == null &&
+      session == null &&
+      examYear == null;
 }
 
 class ExamPage {
-  const ExamPage({required this.items, required this.total, required this.limit, required this.skip});
+  const ExamPage({
+    required this.items,
+    required this.total,
+    required this.limit,
+    required this.skip,
+  });
 
   final List<ExamSummary> items;
   final int total;
@@ -67,7 +77,11 @@ class ExamPage {
 }
 
 class UnlockedExam {
-  const UnlockedExam({required this.examId, required this.creditsSpent, this.unlockedAt});
+  const UnlockedExam({
+    required this.examId,
+    required this.creditsSpent,
+    this.unlockedAt,
+  });
 
   final String examId;
   final int creditsSpent;
@@ -98,7 +112,7 @@ abstract interface class ExamRepository {
 
   Future<UnlockRecord> unlock(String id);
 
-  Future<Map<String, AnswerKeyItem>> keys(String id);
+  Future<ExamKeys> keys(String id);
 
   Future<List<UnlockedExam>> myUnlocks();
 

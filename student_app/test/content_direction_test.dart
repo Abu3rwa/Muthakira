@@ -15,7 +15,10 @@ Widget _app(Locale locale, Widget child) {
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
-      body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: child),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: child,
+      ),
     ),
   );
 }
@@ -27,7 +30,10 @@ void main() {
     });
 
     test('English content reads LTR', () {
-      expect(contentDirection('What is the capital of Sudan?'), TextDirection.ltr);
+      expect(
+        contentDirection('What is the capital of Sudan?'),
+        TextDirection.ltr,
+      );
     });
 
     test('leading Arabic-Indic digits still read RTL', () {
@@ -57,48 +63,107 @@ void main() {
   });
 
   group('ContentText', () {
-    testWidgets('Arabic paper content stays RTL inside an English UI', (tester) async {
-      await tester.pumpWidget(_app(const Locale('en'), const ContentText('اقرأ النص ثم أجب')));
-      final Finder dir = find.descendant(of: find.byType(ContentText), matching: find.byType(Directionality));
-      expect(tester.widget<Directionality>(dir).textDirection, TextDirection.rtl);
+    testWidgets('Arabic paper content stays RTL inside an English UI', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(const Locale('en'), const ContentText('اقرأ النص ثم أجب')),
+      );
+      final Finder dir = find.descendant(
+        of: find.byType(ContentText),
+        matching: find.byType(Directionality),
+      );
+      expect(
+        tester.widget<Directionality>(dir).textDirection,
+        TextDirection.rtl,
+      );
     });
 
-    testWidgets('English paper content stays LTR inside an Arabic UI', (tester) async {
-      await tester.pumpWidget(_app(const Locale('ar'), const ContentText('Read the passage then answer')));
-      final Finder dir = find.descendant(of: find.byType(ContentText), matching: find.byType(Directionality));
-      expect(tester.widget<Directionality>(dir).textDirection, TextDirection.ltr);
+    testWidgets('English paper content stays LTR inside an Arabic UI', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const Locale('ar'),
+          const ContentText('Read the passage then answer'),
+        ),
+      );
+      final Finder dir = find.descendant(
+        of: find.byType(ContentText),
+        matching: find.byType(Directionality),
+      );
+      expect(
+        tester.widget<Directionality>(dir).textDirection,
+        TextDirection.ltr,
+      );
     });
   });
 
   group('content surfaces ignore the app locale', () {
-    testWidgets('inline blanks follow the Arabic sentence in an English UI', (tester) async {
-      await tester.pumpWidget(_app(
-        const Locale('en'),
-        FillBlankInput(text: 'عنوان القصيدة ......... من العصر .........', initial: null, onChanged: (_) {}),
-      ));
+    testWidgets('inline blanks follow the Arabic sentence in an English UI', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const Locale('en'),
+          FillBlankInput(
+            text: 'عنوان القصيدة ......... من العصر .........',
+            initial: null,
+            onChanged: (_) {},
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      final Finder paragraph = find.byWidgetPredicate((Widget widget) => widget is Text && widget.textSpan != null);
+      final Finder paragraph = find.byWidgetPredicate(
+        (Widget widget) => widget is Text && widget.textSpan != null,
+      );
       expect(paragraph, findsOneWidget);
-      final Finder dir = find.ancestor(of: paragraph, matching: find.byType(Directionality)).first;
-      expect(tester.widget<Directionality>(dir).textDirection, TextDirection.rtl);
-      expect(find.descendant(of: paragraph, matching: find.byType(TextField)), findsNWidgets(2));
+      final Finder dir = find
+          .ancestor(of: paragraph, matching: find.byType(Directionality))
+          .first;
+      expect(
+        tester.widget<Directionality>(dir).textDirection,
+        TextDirection.rtl,
+      );
+      expect(
+        find.descendant(of: paragraph, matching: find.byType(TextField)),
+        findsNWidgets(2),
+      );
     });
 
-    testWidgets('section headings and the passage follow their own language', (tester) async {
-      await tester.pumpWidget(_app(
-        const Locale('en'),
-        const QuestionContext(
-          sections: <Question>[
-            Question(id: 's1', path: '1', type: 'section', text: 'أولاً: الأسئلة الموضوعية', isContainer: true),
-          ],
-          stimulus: Stimulus(id: 'p1', kind: 'passage', title: 'نص القراءة', text: 'قرأت سلمى ستين صفحة.'),
+    testWidgets('section headings and the passage follow their own language', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const Locale('en'),
+          const QuestionContext(
+            sections: <Question>[
+              Question(
+                id: 's1',
+                path: '1',
+                type: 'section',
+                text: 'أولاً: الأسئلة الموضوعية',
+                isContainer: true,
+              ),
+            ],
+            stimulus: Stimulus(
+              id: 'p1',
+              kind: 'passage',
+              title: 'نص القراءة',
+              text: 'قرأت سلمى ستين صفحة.',
+            ),
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       final Iterable<Directionality> dirs = tester.widgetList<Directionality>(
-        find.descendant(of: find.byType(QuestionContext), matching: find.byType(Directionality)),
+        find.descendant(
+          of: find.byType(QuestionContext),
+          matching: find.byType(Directionality),
+        ),
       );
       expect(dirs.length, 3);
       for (final Directionality dir in dirs) {
@@ -114,14 +179,24 @@ void main() {
         text: 'اختر الإجابة الصحيحة',
         options: <String>['الخرطوم', 'أم درمان'],
       );
-      await tester.pumpWidget(_app(
-        const Locale('en'),
-        AnswerInput(question: question, letters: const <String>['A', 'B'], initial: null, onChanged: (_) {}),
-      ));
+      await tester.pumpWidget(
+        _app(
+          const Locale('en'),
+          AnswerInput(
+            question: question,
+            letters: const <String>['A', 'B'],
+            initial: null,
+            onChanged: (_) {},
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final Iterable<Directionality> dirs = tester.widgetList<Directionality>(
-        find.descendant(of: find.byType(ContentText), matching: find.byType(Directionality)),
+        find.descendant(
+          of: find.byType(ContentText),
+          matching: find.byType(Directionality),
+        ),
       );
       expect(dirs.length, 2);
       for (final Directionality dir in dirs) {
@@ -137,14 +212,24 @@ void main() {
         text: 'Choose the correct answer',
         options: <String>['Khartoum', 'Omdurman'],
       );
-      await tester.pumpWidget(_app(
-        const Locale('ar'),
-        AnswerInput(question: question, letters: const <String>['أ', 'ب'], initial: null, onChanged: (_) {}),
-      ));
+      await tester.pumpWidget(
+        _app(
+          const Locale('ar'),
+          AnswerInput(
+            question: question,
+            letters: const <String>['أ', 'ب'],
+            initial: null,
+            onChanged: (_) {},
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final Iterable<Directionality> dirs = tester.widgetList<Directionality>(
-        find.descendant(of: find.byType(ContentText), matching: find.byType(Directionality)),
+        find.descendant(
+          of: find.byType(ContentText),
+          matching: find.byType(Directionality),
+        ),
       );
       expect(dirs.length, 2);
       for (final Directionality dir in dirs) {

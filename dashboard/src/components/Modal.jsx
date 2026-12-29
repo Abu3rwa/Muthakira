@@ -1,8 +1,26 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import Icon from './Icon.jsx';
 
-export default function Modal({ title, description, onClose, children, footer, wide = false, labelledBy }) {
+// Open dialogs, oldest first. Only the topmost one reacts to Escape and Tab so a
+// dialog opened from inside another (e.g. the exercise editor) closes on its own.
+const modalStack = [];
+
+function isTopmost(node) {
+  return modalStack[modalStack.length - 1] === node;
+}
+
+export default function Modal({
+  title,
+  description,
+  onClose,
+  children,
+  footer,
+  wide = false,
+  labelledBy,
+  portal = false,
+}) {
   const { t } = useTranslation();
   const panel = useRef(null);
   const titleId = labelledBy ?? 'modal-title';
@@ -10,6 +28,8 @@ export default function Modal({ title, description, onClose, children, footer, w
   onCloseRef.current = onClose;
 
   useEffect(() => {
+    const node = panel.current;
+    if (node) modalStack.push(node);
     const previous = document.activeElement;
     const focusable = panel.current?.querySelector(
       'input:not([type="hidden"]), textarea, select, button, [href], [tabindex]:not([tabindex="-1"])',
@@ -17,6 +37,7 @@ export default function Modal({ title, description, onClose, children, footer, w
     focusable?.focus();
 
     const onKeyDown = (event) => {
+      if (!isTopmost(node)) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCloseRef.current?.();
@@ -43,15 +64,17 @@ export default function Modal({ title, description, onClose, children, footer, w
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      const index = modalStack.indexOf(node);
+      if (index >= 0) modalStack.splice(index, 1);
       if (previous instanceof HTMLElement) previous.focus();
     };
   }, []);
 
-  return (
+  const content = (
     <div
       className="modal"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose?.();
+        if (event.target === event.currentTarget && isTopmost(panel.current)) onClose?.();
       }}
     >
       <div
@@ -75,4 +98,6 @@ export default function Modal({ title, description, onClose, children, footer, w
       </div>
     </div>
   );
+
+  return portal ? createPortal(content, document.body) : content;
 }

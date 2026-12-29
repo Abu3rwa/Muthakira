@@ -29,11 +29,18 @@ class LedgerRow extends StatelessWidget {
     final Color color = credit
         ? Theme.of(context).colorScheme.primary
         : Theme.of(context).colorScheme.error;
-    final String? reason = (entry.reason ?? '').trim().isEmpty ? null : entry.reason!.trim();
-    final String? meta = showDate ? context.fmt.dateTime(entry.createdAt) : reason;
+    final String? reason = (entry.reason ?? '').trim().isEmpty
+        ? null
+        : entry.reason!.trim();
+    final String? meta = showDate
+        ? context.fmt.dateTime(entry.createdAt)
+        : reason;
     return ListTile(
       dense: true,
-      leading: Icon(credit ? Icons.add_circle_outline : Icons.remove_circle_outline, color: color),
+      leading: Icon(
+        credit ? Icons.add_circle_outline : Icons.remove_circle_outline,
+        color: color,
+      ),
       title: Text(_label(context)),
       subtitle: meta == null
           ? null

@@ -4,19 +4,23 @@ library;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/activities/presentation/activities_screen.dart';
+import '../features/activities/presentation/activity_player_screen.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/screens/blocked_screen.dart';
 import '../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../features/auth/presentation/screens/legal_screens.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/auth/presentation/screens/onboarding_screen.dart';
 import '../features/auth/presentation/screens/recovery_code_screen.dart';
 import '../features/auth/presentation/screens/signup_screen.dart';
 import '../features/auth/presentation/screens/welcome_screen.dart';
-import '../features/exams/presentation/answer_keys_screen.dart';
 import '../features/exams/presentation/exam_detail_screen.dart';
 import '../features/exams/presentation/exam_list_screen.dart';
 import '../features/exams/presentation/paper_viewer_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/lesson_practice/presentation/exercise_result_screen.dart';
+import '../features/lesson_practice/presentation/exercise_session_screen.dart';
 import '../features/materials/domain/material_models.dart';
 import '../features/materials/presentation/add_material_screen.dart';
 import '../features/materials/presentation/generation_confirm_screen.dart';
@@ -30,13 +34,22 @@ import '../features/practice/presentation/adaptive_session_screen.dart';
 import '../features/practice/presentation/adaptive_setup_screen.dart';
 import '../features/practice/presentation/practice_hub_screen.dart';
 import '../features/practice/presentation/practice_session_screen.dart';
+import '../features/practice/presentation/practice_start_screen.dart';
 import '../features/practice/presentation/result_screen.dart';
 import '../features/profile/presentation/about_screen.dart';
 import '../features/profile/presentation/diagnostics_screen.dart';
 import '../features/profile/presentation/gallery_screen.dart';
+import '../features/profile/presentation/language_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/profile/presentation/settings_screen.dart';
 import '../features/profile/presentation/support_screen.dart';
+import '../features/subjects/presentation/card_manager_screen.dart';
+import '../features/subjects/presentation/lesson_cards_screen.dart';
+import '../features/subjects/presentation/lesson_reader_screen.dart';
+import '../features/subjects/presentation/study_session_screen.dart';
+import '../features/subjects/presentation/subject_detail_screen.dart';
+import '../features/subjects/presentation/subjects_hub_screen.dart';
+import '../features/subjects/presentation/tutor_screen.dart';
 import '../features/wallet/presentation/ledger_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
 import '../shared/screens/system_screens.dart';
@@ -51,62 +64,196 @@ class AppRouter {
     return GoRouter(
       initialLocation: Routes.splash,
       refreshListenable: services.auth,
-      redirect: (BuildContext context, GoRouterState state) =>
-          resolve(services.auth.status, state.matchedLocation),
+      redirect: (BuildContext context, GoRouterState state) => resolve(
+        services.auth.status,
+        state.matchedLocation,
+        onboardingDone:
+            services.auth.status != AuthStatus.signedOut ||
+            services.prefs.onboardingDone,
+      ),
       routes: <RouteBase>[
         GoRoute(
           path: Routes.splash,
-          builder: (BuildContext context, GoRouterState state) => const SplashScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const SplashScreen(),
+        ),
+        GoRoute(
+          path: Routes.intro,
+          builder: (BuildContext context, GoRouterState state) =>
+              const OnboardingScreen(),
         ),
         GoRoute(
           path: Routes.welcome,
-          builder: (BuildContext context, GoRouterState state) => const WelcomeScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const WelcomeScreen(),
         ),
         GoRoute(
           path: Routes.login,
-          builder: (BuildContext context, GoRouterState state) => const LoginScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const LoginScreen(),
         ),
         GoRoute(
           path: Routes.signup,
-          builder: (BuildContext context, GoRouterState state) => const SignupScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const SignupScreen(),
         ),
         GoRoute(
           path: Routes.recovery,
-          builder: (BuildContext context, GoRouterState state) => const RecoveryCodeScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const RecoveryCodeScreen(),
         ),
         GoRoute(
           path: Routes.forgot,
-          builder: (BuildContext context, GoRouterState state) => const ForgotPasswordScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const ForgotPasswordScreen(),
         ),
         GoRoute(
           path: Routes.terms,
-          builder: (BuildContext context, GoRouterState state) => const TermsScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const TermsScreen(),
         ),
         GoRoute(
           path: Routes.privacy,
-          builder: (BuildContext context, GoRouterState state) => const PrivacyScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const PrivacyScreen(),
         ),
         GoRoute(
           path: Routes.blocked,
-          builder: (BuildContext context, GoRouterState state) => const BlockedScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const BlockedScreen(),
         ),
         GoRoute(
           path: Routes.maintenance,
-          builder: (BuildContext context, GoRouterState state) => const MaintenanceScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const MaintenanceScreen(),
         ),
         GoRoute(
           path: Routes.forceUpdate,
-          builder: (BuildContext context, GoRouterState state) => const ForceUpdateScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const ForceUpdateScreen(),
         ),
         StatefulShellRoute.indexedStack(
-          builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) =>
-              AppShell(shell: shell),
+          builder:
+              (
+                BuildContext context,
+                GoRouterState state,
+                StatefulNavigationShell shell,
+              ) => AppShell(shell: shell, location: state.uri.path),
           branches: <StatefulShellBranch>[
             StatefulShellBranch(
               routes: <RouteBase>[
                 GoRoute(
                   path: Routes.home,
-                  builder: (BuildContext context, GoRouterState state) => const HomeScreen(),
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const HomeScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: <RouteBase>[
+                GoRoute(
+                  path: Routes.subjects,
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const SubjectsHubScreen(),
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: 'study',
+                      builder: (BuildContext context, GoRouterState state) =>
+                          const StudySessionScreen(),
+                    ),
+                    GoRoute(
+                      path: ':id',
+                      builder: (BuildContext context, GoRouterState state) =>
+                          SubjectDetailScreen(
+                            subjectId: state.pathParameters['id']!,
+                          ),
+                      routes: <RouteBase>[
+                        GoRoute(
+                          path: 'lessons/:lessonId',
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  LessonReaderScreen(
+                                    subjectId: state.pathParameters['id']!,
+                                    lessonId: state.pathParameters['lessonId']!,
+                                    initialPartId:
+                                        state.uri.queryParameters['part'],
+                                  ),
+                          routes: <RouteBase>[
+                            GoRoute(
+                              path: 'cards',
+                              builder:
+                                  (BuildContext context, GoRouterState state) =>
+                                      LessonCardsScreen(
+                                        subjectId: state.pathParameters['id']!,
+                                        lessonId:
+                                            state.pathParameters['lessonId']!,
+                                      ),
+                            ),
+                            GoRoute(
+                              path: 'exercises',
+                              builder:
+                                  (BuildContext context, GoRouterState state) =>
+                                      ExerciseSessionScreen(
+                                        subjectId: state.pathParameters['id']!,
+                                        lessonId:
+                                            state.pathParameters['lessonId']!,
+                                      ),
+                              routes: <RouteBase>[
+                                GoRoute(
+                                  path: 'result/:attemptId',
+                                  builder:
+                                      (
+                                        BuildContext context,
+                                        GoRouterState state,
+                                      ) => ExerciseResultScreen(
+                                        subjectId: state.pathParameters['id']!,
+                                        lessonId:
+                                            state.pathParameters['lessonId']!,
+                                        attemptId:
+                                            state.pathParameters['attemptId']!,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        GoRoute(
+                          path: 'cards',
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  CardManagerScreen(
+                                    subjectId: state.pathParameters['id']!,
+                                  ),
+                        ),
+                        GoRoute(
+                          path: 'study',
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  StudySessionScreen(
+                                    subjectId: state.pathParameters['id']!,
+                                  ),
+                        ),
+                        GoRoute(
+                          path: 'activities',
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  ActivitiesScreen(
+                                    subjectId: state.pathParameters['id']!,
+                                  ),
+                        ),
+                        GoRoute(
+                          path: 'tutor',
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  TutorScreen(
+                                    subjectId: state.pathParameters['id']!,
+                                    lessonId:
+                                        state.uri.queryParameters['lessonId'],
+                                  ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -114,7 +261,8 @@ class AppRouter {
               routes: <RouteBase>[
                 GoRoute(
                   path: Routes.exams,
-                  builder: (BuildContext context, GoRouterState state) => const ExamListScreen(),
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const ExamListScreen(),
                   routes: <RouteBase>[
                     GoRoute(
                       path: ':id',
@@ -123,13 +271,11 @@ class AppRouter {
                       routes: <RouteBase>[
                         GoRoute(
                           path: 'paper',
-                          builder: (BuildContext context, GoRouterState state) =>
-                              PaperViewerScreen(examId: state.pathParameters['id']!),
-                        ),
-                        GoRoute(
-                          path: 'keys',
-                          builder: (BuildContext context, GoRouterState state) =>
-                              AnswerKeysScreen(examId: state.pathParameters['id']!),
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  PaperViewerScreen(
+                                    examId: state.pathParameters['id']!,
+                                  ),
                         ),
                       ],
                     ),
@@ -141,50 +287,82 @@ class AppRouter {
               routes: <RouteBase>[
                 GoRoute(
                   path: Routes.practice,
-                  builder: (BuildContext context, GoRouterState state) => const PracticeHubScreen(),
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const PracticeHubScreen(),
                   routes: <RouteBase>[
                     GoRoute(
                       path: 'session/:attemptId',
-                      builder: (BuildContext context, GoRouterState state) => PracticeSessionScreen(
-                        attemptId: state.pathParameters['attemptId']!,
-                        startIndex: int.tryParse(state.uri.queryParameters['question'] ?? '') ?? 0,
-                      ),
+                      builder: (BuildContext context, GoRouterState state) =>
+                          PracticeSessionScreen(
+                            attemptId: state.pathParameters['attemptId']!,
+                            startIndex:
+                                int.tryParse(
+                                  state.uri.queryParameters['question'] ?? '',
+                                ) ??
+                                0,
+                          ),
                       routes: <RouteBase>[
                         GoRoute(
+                          path: 'start',
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  PracticeStartScreen(
+                                    attemptId:
+                                        state.pathParameters['attemptId']!,
+                                  ),
+                        ),
+                        GoRoute(
                           path: 'result',
-                          builder: (BuildContext context, GoRouterState state) =>
-                              ResultScreen(attemptId: state.pathParameters['attemptId']!),
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  ResultScreen(
+                                    attemptId:
+                                        state.pathParameters['attemptId']!,
+                                  ),
                         ),
                       ],
                     ),
                     GoRoute(
                       path: 'adaptive',
-                      builder: (BuildContext context, GoRouterState state) => const AdaptiveSetupScreen(),
+                      builder: (BuildContext context, GoRouterState state) =>
+                          const AdaptiveSetupScreen(),
                     ),
                     GoRoute(
                       path: 'adaptive/:attemptId',
                       builder: (BuildContext context, GoRouterState state) =>
-                          AdaptiveSessionScreen(attemptId: state.pathParameters['attemptId']!),
+                          AdaptiveSessionScreen(
+                            attemptId: state.pathParameters['attemptId']!,
+                          ),
                     ),
                     GoRoute(
                       path: 'materials',
-                      builder: (BuildContext context, GoRouterState state) => const MaterialsScreen(),
+                      builder: (BuildContext context, GoRouterState state) =>
+                          const MaterialsScreen(),
                       routes: <RouteBase>[
                         GoRoute(
                           path: 'add',
-                          builder: (BuildContext context, GoRouterState state) => const AddMaterialScreen(),
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  const AddMaterialScreen(),
                         ),
                         GoRoute(
                           path: 'generations/:id',
-                          builder: (BuildContext context, GoRouterState state) =>
-                              GenerationScreen(jobId: state.pathParameters['id']!),
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  GenerationScreen(
+                                    jobId: state.pathParameters['id']!,
+                                  ),
                         ),
                         GoRoute(
                           path: ':id/generate',
-                          builder: (BuildContext context, GoRouterState state) => GenerationConfirmScreen(
-                            materialId: state.pathParameters['id']!,
-                            material: state.extra is MaterialItem ? state.extra as MaterialItem? : null,
-                          ),
+                          builder:
+                              (BuildContext context, GoRouterState state) =>
+                                  GenerationConfirmScreen(
+                                    materialId: state.pathParameters['id']!,
+                                    material: state.extra is MaterialItem
+                                        ? state.extra as MaterialItem?
+                                        : null,
+                                  ),
                         ),
                       ],
                     ),
@@ -196,53 +374,76 @@ class AppRouter {
               routes: <RouteBase>[
                 GoRoute(
                   path: Routes.wallet,
-                  builder: (BuildContext context, GoRouterState state) => const WalletScreen(),
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const WalletScreen(),
                   routes: <RouteBase>[
                     GoRoute(
                       path: 'ledger',
-                      builder: (BuildContext context, GoRouterState state) => const LedgerScreen(),
+                      builder: (BuildContext context, GoRouterState state) =>
+                          const LedgerScreen(),
                     ),
                   ],
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              routes: <RouteBase>[
-                GoRoute(
-                  path: Routes.profile,
-                  builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
                 ),
               ],
             ),
           ],
         ),
         GoRoute(
+          path: Routes.profile,
+          builder: (BuildContext context, GoRouterState state) =>
+              const ProfileScreen(),
+        ),
+        GoRoute(
+          path: Routes.language,
+          builder: (BuildContext context, GoRouterState state) =>
+              const LanguageScreen(),
+        ),
+        GoRoute(
+          path: Routes.activities,
+          builder: (BuildContext context, GoRouterState state) =>
+              const ActivitiesScreen(),
+          routes: <RouteBase>[
+            GoRoute(
+              path: ':id',
+              builder: (BuildContext context, GoRouterState state) =>
+                  ActivityPlayerScreen(activityId: state.pathParameters['id']!),
+            ),
+          ],
+        ),
+        GoRoute(
           path: Routes.settings,
-          builder: (BuildContext context, GoRouterState state) => const SettingsScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const SettingsScreen(),
         ),
         GoRoute(
           path: Routes.support,
-          builder: (BuildContext context, GoRouterState state) => const SupportScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const SupportScreen(),
         ),
         GoRoute(
           path: Routes.about,
-          builder: (BuildContext context, GoRouterState state) => const AboutScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const AboutScreen(),
         ),
         GoRoute(
           path: Routes.diagnostics,
-          builder: (BuildContext context, GoRouterState state) => const DiagnosticsScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const DiagnosticsScreen(),
         ),
         GoRoute(
           path: Routes.gallery,
-          builder: (BuildContext context, GoRouterState state) => const DesignGalleryScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const DesignGalleryScreen(),
         ),
         GoRoute(
           path: Routes.packages,
-          builder: (BuildContext context, GoRouterState state) => const PackagesScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const PackagesScreen(),
         ),
         GoRoute(
           path: Routes.payments,
-          builder: (BuildContext context, GoRouterState state) => const PaymentsListScreen(),
+          builder: (BuildContext context, GoRouterState state) =>
+              const PaymentsListScreen(),
           routes: <RouteBase>[
             GoRoute(
               path: ':id',
@@ -252,25 +453,31 @@ class AppRouter {
                 GoRoute(
                   path: 'submit',
                   builder: (BuildContext context, GoRouterState state) =>
-                      SubmitReceiptScreen(requestId: state.pathParameters['id']!),
+                      SubmitReceiptScreen(
+                        requestId: state.pathParameters['id']!,
+                      ),
                 ),
               ],
             ),
           ],
         ),
       ],
-      errorBuilder: (BuildContext context, GoRouterState state) => const NotFoundScreen(),
+      errorBuilder: (BuildContext context, GoRouterState state) =>
+          const NotFoundScreen(),
     );
   }
 
-  /// Pure redirect rule, exposed for tests. Splash is a transient gate, never
-  /// a destination: leaving it depends only on the resolved session state.
-  static String? resolve(AuthStatus status, String path) {
+  static String? resolve(
+    AuthStatus status,
+    String path, {
+    required bool onboardingDone,
+  }) {
+    final String entry = onboardingDone ? Routes.welcome : Routes.intro;
     if (path == Routes.splash) {
       return switch (status) {
         AuthStatus.unknown => null,
         AuthStatus.signedIn => Routes.home,
-        AuthStatus.signedOut => Routes.welcome,
+        AuthStatus.signedOut => entry,
         AuthStatus.blocked => Routes.blocked,
       };
     }
@@ -281,7 +488,9 @@ class AppRouter {
       return path == Routes.blocked ? null : Routes.blocked;
     }
     if (status == AuthStatus.signedOut) {
-      return Routes.signedOut.contains(path) ? null : Routes.welcome;
+      if (path == Routes.intro) return onboardingDone ? Routes.welcome : null;
+      if (path == Routes.welcome && !onboardingDone) return Routes.intro;
+      return Routes.signedOut.contains(path) ? null : entry;
     }
     // Signed in. The recovery-code gate is the only signed-in onboarding step.
     if (path == Routes.recovery) return null;

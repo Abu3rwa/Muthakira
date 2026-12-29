@@ -6,5 +6,5 @@ import 'app/app_services.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final AppServices services = await AppServices.create();
-  runApp(MothakiraApp(services: services));
+  runApp(BakirApp(services: services));
 }

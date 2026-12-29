@@ -28,9 +28,9 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (BuildContext context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(textScale),
-            ),
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
             child: const DesignGalleryScreen(),
           ),
         ),
@@ -40,14 +40,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  void expectControlsIntact(WidgetTester tester, {required double width, required String language}) {
+  void expectControlsIntact(
+    WidgetTester tester, {
+    required double width,
+    required String language,
+  }) {
     expect(tester.takeException(), isNull);
-    final BuildContext context = tester.element(find.byType(DesignGalleryScreen));
+    final BuildContext context = tester.element(
+      find.byType(DesignGalleryScreen),
+    );
     expect(
       Directionality.of(context),
       language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
     );
-    final double gutter = width <= 320 ? AppSpacing.screenNarrow : AppSpacing.screen;
+    final double gutter = width <= 320
+        ? AppSpacing.screenNarrow
+        : AppSpacing.screen;
     for (final Finder button in <Finder>[
       find.byType(FilledButton),
       find.byType(OutlinedButton),
@@ -64,9 +72,10 @@ void main() {
       find.byType(PrimaryButton),
       find.byType(SecondaryButton),
     ]) {
-      for (final Element label in find
-          .descendant(of: group, matching: find.byType(Text))
-          .evaluate()) {
+      for (final Element label
+          in find
+              .descendant(of: group, matching: find.byType(Text))
+              .evaluate()) {
         expect((label.widget as Text).overflow, isNot(TextOverflow.ellipsis));
       }
     }
@@ -80,21 +89,33 @@ void main() {
         testWidgets(
           '$language gallery is intact at ${width.toInt()}dp, ${scale}x text, light',
           (WidgetTester tester) async {
-            await openGallery(tester, language: language, width: width, textScale: scale);
+            await openGallery(
+              tester,
+              language: language,
+              width: width,
+              textScale: scale,
+            );
             expectControlsIntact(tester, width: width, language: language);
           },
         );
       }
     }
-    testWidgets(
-      '$language gallery is intact at 390dp, 1.5x text, dark',
-      (WidgetTester tester) async {
-        await openGallery(tester, language: language, width: 390, textScale: 1.5, dark: true);
-        expectControlsIntact(tester, width: 390, language: language);
-        final BuildContext context = tester.element(find.byType(DesignGalleryScreen));
-        expect(Theme.of(context).brightness, Brightness.dark);
-        expect(AppTheme.dark().scaffoldBackgroundColor, AppColors.surfaceDark);
-      },
-    );
+    testWidgets('$language gallery is intact at 390dp, 1.5x text, dark', (
+      WidgetTester tester,
+    ) async {
+      await openGallery(
+        tester,
+        language: language,
+        width: 390,
+        textScale: 1.5,
+        dark: true,
+      );
+      expectControlsIntact(tester, width: 390, language: language);
+      final BuildContext context = tester.element(
+        find.byType(DesignGalleryScreen),
+      );
+      expect(Theme.of(context).brightness, Brightness.dark);
+      expect(AppTheme.dark().scaffoldBackgroundColor, AppColors.surfaceDark);
+    });
   }
 }

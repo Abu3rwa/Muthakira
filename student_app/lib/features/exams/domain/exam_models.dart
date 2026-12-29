@@ -1,4 +1,5 @@
 import '../../../core/utils/parse.dart';
+import '../../subjects/domain/study_figure.dart';
 
 class Stimulus {
   const Stimulus({
@@ -7,6 +8,7 @@ class Stimulus {
     this.title,
     required this.text,
     this.sortOrder = 0,
+    this.figureKey,
   });
 
   final String id;
@@ -15,6 +17,9 @@ class Stimulus {
   final String text;
   final int sortOrder;
 
+  /// Set when the stimulus itself is a stored figure (`kind=figure`).
+  final String? figureKey;
+
   factory Stimulus.fromJson(Map<String, Object?> json) {
     return Stimulus(
       id: Parse.string(json['id']),
@@ -22,6 +27,7 @@ class Stimulus {
       title: Parse.string(json['title']),
       text: Parse.string(json['text']),
       sortOrder: Parse.integer(json['sort_order']),
+      figureKey: Parse.stringOrNull(json['figure_key']),
     );
   }
 }
@@ -48,6 +54,7 @@ class Question {
     this.acceptedAlternatives = const [],
     this.explanation,
     this.modelAnswer,
+    this.criteria = const [],
   });
 
   final String id;
@@ -74,21 +81,25 @@ class Question {
   final String? explanation;
   final String? modelAnswer;
 
+  /// The rubric of this question, present once the paper is unlocked. Locked
+  /// papers never receive it, so a student cannot read the criteria early.
+  final List<AnswerCriterion> criteria;
+
   bool get hasKey => rawKey != null;
 
   bool get isObjective => const {
-        'mcq',
-        'multi_select',
-        'true_false',
-        'matching_item',
-        'fill_blank',
-        'table_fill',
-        'matrix_input',
-        'truth_table',
-        'ordering',
-        'numeric',
-        'math_expression',
-      }.contains(type);
+    'mcq',
+    'multi_select',
+    'true_false',
+    'matching_item',
+    'fill_blank',
+    'table_fill',
+    'matrix_input',
+    'truth_table',
+    'ordering',
+    'numeric',
+    'math_expression',
+  }.contains(type);
 
   /// Human readable key, used by the feedback panel.
   String? get keyText {
@@ -98,50 +109,60 @@ class Question {
       final String value => value,
       final bool value => value ? 'true' : 'false',
       final num value => value.toString(),
-      final List<Object?> value => value.map((Object? item) => item?.toString() ?? '').join(', '),
+      final List<Object?> value =>
+        value.map((Object? item) => item?.toString() ?? '').join(', '),
       final Map<Object?, Object?> value =>
-        value.entries.map((MapEntry<Object?, Object?> entry) => '${entry.key}: ${entry.value}').join('\n'),
+        value.entries
+            .map(
+              (MapEntry<Object?, Object?> entry) =>
+                  '${entry.key}: ${entry.value}',
+            )
+            .join('\n'),
       _ => key.toString(),
     };
   }
 
   String? get keyLetter => rawKey is String ? rawKey as String : null;
 
-  List<String>? get keyLetters =>
-      rawKey is List ? (rawKey as List).map((item) => item?.toString() ?? '').toList() : null;
+  List<String>? get keyLetters => rawKey is List
+      ? (rawKey as List).map((item) => item?.toString() ?? '').toList()
+      : null;
 
   bool? get keyBool => rawKey is bool ? rawKey as bool : null;
 
   Map<String, String>? get keyTable {
     final key = rawKey;
     if (key is! Map) return null;
-    return key.map((row, value) => MapEntry(row.toString(), value?.toString() ?? ''));
+    return key.map(
+      (row, value) => MapEntry(row.toString(), value?.toString() ?? ''),
+    );
   }
 
   /// A copy with a different option pool. The API sends a matching bank on the
   /// `matching` container only, so each `matching_item` borrows it to render.
   Question withOptions(List<String> options) => Question(
-        id: id,
-        parentId: parentId,
-        path: path,
-        type: type,
-        stimulusId: stimulusId,
-        text: text,
-        options: options,
-        marks: marks,
-        sortOrder: sortOrder,
-        difficulty: difficulty,
-        access: access,
-        practiceEligible: practiceEligible,
-        keyStatus: keyStatus,
-        markingMethod: markingMethod,
-        isContainer: isContainer,
-        childrenCount: childrenCount,
-        rawKey: rawKey,
-        acceptedAlternatives: acceptedAlternatives,
-        explanation: explanation,
-        modelAnswer: modelAnswer,
-      );
+    id: id,
+    parentId: parentId,
+    path: path,
+    type: type,
+    stimulusId: stimulusId,
+    text: text,
+    options: options,
+    marks: marks,
+    sortOrder: sortOrder,
+    difficulty: difficulty,
+    access: access,
+    practiceEligible: practiceEligible,
+    keyStatus: keyStatus,
+    markingMethod: markingMethod,
+    isContainer: isContainer,
+    childrenCount: childrenCount,
+    rawKey: rawKey,
+    acceptedAlternatives: acceptedAlternatives,
+    explanation: explanation,
+    modelAnswer: modelAnswer,
+    criteria: criteria,
+  );
 
   factory Question.fromJson(Map<String, Object?> json) {
     return Question(
@@ -165,6 +186,10 @@ class Question {
       acceptedAlternatives: Parse.stringList(json['accepted_alternatives']),
       explanation: Parse.string(json['explanation']),
       modelAnswer: Parse.string(json['model_answer']),
+      criteria: Parse.list(json['criteria'])
+          .map(AnswerCriterion.parse)
+          .whereType<AnswerCriterion>()
+          .toList(growable: false),
     );
   }
 }
@@ -241,6 +266,7 @@ class ExamDetail {
     this.unlockCost = 0,
     this.stimuli = const [],
     this.questions = const [],
+    this.figures = const <StudyFigure>[],
   });
 
   final ExamSummary summary;
@@ -250,8 +276,16 @@ class ExamDetail {
   final List<Stimulus> stimuli;
   final List<Question> questions;
 
+  /// Figures this paper references, delivered with the paper so a token never
+  /// renders without its drawing even before the device syncs the library.
+  final List<StudyFigure> figures;
+
   bool get isFree => summary.isFree;
   bool get canAnswerAll => unlocked || isFree;
+
+  Map<String, StudyFigure> get figureMap => <String, StudyFigure>{
+    for (final StudyFigure figure in figures) figure.key: figure,
+  };
 
   Stimulus? stimulusFor(Question question) {
     if (question.stimulusId == null) return null;
@@ -268,13 +302,21 @@ class ExamDetail {
       unlocked: Parse.boolean(json['unlocked']),
       unlockCost: Parse.integer(json['unlock_cost']),
       stimuli: Parse.mapList(json['stimuli']).map(Stimulus.fromJson).toList(),
-      questions: Parse.mapList(json['questions']).map(Question.fromJson).toList(),
+      questions: Parse.mapList(
+        json['questions'],
+      ).map(Question.fromJson).toList(),
+      figures: StudyFigure.listFromJson(json['figures']),
     );
   }
 }
 
 class UnlockRecord {
-  const UnlockRecord({required this.examId, required this.charged, required this.cost, this.unlockedAt});
+  const UnlockRecord({
+    required this.examId,
+    required this.charged,
+    required this.cost,
+    this.unlockedAt,
+  });
 
   final String examId;
   final bool charged;
@@ -292,6 +334,43 @@ class UnlockRecord {
   }
 }
 
+/// One rubric criterion as the server stores it: text plus its mark share.
+class AnswerCriterion {
+  const AnswerCriterion({required this.text, this.marks, this.id});
+
+  final String text;
+  final double? marks;
+
+  /// Stable server id. Present on the question rubric so an AI mark can be
+  /// matched to the criterion it was scored against.
+  final String? id;
+
+  /// Accepts the current object form and legacy plain-string rows.
+  static AnswerCriterion? parse(Object? raw) {
+    if (raw is Map) {
+      final Map<String, Object?> json = raw.cast<String, Object?>();
+      final String text = Parse.string(json['text']);
+      if (text.isEmpty) return null;
+      return AnswerCriterion(
+        text: text,
+        marks: json['marks'] is num
+            ? (json['marks'] as num).toDouble()
+            : null,
+        id: Parse.stringOrNull(json['id']),
+      );
+    }
+    final String text = Parse.string(raw);
+    if (text.isEmpty) return null;
+    return AnswerCriterion(text: text);
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'text': text,
+    'marks': marks,
+    'id': id,
+  };
+}
+
 class AnswerKeyItem {
   const AnswerKeyItem({
     required this.id,
@@ -306,7 +385,7 @@ class AnswerKeyItem {
   final String path;
   final Object? key;
   final String? explanation;
-  final List<String> criteria;
+  final List<AnswerCriterion> criteria;
   final String? modelAnswer;
 
   factory AnswerKeyItem.fromJson(Map<String, Object?> json) => AnswerKeyItem(
@@ -314,7 +393,26 @@ class AnswerKeyItem {
     path: Parse.string(json['path']),
     key: json['key'],
     explanation: Parse.string(json['explanation']),
-    criteria: Parse.stringList(json['criteria']),
+    criteria: Parse.list(json['criteria'])
+        .map(AnswerCriterion.parse)
+        .whereType<AnswerCriterion>()
+        .toList(growable: false),
     modelAnswer: Parse.string(json['model_answer']),
   );
+}
+
+/// The answer-key response: one item per question plus the figures the keys
+/// reference, so a model answer never shows a bare token.
+class ExamKeys {
+  const ExamKeys({
+    required this.items,
+    this.figures = const <StudyFigure>[],
+  });
+
+  final Map<String, AnswerKeyItem> items;
+  final List<StudyFigure> figures;
+
+  Map<String, StudyFigure> get figureMap => <String, StudyFigure>{
+    for (final StudyFigure figure in figures) figure.key: figure,
+  };
 }

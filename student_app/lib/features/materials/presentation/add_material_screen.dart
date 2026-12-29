@@ -38,7 +38,10 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
   final ImagePicker _picker = ImagePicker();
 
   late String? _grade = materialGradeValue(context.auth.profile?.classLevel);
-  late final Future<CatalogueValues> _catalogue = context.services.examRepository.catalogue();
+  late final Future<CatalogueValues> _catalogue = context
+      .services
+      .examRepository
+      .catalogue();
 
   MaterialSource _source = MaterialSource.paste;
   Uint8List? _bytes;
@@ -89,7 +92,8 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
       final PlatformFile file = result.files.single;
       final Uint8List? bytes = file.bytes;
       if (bytes == null) {
-        if (mounted) setState(() => _sourceError = context.l10n.errorMaterialFileMissing);
+        if (mounted)
+          setState(() => _sourceError = context.l10n.errorMaterialFileMissing);
         return;
       }
       if (!mounted) return;
@@ -98,25 +102,38 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
         setState(() => _sourceError = context.l10n.materialTooShort);
         return;
       }
-      _accept(bytes, file.name, file.name.toLowerCase().endsWith('.md') ? 'text/markdown' : 'text/plain');
+      _accept(
+        bytes,
+        file.name,
+        file.name.toLowerCase().endsWith('.md')
+            ? 'text/markdown'
+            : 'text/plain',
+      );
     } on Exception {
-      if (mounted) setState(() => _sourceError = context.l10n.errorMaterialFileMissing);
+      if (mounted)
+        setState(() => _sourceError = context.l10n.errorMaterialFileMissing);
     }
   }
 
   Future<void> _pickImage() async {
     try {
-      final XFile? file = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 90);
+      final XFile? file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2400,
+        imageQuality: 90,
+      );
       if (file == null) return;
       final Uint8List bytes = await file.readAsBytes();
       if (!mounted) return;
       _accept(bytes, file.name, file.mimeType ?? _imageType(file.name));
     } on Exception {
-      if (mounted) setState(() => _sourceError = context.l10n.errorMaterialFileMissing);
+      if (mounted)
+        setState(() => _sourceError = context.l10n.errorMaterialFileMissing);
     }
   }
 
-  static String _imageType(String name) => name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+  static String _imageType(String name) =>
+      name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
 
   Future<void> _submit() async {
     final String subject = _subject.text.trim();
@@ -127,7 +144,8 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
     if (grade == null) gradeError = context.l10n.materialGradeRequired;
     if (subject.isEmpty) subjectError = context.l10n.materialSubjectRequired;
     if (_source == MaterialSource.paste) {
-      if (_text.text.trim().length < materialMinChars) sourceError = context.l10n.materialTooShort;
+      if (_text.text.trim().length < materialMinChars)
+        sourceError = context.l10n.materialTooShort;
     } else if (_bytes == null) {
       sourceError = context.l10n.materialNoFile;
     }
@@ -136,7 +154,8 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
       _subjectError = subjectError;
       _sourceError = sourceError;
     });
-    if (gradeError != null || subjectError != null || sourceError != null) return;
+    if (gradeError != null || subjectError != null || sourceError != null)
+      return;
 
     setState(() => _busy = true);
     final String language = context.localeController.languageCode;
@@ -163,7 +182,11 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
       context.pop(true);
     } on AppFailure catch (failure) {
       if (mounted) {
-        setState(() => _sourceError = failure.code == 'NETWORK_ERROR' ? context.l10n.materialDraftKept : null);
+        setState(
+          () => _sourceError = failure.code == 'NETWORK_ERROR'
+              ? context.l10n.materialDraftKept
+              : null,
+        );
         context.snack(failureMessage(context.l10n, failure));
       }
     } finally {
@@ -177,7 +200,12 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
     return AppPage(
       title: context.l10n.materialAdd,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, AppSpacing.xl),
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          AppSpacing.sm,
+          gutter,
+          AppSpacing.xl,
+        ),
         children: <Widget>[
           SectionCard(
             title: context.l10n.classLevel,
@@ -202,30 +230,36 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
                   hint: context.l10n.materialSubjectHint,
                   errorText: _subjectError,
                   onChanged: (_) {
-                    if (_subjectError != null) setState(() => _subjectError = null);
+                    if (_subjectError != null)
+                      setState(() => _subjectError = null);
                   },
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 FutureBuilder<CatalogueValues>(
                   future: _catalogue,
-                  builder: (BuildContext context, AsyncSnapshot<CatalogueValues> snapshot) {
-                    final List<String> subjects = snapshot.data?.subjects ?? const <String>[];
-                    if (subjects.isEmpty) return const SizedBox.shrink();
-                    return Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: <Widget>[
-                        for (final String name in subjects)
-                          ActionChip(
-                            label: Text(name),
-                            onPressed: () => setState(() {
-                              _subject.text = name;
-                              _subjectError = null;
-                            }),
-                          ),
-                      ],
-                    );
-                  },
+                  builder:
+                      (
+                        BuildContext context,
+                        AsyncSnapshot<CatalogueValues> snapshot,
+                      ) {
+                        final List<String> subjects =
+                            snapshot.data?.subjects ?? const <String>[];
+                        if (subjects.isEmpty) return const SizedBox.shrink();
+                        return Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: <Widget>[
+                            for (final String name in subjects)
+                              ActionChip(
+                                label: Text(name),
+                                onPressed: () => setState(() {
+                                  _subject.text = name;
+                                  _subjectError = null;
+                                }),
+                              ),
+                          ],
+                        );
+                      },
                 ),
               ],
             ),
@@ -247,10 +281,17 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             context.l10n.materialPrivacyNote,
-            style: context.text.bodySmall?.copyWith(color: context.scheme.onSurfaceVariant, height: 1.6),
+            style: context.text.bodySmall?.copyWith(
+              color: context.scheme.onSurfaceVariant,
+              height: 1.6,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
-          PrimaryButton(label: context.l10n.save, isLoading: _busy, onPressed: _busy ? null : _submit),
+          PrimaryButton(
+            label: context.l10n.save,
+            isLoading: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
         ],
       ),
     );
@@ -288,6 +329,9 @@ class _ErrorLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.xxs),
-    child: Text(text, style: context.text.bodySmall?.copyWith(color: context.scheme.error)),
+    child: Text(
+      text,
+      style: context.text.bodySmall?.copyWith(color: context.scheme.error),
+    ),
   );
 }

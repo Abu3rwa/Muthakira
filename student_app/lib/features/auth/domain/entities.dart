@@ -68,7 +68,11 @@ class StudentProfile {
 }
 
 class AuthTokens {
-  const AuthTokens({required this.accessToken, required this.refreshToken, this.expiresIn});
+  const AuthTokens({
+    required this.accessToken,
+    required this.refreshToken,
+    this.expiresIn,
+  });
 
   factory AuthTokens.fromJson(Map<String, Object?> json) => AuthTokens(
     accessToken: Parse.string(json['access_token']),
@@ -83,7 +87,12 @@ class AuthTokens {
 
 /// Result of signup, login or refresh. `recoveryCode` is present only once.
 class AuthResult {
-  const AuthResult({required this.user, required this.tokens, this.profile, this.recoveryCode});
+  const AuthResult({
+    required this.user,
+    required this.tokens,
+    this.profile,
+    this.recoveryCode,
+  });
 
   final AppUser user;
   final AuthTokens tokens;

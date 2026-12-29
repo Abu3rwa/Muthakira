@@ -4,8 +4,8 @@ library;
 class AppInfo {
   const AppInfo._();
 
-  static const String nameAr = 'مذكرة';
-  static const String nameEn = 'Mothakira';
+  static const String nameAr = 'باكر';
+  static const String nameEn = 'Bakir';
   static const String supportPhone = '+249900000000';
   static const String supportWhatsApp = '249900000000';
   static const String bankakPackage = 'com.bankofkhartoum.bankak';
@@ -34,8 +34,13 @@ class Limits {
   static const int pageSize = 20;
   static const int ledgerPageSize = 50;
   static const int cataloguePageSize = 100;
+
   /// Matches the server's answer cap (JSON length ≤ 4000).
   static const int maxAnswerLength = 4000;
+
+  /// Lesson exercises are short tasks; the server refuses strings past this
+  /// length, and the field says so before anything is sent.
+  static const int exerciseAnswerLength = 500;
   static const int maxReceiptBytes = 8 * 1024 * 1024;
   static const int targetReceiptBytes = 800 * 1024;
   static const int receiptMinLongSide = 1280;
@@ -43,7 +48,7 @@ class Limits {
   static const int reportReasonMin = 5;
 
   static const double minTextScale = 0.85;
-  static const double maxTextScale = 1.5;
+  static const double maxTextScale = 2.0;
 }
 
 class ApiPaths {
@@ -56,6 +61,10 @@ class ApiPaths {
   static const String passwordReset = '/auth/password/reset';
   static const String recoveryReset = '/auth/recovery/reset';
   static const String me = '/auth/me';
+  static const String studyLibrary = '/library';
+  static String libraryDownloads(String subjectId) =>
+      '/library/subjects/$subjectId/downloads';
+  static String libraryAsset(String id) => '/library/assets/$id';
 
   static const String wallet = '/wallet';
   static const String ledger = '/wallet/ledger';
@@ -67,18 +76,78 @@ class ApiPaths {
   static String examUnlock(String id) => '/exams/$id/unlock';
 
   static const String attempts = '/practice/attempts';
+  static String examAttempts(String id) => '/practice/exams/$id/attempts';
   static String attempt(String id) => '/practice/attempts/$id';
   static String attemptAnswers(String id) => '/practice/attempts/$id/answers';
   static String attemptClose(String id) => '/practice/attempts/$id/close';
-  static String attemptNextQuestion(String id) => '/practice/attempts/$id/next-question';
+  static String attemptBatchGrade(String id) => '/practice/attempts/$id/grade';
+  static String attemptAiMarking(String id) =>
+      '/practice/attempts/$id/ai-marking';
+  static String attemptModelAnswer(String id) =>
+      '/practice/attempts/$id/model-answer';
+  static String attemptNextQuestion(String id) =>
+      '/practice/attempts/$id/next-question';
   static String answerAiGrade(String id) => '/practice/answers/$id/ai-grade';
   static String answerSelfMark(String id) => '/practice/answers/$id/self-mark';
   static String reportQuestion(String id) => '/questions/$id/report';
+
+  // Textbook exercises ship with the library; only the optional AI check on
+  // open-ended answers is priced.
+  static String exerciseStart(String lessonId) =>
+      '/lesson-exercises/lessons/$lessonId/attempts';
+  static String exerciseAttempt(String id) => '/lesson-exercises/attempts/$id';
+  static String exerciseAiMarking(String id) =>
+      '/lesson-exercises/attempts/$id/ai-marking';
+  static String exerciseClose(String id) =>
+      '/lesson-exercises/attempts/$id/close';
+  static String exerciseBatchGrade(String id) =>
+      '/lesson-exercises/attempts/$id/grade';
+  static String exerciseAnswers(String id) =>
+      '/lesson-exercises/attempts/$id/answers';
+  static String exerciseReveal(String id) =>
+      '/lesson-exercises/answers/$id/reveal';
+  static String exerciseRetry(String id) =>
+      '/lesson-exercises/answers/$id/retry';
+  static String exerciseReport(String id) =>
+      '/lesson-exercises/answers/$id/report';
+  static String exerciseAiGrade(String id) =>
+      '/lesson-exercises/answers/$id/ai-grade';
 
   static const String aiMaterials = '/ai/materials';
   static const String aiMaterialsText = '/ai/materials/text';
   static const String aiGenerations = '/ai/generations';
   static String aiGeneration(String id) => '/ai/generations/$id';
+  static String aiGenerationRun(String operationKey) =>
+      '/ai/operations/by-key/$operationKey?feature=generation';
+
+  static const String aiStudyCapabilities = '/ai/study-capabilities';
+  static const String aiQuotes = '/ai/quotes';
+  static const String aiTutor = '/ai/tutor';
+  static const String aiFlashcards = '/ai/flashcards';
+  static const String aiLessonQuizzes = '/ai/lesson-quizzes';
+  static String aiStudyOperation(String id) => '/ai/operations/$id';
+  static String aiStudyOperationByKey(String key, String feature) =>
+      '/ai/operations/by-key/${Uri.encodeComponent(key)}?feature=${Uri.encodeQueryComponent(feature)}';
+
+  static const String activities = '/simulations';
+  static const String activitySubjects = '/simulations/subjects';
+  static const String activityDevices = '/simulations/devices';
+  static const String activityDeviceChallenge = '/simulations/devices/challenge';
+  static const String activityDeviceRegister = '/simulations/devices/register';
+  static const String activityAttemptSync = '/simulations/attempts/sync';
+  static const String activityLeaseKey = '/simulations/lease-key';
+  static String activity(String id) => '/simulations/$id';
+  static String activityContent(String id) => '/simulations/$id/content';
+  static String activityUnlock(String id) => '/simulations/$id/unlock';
+  static String activityOfflineAccess(String id) =>
+      '/simulations/$id/offline-access';
+  static String activityPurchaseByOperation(String key) =>
+      '/simulations/purchases/by-operation/${Uri.encodeComponent(key)}';
+  static String activityAttempts(String id) => '/simulations/$id/attempts';
+  static String activityAttempt(String attemptId) =>
+      '/simulations/attempts/$attemptId';
+  static String activityAttemptComplete(String attemptId) =>
+      '/simulations/attempts/$attemptId/complete';
 
   static const String packages = '/packages';
   static const String receipts = '/payments/receipts';
@@ -123,8 +192,30 @@ class AppConstants {
   static const int receiptMinLongSide = Limits.receiptMinLongSide;
   static const int recentErrorsKept = Limits.recentErrorsKept;
 
-  static const List<String> arabicLetters = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
-  static const List<String> englishLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+  static const List<String> arabicLetters = [
+    'أ',
+    'ب',
+    'ج',
+    'د',
+    'هـ',
+    'و',
+    'ز',
+    'ح',
+    'ط',
+    'ي',
+  ];
+  static const List<String> englishLetters = [
+    'A',
+    'B',
+    'C',
+    'D',
+    'E',
+    'F',
+    'G',
+    'H',
+    'I',
+    'J',
+  ];
 
   static const double minTextScale = Limits.minTextScale;
   static const double maxTextScale = Limits.maxTextScale;

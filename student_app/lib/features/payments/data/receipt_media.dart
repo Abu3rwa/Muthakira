@@ -25,7 +25,11 @@ const Set<String> allowedReceiptTypes = <String>{
   'application/pdf',
 };
 
-String? receiptContentType(Uint8List bytes, String fileName, {String? reported}) {
+String? receiptContentType(
+  Uint8List bytes,
+  String fileName, {
+  String? reported,
+}) {
   String type = (reported ?? '').trim().toLowerCase();
   if (type == 'image/jpg') type = 'image/jpeg';
   if (!allowedReceiptTypes.contains(type)) {
@@ -40,9 +44,15 @@ Future<ReceiptDraft> prepareReceipt({
   required String fileName,
   String? contentType,
 }) async {
-  if (bytes.isEmpty) throw const ReceiptMediaException(ReceiptMediaProblem.empty);
-  final String? type = receiptContentType(bytes, fileName, reported: contentType);
-  if (type == null) throw const ReceiptMediaException(ReceiptMediaProblem.unsupportedType);
+  if (bytes.isEmpty)
+    throw const ReceiptMediaException(ReceiptMediaProblem.empty);
+  final String? type = receiptContentType(
+    bytes,
+    fileName,
+    reported: contentType,
+  );
+  if (type == null)
+    throw const ReceiptMediaException(ReceiptMediaProblem.unsupportedType);
 
   if (type == 'application/pdf') {
     if (bytes.lengthInBytes > Limits.maxReceiptBytes) {
@@ -57,7 +67,11 @@ Future<ReceiptDraft> prepareReceipt({
   if (bytes.lengthInBytes > Limits.targetReceiptBytes) {
     int quality = 85;
     int bound = 1600;
-    for (int attempt = 0; attempt < 6 && current.lengthInBytes > Limits.targetReceiptBytes; attempt += 1) {
+    for (
+      int attempt = 0;
+      attempt < 6 && current.lengthInBytes > Limits.targetReceiptBytes;
+      attempt += 1
+    ) {
       try {
         current = await FlutterImageCompress.compressWithList(
           bytes,

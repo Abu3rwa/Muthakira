@@ -22,7 +22,8 @@ class AuthValidation {
   static final RegExp _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   /// Lowercased, trimmed, Western digits — the same shape the server stores.
-  static String normaliseEmail(String raw) => toWesternDigits(raw.trim()).toLowerCase();
+  static String normaliseEmail(String raw) =>
+      toWesternDigits(raw.trim()).toLowerCase();
 
   static String? email(AppLocalizations l10n, String raw) {
     final String value = normaliseEmail(raw);
@@ -34,7 +35,8 @@ class AuthValidation {
   static String? resetCode(AppLocalizations l10n, String value) {
     final String trimmed = toWesternDigits(value.trim());
     if (trimmed.isEmpty) return l10n.requiredField;
-    if (trimmed.length < minResetCode || trimmed.length > maxResetCode) return l10n.errorInvalidResetCode;
+    if (trimmed.length < minResetCode || trimmed.length > maxResetCode)
+      return l10n.errorInvalidResetCode;
     return null;
   }
 
@@ -55,15 +57,18 @@ class AuthValidation {
 
   static String? classLevel(AppLocalizations l10n, String? value) {
     if (value == null || value.trim().isEmpty) return l10n.requiredField;
-    if (value.trim().length > maxClassLevel) return l10n.fieldTooLong(maxClassLevel);
+    if (value.trim().length > maxClassLevel)
+      return l10n.fieldTooLong(maxClassLevel);
     return null;
   }
 
   static String? recoveryCode(AppLocalizations l10n, String value) {
     final String trimmed = value.trim();
     if (trimmed.isEmpty) return l10n.requiredField;
-    if (trimmed.length < minRecoveryCode) return l10n.fieldTooShort(minRecoveryCode);
-    if (trimmed.length > maxRecoveryCode) return l10n.fieldTooLong(maxRecoveryCode);
+    if (trimmed.length < minRecoveryCode)
+      return l10n.fieldTooShort(minRecoveryCode);
+    if (trimmed.length > maxRecoveryCode)
+      return l10n.fieldTooLong(maxRecoveryCode);
     return null;
   }
 

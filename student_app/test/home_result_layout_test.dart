@@ -1,21 +1,27 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:student_app/app/app_services.dart';
+import 'package:student_app/core/errors/failure.dart';
 import 'package:student_app/core/l10n/formatters.dart';
 import 'package:student_app/core/l10n/generated/app_localizations.dart';
+import 'package:student_app/core/storage/app_database.dart';
+import 'package:student_app/core/storage/prefs_store.dart';
+import 'package:student_app/core/storage/user_scope.dart';
 import 'package:student_app/core/theme/app_theme.dart';
+import 'package:student_app/core/theme/theme_controller.dart';
 import 'package:student_app/core/utils/screen_state.dart';
 import 'package:student_app/features/auth/domain/entities.dart';
 import 'package:student_app/features/auth/presentation/auth_controller.dart';
 import 'package:student_app/features/exams/domain/exam_models.dart';
 import 'package:student_app/features/exams/domain/exam_repository.dart';
+import 'package:student_app/features/home/presentation/balance_chip.dart';
 import 'package:student_app/features/home/presentation/home_screen.dart';
-import 'package:student_app/features/home/presentation/paper_row.dart';
-import 'package:student_app/features/home/presentation/subject_shelf.dart';
-import 'package:student_app/features/home/presentation/wallet_pill.dart';
+import 'package:student_app/features/home/presentation/paper_list.dart';
+import 'package:student_app/features/home/presentation/subject_books.dart';
 import 'package:student_app/features/practice/domain/practice_models.dart';
 import 'package:student_app/features/practice/domain/practice_repository.dart';
 import 'package:student_app/features/practice/presentation/result_screen.dart';
@@ -36,6 +42,10 @@ class _MockStudy extends Mock implements LocalStudyRepository {}
 class _MockExams extends Mock implements ExamRepository {}
 
 class _MockPractice extends Mock implements PracticeRepository {}
+
+class _MockPrefs extends Mock implements PrefsStore {}
+
+class _MockTheme extends Mock implements ThemeController {}
 
 const WalletSnapshot _snapshot = WalletSnapshot(
   balance: 120,
@@ -201,6 +211,10 @@ void main() {
     when(() => services.examRepository).thenReturn(exams);
     when(() => services.practiceRepository).thenReturn(practice);
 
+    final _MockTheme theme = _MockTheme();
+    when(() => theme.themeMode).thenReturn(ThemeMode.system);
+    when(() => services.theme).thenReturn(theme);
+
     when(() => auth.user).thenReturn(const AppUser(id: 'u1', name: 'سارة'));
     when(
       () => auth.profile,
@@ -225,6 +239,14 @@ void main() {
     when(
       () => practice.submittedAnswers('att-1'),
     ).thenAnswer((_) async => <String, Object?>{});
+    when(
+      () => study.statsFor(any()),
+    ).thenAnswer((_) async => SubjectStats.empty);
+    final _MockPrefs prefs = _MockPrefs();
+    when(() => prefs.activitiesSeen).thenReturn(true);
+    when(() => prefs.setActivitiesSeen()).thenAnswer((_) async {});
+    when(() => services.prefs).thenReturn(prefs);
+    when(() => services.scope).thenReturn(UserScope());
   });
 
   Future<void> pumpScreen(
@@ -291,9 +313,9 @@ void main() {
               Directionality.of(context),
               language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
             );
-            expect(find.byType(SubjectCover), findsWidgets);
-            expect(find.byType(WalletPill), findsOneWidget);
-            expect(find.byType(PaperRow), findsNWidgets(2));
+            expect(find.byType(SubjectBooks), findsOneWidget);
+            expect(find.byType(BalanceChip), findsOneWidget);
+            expect(find.byType(PaperList), findsOneWidget);
           },
         );
 
@@ -334,7 +356,7 @@ void main() {
         dark: true,
       );
       expect(tester.takeException(), isNull);
-      expect(find.byType(SubjectCover), findsWidgets);
+      expect(find.byType(SubjectBooks), findsOneWidget);
     });
 
     testWidgets('$language pending result stays calm at 320dp', (
@@ -358,4 +380,40 @@ void main() {
       expect(find.text(l10n.resultBannerLow), findsNothing);
     });
   }
+
+  testWidgets('home falls back to the start card when resume cannot be read', (
+    WidgetTester tester,
+  ) async {
+    final UserScope scope = UserScope()..set('u1');
+    when(() => services.scope).thenReturn(scope);
+    final AppDatabase db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.answerDrafts)
+        .insert(
+          AnswerDraftsCompanion.insert(
+            userId: 'u1',
+            attemptId: 'att-broken',
+            questionId: 'q1',
+            payload: '{}',
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+    when(() => services.database).thenReturn(db);
+    when(
+      () => practice.fetch('att-broken'),
+    ).thenThrow(const AppFailure.network());
+    await pumpScreen(
+      tester,
+      screen: const HomeScreen(),
+      language: 'ar',
+      width: 360,
+    );
+    final AppLocalizations l10n = AppLocalizations.of(
+      tester.element(find.byType(HomeScreen)),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.homeStartLabel), findsOneWidget);
+    expect(find.text(l10n.homeResumeLabel), findsNothing);
+  });
 }

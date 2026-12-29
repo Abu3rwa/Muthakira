@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../app/hooks.js';
+import { can } from '../app/permissions.js';
 import { clearPackageError, createPackage, fetchPackages, updatePackage } from '../features/packages/packagesSlice.js';
 import { confirmAction, toast } from '../app/feedback.js';
 import Badge from '../components/Badge.jsx';
@@ -118,6 +119,8 @@ export default function PackagesPage() {
   const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
   const state = useAppSelector((slice) => slice.packages);
+  const role = useAppSelector((slice) => slice.auth.user?.role);
+  const canWrite = can(role, 'packages.write');
   const [editing, setEditing] = useState(null);
 
   useEffect(() => {
@@ -196,7 +199,8 @@ export default function PackagesPage() {
     {
       key: 'actions',
       label: t('app.actions'),
-      render: (row) => (
+      render: (row) =>
+        canWrite ? (
         <div className="row" style={{ gap: 4 }}>
           <button
             type="button"
@@ -218,7 +222,9 @@ export default function PackagesPage() {
             {row.active ? t('packages.retire') : t('packages.restore')}
           </button>
         </div>
-      ),
+        ) : (
+          <span className="muted">{t('packages.readOnly')}</span>
+        ),
     },
   ];
 
@@ -239,17 +245,19 @@ export default function PackagesPage() {
             <Icon name="refresh" size={14} />
             {t('app.refresh')}
           </button>
-          <button
-            type="button"
-            className="btn btn--primary btn--sm"
-            onClick={() => {
-              dispatch(clearPackageError());
-              setEditing({});
-            }}
-          >
-            <Icon name="plus" size={14} />
-            {t('packages.create')}
-          </button>
+          {canWrite ? (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => {
+                dispatch(clearPackageError());
+                setEditing({});
+              }}
+            >
+              <Icon name="plus" size={14} />
+              {t('packages.create')}
+            </button>
+          ) : null}
         </div>
       </div>
 

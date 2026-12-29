@@ -44,13 +44,18 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       body: Center(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.gutterOf(context)),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.gutterOf(context),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const AppMark(size: 88),
               const SizedBox(height: AppSpacing.md),
-              Text(l10n.appName, style: Theme.of(context).textTheme.headlineMedium),
+              Text(
+                l10n.appName,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
               const SizedBox(height: AppSpacing.xxs),
               Text(
                 l10n.tagline,
@@ -59,7 +64,11 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5)),
+              const SizedBox(
+                width: 26,
+                height: 26,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
               if (_slow) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),
                 Text(
@@ -94,7 +103,11 @@ class AppMark extends StatelessWidget {
         color: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
-      child: Icon(Icons.menu_book_rounded, size: size * 0.56, color: scheme.onPrimaryContainer),
+      child: Icon(
+        Icons.menu_book_rounded,
+        size: size * 0.56,
+        color: scheme.onPrimaryContainer,
+      ),
     );
   }
 }
@@ -180,11 +193,17 @@ class _MessageScreen extends StatelessWidget {
                 children: <Widget>[
                   Icon(icon, size: 64, color: scheme.primary),
                   const SizedBox(height: AppSpacing.md),
-                  Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     body,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   if (actionLabel != null) ...<Widget>[
@@ -195,7 +214,9 @@ class _MessageScreen extends StatelessWidget {
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       footer!,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ],

@@ -9,6 +9,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/utils/parse.dart';
 import '../domain/study_blocks.dart';
 import '../domain/study_downloads.dart';
+import '../domain/study_figure.dart';
 import '../domain/study_library_sync.dart';
 
 class ApiStudyLibraryRepository
@@ -70,6 +71,7 @@ class ApiStudyLibraryRepository
     subjectFamily: Parse.string(json['subject_family'], fallback: 'general'),
     units: Parse.mapList(json['units']).map(_unit).toList(growable: false),
     cards: Parse.mapList(json['cards']).map(_card).toList(growable: false),
+    figures: StudyFigure.listFromJson(json['figures']),
   );
 
   RemoteCard _card(Map<String, dynamic> json) => RemoteCard(

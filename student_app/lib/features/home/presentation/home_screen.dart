@@ -1,5 +1,10 @@
-/// Landing tab: greeting, balance, study shortcuts and fresh papers.
+/// Landing tab (S01-v3, "Manuscript"): the paper top bar carries the balance
+/// chip, then a Naskh greeting, one maroon resume card, four quiet actions, the
+/// subject books and the editorial paper list. Pull to refresh reloads
+/// everything.
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -7,18 +12,19 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_context.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/errors/failure.dart';
-import '../../../core/theme/semantic_colors.dart';
-import '../../../core/theme/tokens.dart';
-import '../../../core/utils/screen_state.dart';
 import '../../../shared/labels.dart';
-import '../../../shared/widgets/primary_button.dart';
-import '../../../shared/widgets/section_header.dart';
-import '../../../shared/widgets/states.dart';
+import '../../../shared/manuscript/library_top_bar.dart';
+import '../../../shared/widgets/motion.dart';
+import '../../activities/domain/activity_models.dart';
 import '../../exams/domain/exam_models.dart';
 import '../../exams/domain/exam_repository.dart';
-import '../../exams/presentation/exam_card.dart';
-import '../../wallet/domain/entities.dart';
-import '../../wallet/presentation/wallet_controller.dart';
+import '../data/home_progress.dart';
+import 'balance_chip.dart';
+import 'home_actions.dart';
+import 'home_greeting.dart';
+import 'paper_list.dart';
+import 'resume_card.dart';
+import 'subject_shelf.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -28,87 +34,234 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late Future<ExamPage> _recent = _load();
+  final GlobalKey<SubjectShelfState> _shelfKey = GlobalKey<SubjectShelfState>();
+  late Future<ExamPage> _papers = _loadPapers();
+  late Future<HomeProgress> _progress = _loadProgress();
 
-  Future<ExamPage> _load() => context.services.examRepository.list(const ExamFilter(), limit: 6);
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_warnIfNewPhone());
+  }
 
-  void _reload() => setState(() => _recent = _load());
+  /// One account works on one approved phone. When this sign-in comes from a
+  /// different phone, say so once and leave the move to support.
+  Future<void> _warnIfNewPhone() async {
+    try {
+      final String? userId = context.services.scope.userId;
+      if (userId == null || userId.isEmpty) return;
+      final ActivityDeviceRegistration registration =
+          await context.services.activitiesRepository.ensureDevice();
+      if (!mounted || registration.active) return;
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: Text(context.l10n.newPhoneTitle),
+          content: Text(context.l10n.newPhoneBody),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(context.l10n.ok),
+            ),
+          ],
+        ),
+      );
+    } on Object {
+      // A phone check never blocks the landing tab.
+    }
+  }
+
+  Future<ExamPage> _loadPapers() => context.services.examRepository.list(
+    const ExamFilter(),
+    limit: 4,
+  );
+
+  Future<HomeProgress> _loadProgress() {
+    final services = context.services;
+    if (services.scope.userId == null) {
+      return Future<HomeProgress>.value(HomeProgress.empty);
+    }
+    return HomeProgressLoader(
+      database: services.database,
+      scope: services.scope,
+      practice: services.practiceRepository,
+      exams: services.examRepository,
+    ).load();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _papers = _loadPapers();
+      _progress = _loadProgress();
+    });
+    await Future.wait<void>(<Future<void>>[
+      _settle(_papers),
+      _settle(_progress),
+      _settle(context.walletController.refresh()),
+      _settle(_shelfKey.currentState?.refresh() ?? Future<void>.value()),
+    ]);
+  }
+
+  Future<void> _settle(Future<Object?> future) async {
+    try {
+      await future;
+    } on Object {
+      // Each section shows its own failure; the refresh itself still finishes.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final String name = context.auth.user?.name ?? '';
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.appName),
-        actions: <Widget>[
-          IconButton(
-            onPressed: () => context.go(Routes.settings),
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: context.l10n.settingsTitle,
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          _reload();
-          await context.walletController.refresh();
-        },
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.gutterOf(context),
-            AppSpacing.xs,
-            AppSpacing.gutterOf(context),
-            AppSpacing.xl,
-          ),
-          children: <Widget>[
-            _Greeting(name: name.isEmpty ? context.l10n.appName : name),
-            const SizedBox(height: AppSpacing.sm),
-            _BalancePanel(onTopUp: () => context.push(Routes.packages)),
-            const SizedBox(height: AppSpacing.md),
-            PrimaryButton(
-              label: context.l10n.browseExams,
-              icon: Icons.menu_book_rounded,
-              onPressed: () => context.go(Routes.exams),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            HomeShortcuts(
-              onPractice: () => context.go(Routes.practice),
-              onPayments: () => context.push(Routes.payments),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            SectionHeader(
-              title: context.l10n.newPapers,
-              action: TextButton(onPressed: () => context.go(Routes.exams), child: Text(context.l10n.seeAll)),
-            ),
-            FutureBuilder<ExamPage>(
-              future: _recent,
-              builder: (BuildContext context, AsyncSnapshot<ExamPage> snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snapshot.hasError) {
-                  final Object error = snapshot.error!;
-                  return error is AppFailure
-                      ? ErrorView(failure: error, onRetry: _reload, compact: true)
-                      : ErrorView(failure: const AppFailure.network(), onRetry: _reload, compact: true);
-                }
-                final List<ExamSummary> items = snapshot.data?.items ?? const <ExamSummary>[];
-                if (items.isEmpty) {
-                  return EmptyView(title: context.l10n.noExams, message: context.l10n.noExamsHint);
-                }
-                return Column(
+    final String? classText = classLabel(
+      context,
+      context.auth.profile?.classLevel,
+    );
+    final String? streamText = streamLabel(
+      context,
+      context.auth.profile?.stream,
+    );
+    final String? classLine = classText == null
+        ? null
+        : streamText == null
+        ? classText
+        : '$classText · $streamText';
+    final DateTime now = DateTime.now();
+    final int dayOfYear = now.difference(DateTime(now.year)).inDays;
+    final List<String> mottos = <String>[
+      context.l10n.homeMottoA,
+      context.l10n.homeMottoB,
+      context.l10n.homeMottoC,
+    ];
+    final String motto = mottos[dayOfYear % mottos.length];
+    return LibraryPage(
+      menu: true,
+      actions: <Widget>[
+        BalanceChip(onTopUp: () => context.push(Routes.packages)),
+      ],
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: <Widget>[
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    for (final ExamSummary exam in items)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: ExamCard(exam: exam, onTap: () => context.push(Routes.exam(exam.id))),
-                      ),
+                    FutureBuilder<HomeProgress>(
+                      future: _progress,
+                      builder:
+                          (
+                            BuildContext context,
+                            AsyncSnapshot<HomeProgress> snapshot,
+                          ) {
+                            final HomeProgress progress = snapshot.hasError
+                                ? HomeProgress.empty
+                                : snapshot.data ?? HomeProgress.empty;
+                            final bool loading =
+                                snapshot.connectionState ==
+                                ConnectionState.waiting;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                EntranceFade(
+                                  child: HomeGreeting(
+                                    name: name,
+                                    streakDays: progress.streakDays,
+                                    classLine: classLine,
+                                    motto: motto,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                EntranceFade(
+                                  delay: const Duration(milliseconds: 60),
+                                  child: loading
+                                      ? const ResumeCardPlaceholder()
+                                      : ResumeCard(
+                                          resume: progress.resume,
+                                          motto: motto,
+                                          onResume: () {
+                                            final HomeResume? resume =
+                                                progress.resume;
+                                            if (resume == null) return;
+                                            context.push(
+                                              Routes.sessionOf(
+                                                resume.attemptId,
+                                              ),
+                                            );
+                                          },
+                                          onStart: () =>
+                                              context.go(Routes.practice),
+                                        ),
+                                ),
+                              ],
+                            );
+                          },
+                    ),
                   ],
-                );
-              },
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 16, 14, 0),
+              sliver: SliverToBoxAdapter(
+                child: EntranceFade(
+                  delay: const Duration(milliseconds: 120),
+                  child: HomeActions(
+                    onActivities: () => context.push(Routes.activities),
+                    onAdaptive: () => context.push(Routes.adaptive),
+                    onMaterials: () => context.push(Routes.materials),
+                    onExams: () => context.go(Routes.exams),
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.only(top: 16),
+              sliver: SliverToBoxAdapter(
+                child: EntranceFade(
+                  delay: const Duration(milliseconds: 180),
+                  child: SubjectShelf(key: _shelfKey),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 24),
+              sliver: SliverToBoxAdapter(
+                child: EntranceFade(
+                  delay: const Duration(milliseconds: 240),
+                  child: FutureBuilder<ExamPage>(
+                    future: _papers,
+                    builder:
+                        (
+                          BuildContext context,
+                          AsyncSnapshot<ExamPage> snapshot,
+                        ) {
+                          final bool loading =
+                              snapshot.connectionState ==
+                              ConnectionState.waiting;
+                          final AppFailure? failure = snapshot.hasError
+                              ? snapshot.error is AppFailure
+                                    ? snapshot.error! as AppFailure
+                                    : const AppFailure.network()
+                              : null;
+                          return PaperList(
+                            loading: loading,
+                            failure: failure,
+                            papers:
+                                snapshot.data?.items ?? const <ExamSummary>[],
+                            onRetry: () =>
+                                setState(() => _papers = _loadPapers()),
+                            onOpen: (ExamSummary exam) =>
+                                context.push(Routes.exam(exam.id)),
+                            onSeeAll: () => context.go(Routes.exams),
+                          );
+                        },
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -117,176 +270,4 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _Greeting extends StatelessWidget {
-  const _Greeting({required this.name});
 
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final String? classLevel = context.auth.profile?.classLevel;
-    final String? stream = context.auth.profile?.stream;
-    final String? classText = classLevel == null ? null : classLabel(context, classLevel) ?? classLevel;
-    final String? streamText = stream == null || stream.isEmpty ? null : streamLabel(context, stream) ?? stream;
-    final String? contextLine = classText == null
-        ? null
-        : streamText == null
-            ? classText
-            : '$classText · $streamText';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(context.l10n.greeting(name), style: Theme.of(context).textTheme.headlineSmall),
-        if (contextLine != null) ...<Widget>[
-          const SizedBox(height: 2),
-          Text(
-            contextLine,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _BalancePanel extends StatelessWidget {
-  const _BalancePanel({required this.onTopUp});
-
-  final VoidCallback onTopUp;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final SemanticColors colors = context.semantics;
-    return ListenableBuilder(
-      listenable: context.walletController,
-      builder: (BuildContext context, Widget? _) {
-        final WalletController wallet = context.walletController;
-        final ScreenState<WalletSnapshot> state = wallet.state;
-        final String balanceText = state is ScreenData<WalletSnapshot>
-            ? context.fmt.integer(wallet.available)
-            : '—';
-        return Card(
-          color: scheme.primaryContainer,
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        context.l10n.balanceShort,
-                        style: theme.textTheme.labelLarge?.copyWith(color: scheme.onPrimaryContainer),
-                      ),
-                    ),
-                    if (wallet.isRefreshing)
-                      const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                    const SizedBox(width: AppSpacing.xs),
-                    TextButton.icon(
-                      onPressed: onTopUp,
-                      style: TextButton.styleFrom(foregroundColor: scheme.onPrimaryContainer),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: Text(context.l10n.addCredit),
-                    ),
-                  ],
-                ),
-                Container(width: 40, height: 3, color: colors.credit),
-                const SizedBox(height: AppSpacing.xs),
-                if (state is ScreenError<WalletSnapshot>)
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          context.l10n.walletUnavailable,
-                          style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: wallet.refresh,
-                        style: TextButton.styleFrom(foregroundColor: scheme.onPrimaryContainer),
-                        child: Text(context.l10n.retry),
-                      ),
-                    ],
-                  )
-                else ...<Widget>[
-                  Text(
-                    balanceText,
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (state is ScreenData<WalletSnapshot> && wallet.snapshot.nextExpiryAt != null)
-                    Text(
-                      '${context.l10n.nextExpiry}: ${context.fmt.date(wallet.snapshot.nextExpiryAt)}',
-                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Two quiet study shortcuts. The primary action on this screen is browsing
-/// the exam library, so these stay outlined.
-class HomeShortcuts extends StatelessWidget {
-  const HomeShortcuts({super.key, required this.onPractice, required this.onPayments});
-
-  final VoidCallback onPractice;
-  final VoidCallback onPayments;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        _ShortcutRow(icon: Icons.edit_note_rounded, label: context.l10n.practiceTitle, onTap: onPractice),
-        const SizedBox(height: AppSpacing.xs),
-        _ShortcutRow(icon: Icons.receipt_long_outlined, label: context.l10n.paymentsTitle, onTap: onPayments),
-      ],
-    );
-  }
-}
-
-class _ShortcutRow extends StatelessWidget {
-  const _ShortcutRow({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 60),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        alignment: AlignmentDirectional.centerStart,
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 22, color: scheme.primary),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(color: scheme.onSurface),
-            ),
-          ),
-          Icon(Icons.chevron_left_rounded, size: 20, color: scheme.onSurfaceVariant),
-        ],
-      ),
-    );
-  }
-}

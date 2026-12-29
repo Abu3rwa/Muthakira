@@ -1,7 +1,7 @@
 name: student_app
-description: "Mothakira - past exam papers and practice for Sudanese secondary students."
+description: "Bakir - past exam papers and practice for Sudanese secondary students."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.8.1
@@ -28,7 +28,13 @@ dependencies:
   # Localisation
   intl: ^0.20.2
 
+  # Icons some plugins render with the Cupertino set
+  cupertino_icons: ^1.0.8
+
   # Files, media, receipts
+  audioplayers: ^6.4.0
+  video_player: ^2.10.0
+  crypto: ^3.0.6
   image_picker: ^1.1.2
   file_picker: ^8.1.4
   flutter_image_compress: ^2.3.0
@@ -40,6 +46,10 @@ dependencies:
   share_plus: ^10.1.2
   flutter_svg: ^2.0.16
   encrypt: ^5.0.3
+  flutter_layout_grid: ^2.0.8
+  webview_flutter: ^4.13.1
+  html: ^0.15.4
+  flutter_widget_from_html_core: ^0.17.4
 
 dev_dependencies:
   flutter_test:
@@ -55,6 +65,7 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/audio/sfx/
     - assets/fixtures/
     - assets/images/
   fonts:

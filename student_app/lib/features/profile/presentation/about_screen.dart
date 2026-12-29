@@ -1,4 +1,4 @@
-/// About Mothakira: brand, a short description and the legal entry points.
+/// About Bakir: brand, a short description and the legal entry points.
 library;
 
 import 'package:flutter/material.dart';
@@ -22,7 +22,12 @@ class AboutScreen extends StatelessWidget {
     return AppPage(
       title: context.l10n.aboutApp,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.lg, AppSpacing.screen, AppSpacing.xl),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          AppSpacing.lg,
+          AppSpacing.screen,
+          AppSpacing.xl,
+        ),
         children: <Widget>[
           const Center(child: AppMark(size: 88)),
           const SizedBox(height: AppSpacing.md),
@@ -35,7 +40,9 @@ class AboutScreen extends StatelessWidget {
           Text(
             context.l10n.tagline,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(context.l10n.aboutBody, style: theme.textTheme.bodyLarge),
@@ -43,7 +50,9 @@ class AboutScreen extends StatelessWidget {
           Text(
             context.l10n.version(Env.appVersion),
             textAlign: TextAlign.center,
-            style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Card(

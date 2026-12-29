@@ -15,7 +15,11 @@ import 'receipt_source_sheet.dart';
 
 /// A receipt read from the device, before any upload.
 class ReceiptPick {
-  const ReceiptPick({required this.bytes, required this.name, this.contentType});
+  const ReceiptPick({
+    required this.bytes,
+    required this.name,
+    this.contentType,
+  });
 
   final Uint8List bytes;
   final String name;
@@ -30,30 +34,48 @@ class ReceiptPickException implements Exception {
   final String message;
 }
 
-Future<ReceiptPick?> pickReceipt(BuildContext context, ReceiptSource source) => switch (source) {
-  ReceiptSource.camera => _pickImage(context, ImageSource.camera),
-  ReceiptSource.gallery => _pickImage(context, ImageSource.gallery),
-  ReceiptSource.file => _pickFile(context),
-};
+Future<ReceiptPick?> pickReceipt(BuildContext context, ReceiptSource source) =>
+    switch (source) {
+      ReceiptSource.camera => _pickImage(context, ImageSource.camera),
+      ReceiptSource.gallery => _pickImage(context, ImageSource.gallery),
+      ReceiptSource.file => _pickFile(context),
+    };
 
 /// Why a picked file cannot be used, in the student's language.
-String receiptMediaMessage(BuildContext context, ReceiptMediaException error) => switch (error.problem) {
-  ReceiptMediaProblem.tooLarge => context.l10n.receiptTooLargeLocal,
-  ReceiptMediaProblem.unsupportedType => context.l10n.receiptTypeInvalidLocal,
-  ReceiptMediaProblem.empty => context.l10n.errorReceiptFileMissing,
-};
+String receiptMediaMessage(BuildContext context, ReceiptMediaException error) =>
+    switch (error.problem) {
+      ReceiptMediaProblem.tooLarge => context.l10n.receiptTooLargeLocal,
+      ReceiptMediaProblem.unsupportedType =>
+        context.l10n.receiptTypeInvalidLocal,
+      ReceiptMediaProblem.empty => context.l10n.errorReceiptFileMissing,
+    };
 
-Future<ReceiptPick?> _pickImage(BuildContext context, ImageSource source) async {
+Future<ReceiptPick?> _pickImage(
+  BuildContext context,
+  ImageSource source,
+) async {
   final bool allowed = await confirmReceiptAccess(
     context,
-    title: source == ImageSource.camera ? context.l10n.cameraRationaleTitle : context.l10n.galleryRationaleTitle,
-    body: source == ImageSource.camera ? context.l10n.cameraRationaleBody : context.l10n.galleryRationaleBody,
+    title: source == ImageSource.camera
+        ? context.l10n.cameraRationaleTitle
+        : context.l10n.galleryRationaleTitle,
+    body: source == ImageSource.camera
+        ? context.l10n.cameraRationaleBody
+        : context.l10n.galleryRationaleBody,
   );
   if (!allowed) return null;
   try {
-    final XFile? file = await ImagePicker().pickImage(source: source, maxWidth: 2400, imageQuality: 90);
+    final XFile? file = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 2400,
+      imageQuality: 90,
+    );
     if (file == null) return null;
-    return ReceiptPick(bytes: await file.readAsBytes(), name: file.name, contentType: file.mimeType);
+    return ReceiptPick(
+      bytes: await file.readAsBytes(),
+      name: file.name,
+      contentType: file.mimeType,
+    );
   } on Exception {
     if (!context.mounted) return null;
     throw ReceiptPickException(context.l10n.errorReceiptFileMissing);

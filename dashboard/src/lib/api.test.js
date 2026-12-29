@@ -101,6 +101,27 @@ describe('api client', () => {
     expect(onExpired).not.toHaveBeenCalled();
   });
 
+  it('clears a stored session that cannot be refreshed', async () => {
+    signIn({ refreshToken: null, accessToken: 'stale-access', expiresAt: Date.now() + 60_000 });
+    stubFetch(() => errorResponse(401, 'INVALID_TOKEN'));
+
+    await expect(api.get('/admin/payments')).rejects.toMatchObject({ status: 401 });
+    expect(readSession()).toBeNull();
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session when the refresh call fails on the network', async () => {
+    signIn();
+    stubFetch((url) => {
+      if (url.endsWith('/auth/refresh')) throw new TypeError('Failed to fetch');
+      return errorResponse(401, 'INVALID_TOKEN');
+    });
+
+    await expect(api.get('/admin/payments')).rejects.toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
+    expect(readSession()).not.toBeNull();
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
   it('surfaces the server code and validation details', async () => {
     signIn();
     stubFetch(() =>

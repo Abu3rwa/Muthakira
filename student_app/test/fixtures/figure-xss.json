@@ -1,0 +1,111 @@
+[
+  {
+    "name": "script tag",
+    "content": "<svg viewBox=\"0 0 10 10\"><script>alert(1)</script><rect width=\"10\" height=\"10\" fill=\"#f00\"/></svg>",
+    "tags": ["script"]
+  },
+  {
+    "name": "image with onerror",
+    "content": "<svg viewBox=\"0 0 10 10\"><image href=\"x.png\" onerror=\"alert(1)\"/><rect width=\"10\" height=\"10\"/></svg>",
+    "tags": ["image"]
+  },
+  {
+    "name": "javascript link",
+    "content": "<svg viewBox=\"0 0 10 10\"><a href=\"javascript:alert(1)\"><rect width=\"10\" height=\"10\"/></a></svg>",
+    "tags": ["a"],
+    "values": ["javascript:"]
+  },
+  {
+    "name": "external use reference",
+    "content": "<svg viewBox=\"0 0 10 10\"><use href=\"https://evil.test/x.svg#a\"/></svg>",
+    "values": ["https://evil.test"]
+  },
+  {
+    "name": "foreignObject",
+    "content": "<svg viewBox=\"0 0 10 10\"><foreignObject><body xmlns=\"http://www.w3.org/1999/xhtml\"><img src=\"x\" onerror=\"alert(1)\"/></body></foreignObject></svg>",
+    "tags": ["foreignobject"]
+  },
+  {
+    "name": "iframe after svg",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><iframe src=\"https://evil.test\"></iframe>",
+    "tags": ["iframe"],
+    "values": ["https://evil.test"]
+  },
+  {
+    "name": "object and embed",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><object data=\"x\"></object><embed src=\"x\">",
+    "tags": ["object", "embed"]
+  },
+  {
+    "name": "style url",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect style=\"fill:url(https://evil.test/x);width:10px\" width=\"10\" height=\"10\"/></svg>",
+    "values": ["https://evil.test", "url("]
+  },
+  {
+    "name": "style import",
+    "content": "<svg viewBox=\"0 0 10 10\"><text style=\"@import url(x);font-size:12px\">hi</text></svg>",
+    "values": ["@import", "url("]
+  },
+  {
+    "name": "style expression",
+    "content": "<svg viewBox=\"0 0 10 10\"><text style=\"width:expression(alert(1))\">hi</text></svg>",
+    "values": ["expression"]
+  },
+  {
+    "name": "event handler attributes",
+    "content": "<svg viewBox=\"0 0 10 10\" onload=\"alert(1)\"><rect width=\"10\" height=\"10\" onclick=\"alert(1)\"/></svg>",
+    "events": true
+  },
+  {
+    "name": "animate href",
+    "content": "<svg viewBox=\"0 0 10 10\"><a><animate attributeName=\"href\" values=\"javascript:alert(1)\"/></a><rect width=\"10\" height=\"10\"/></svg>",
+    "tags": ["animate"],
+    "values": ["javascript:"]
+  },
+  {
+    "name": "meta refresh",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><meta http-equiv=\"refresh\" content=\"0;url=https://evil.test\">",
+    "tags": ["meta"],
+    "values": ["https://evil.test"]
+  },
+  {
+    "name": "stylesheet link",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><link rel=\"stylesheet\" href=\"https://evil.test/x.css\">",
+    "tags": ["link"],
+    "values": ["https://evil.test"]
+  },
+  {
+    "name": "form and input",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><form action=\"https://evil.test\"><input name=\"x\"></form>",
+    "tags": ["form", "input"],
+    "values": ["https://evil.test"]
+  },
+  {
+    "name": "data uri image",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><img src=\"data:image/svg+xml,<svg onload=alert(1)>\">",
+    "tags": ["img"],
+    "values": ["data:image"]
+  },
+  {
+    "name": "template with script",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><template><script>alert(1)</script></template>",
+    "tags": ["template", "script"]
+  },
+  {
+    "name": "mathml script",
+    "content": "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg><math><mtext><script>alert(1)</script></mtext></math>",
+    "tags": ["math", "script"]
+  },
+  {
+    "name": "base tag",
+    "content": "<base href=\"https://evil.test/\"><svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>",
+    "tags": ["base"],
+    "values": ["https://evil.test"]
+  },
+  {
+    "name": "svg image data uri",
+    "content": "<svg viewBox=\"0 0 10 10\"><image href=\"data:image/png;base64,AAAA\"/></svg>",
+    "tags": ["image"],
+    "values": ["data:image"]
+  }
+]

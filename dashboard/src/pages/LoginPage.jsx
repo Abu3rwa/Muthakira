@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../app/hooks.js';
 import { clearNotice, login } from '../features/auth/authSlice.js';
@@ -131,6 +131,12 @@ export default function LoginPage() {
               onChange={(event) => setPassword(event.target.value)}
             />
           </Field>
+
+          <div className="row" style={{ justifyContent: 'flex-end', marginTop: 'calc(-1 * var(--space-2))' }}>
+            <Link to="/forgot-password" style={{ fontSize: 'var(--text-sm)' }}>
+              {t('login.forgot')}
+            </Link>
+          </div>
 
           <button type="submit" className="btn btn--primary btn--block" disabled={auth.pending}>
             {auth.pending ? <span className="spinner" aria-hidden="true" /> : <Icon name="logout" />}

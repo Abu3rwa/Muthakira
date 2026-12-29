@@ -37,6 +37,21 @@ export const rejectPayment = createAsyncThunk('payments/reject', async ({ id, re
   }
 });
 
+// A decided request usually leaves the active queue. Drop it from the cached
+// page when it no longer matches the selected status, so going back does not
+// show a request that is already approved or rejected.
+function settleRow(state, id, patch) {
+  const index = state.items.findIndex((row) => row.id === id);
+  if (index < 0) return;
+  const filter = state.filters.status;
+  if (filter && filter !== patch.status) {
+    state.items.splice(index, 1);
+    state.total = Math.max(0, state.total - 1);
+    return;
+  }
+  state.items[index] = { ...state.items[index], ...patch };
+}
+
 const paymentsSlice = createSlice({
   name: 'payments',
   initialState: {
@@ -95,11 +110,8 @@ const paymentsSlice = createSlice({
           detail.checklist = action.meta.arg.checklist;
         }
         const item = state.items.find((row) => row.id === id);
-        if (item) {
-          item.status = 'approved';
-          item.decided_at = decidedAt;
-          delete item.previousStatus;
-        }
+        if (item?.previousStatus) delete item.previousStatus;
+        settleRow(state, id, { status: 'approved', decided_at: decidedAt });
       })
       .addCase(approvePayment.rejected, (state, action) => {
         state.detail.saving = false;
@@ -125,12 +137,7 @@ const paymentsSlice = createSlice({
           detail.decided_at = decidedAt;
           detail.reject_reason = reason;
         }
-        const item = state.items.find((row) => row.id === id);
-        if (item) {
-          item.status = 'rejected';
-          item.decided_at = decidedAt;
-          item.reject_reason = reason;
-        }
+        settleRow(state, id, { status: 'rejected', decided_at: decidedAt, reject_reason: reason });
       })
       .addCase(rejectPayment.rejected, (state, action) => {
         state.detail.saving = false;

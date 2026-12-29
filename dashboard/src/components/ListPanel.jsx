@@ -111,9 +111,8 @@ export default function ListPanel({
       </div>
       {onPage ? (
         <Pagination total={total} limit={limit} skip={skip} onChange={onPage} loading={loading} />
-      ) : footerNote ? (
-        <div className="table-foot">{footerNote}</div>
       ) : null}
+      {footerNote ? <div className="table-foot">{footerNote}</div> : null}
     </>
   );
 }

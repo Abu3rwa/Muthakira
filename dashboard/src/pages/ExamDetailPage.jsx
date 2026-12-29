@@ -2,7 +2,17 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../app/hooks.js';
-import { blockExam, configExam, fetchExam, publishExam, unpublishExam } from '../features/exams/examsSlice.js';
+import {
+  archiveExam,
+  blockExam,
+  configExam,
+  deleteExam,
+  fetchExam,
+  publishExam,
+  unarchiveExam,
+  unblockExam,
+  unpublishExam,
+} from '../features/exams/examsSlice.js';
 import { fetchSettings } from '../features/settings/settingsSlice.js';
 import { can } from '../app/permissions.js';
 import { confirmAction, toast } from '../app/feedback.js';
@@ -12,7 +22,10 @@ import Badge from '../components/Badge.jsx';
 import Field from '../components/Field.jsx';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
+import QuestionEditor from '../components/QuestionEditor.jsx';
 import QuestionTree from '../components/QuestionTree.jsx';
+import ReviewPanel from '../components/ReviewPanel.jsx';
+import { FigureProvider, FigureText } from '../components/FigureView.jsx';
 import { DateCell, KeyValue, Ltr } from '../components/Data.jsx';
 import { EmptyState, ErrorState, InlineError, Loading, NotFound } from '../components/States.jsx';
 
@@ -29,9 +42,14 @@ export default function ExamDetailPage() {
   const [blockOpen, setBlockOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState(null);
+  const [editing, setEditing] = useState(null);
 
   const canConfig = can(role, 'exams.config');
   const canBlock = can(role, 'exams.block');
+  const canDelete = can(role, 'exams.delete');
+  const canWrite = can(role, 'exams.write');
+  const isPrivate = exam?.visibility === 'private' || /^gen-[0-9a-f]{24}$/.test(exam?.exam_key ?? '');
+  const canEditQuestions = canWrite && !isPrivate;
 
   useEffect(() => {
     dispatch(fetchExam(id));
@@ -73,13 +91,48 @@ export default function ExamDetailPage() {
   const run = (thunk, arg, message, tone = 'success') => {
     dispatch(
       confirmAction(
-        { title: message, body: t(`exams.confirm${arg.confirm}Body`), confirmLabel: message },
+        {
+          title: arg.title ?? message,
+          body: t(`exams.confirm${arg.confirm}Body`),
+          confirmLabel: arg.confirmLabel ?? message,
+        },
         async () => {
           try {
             await dispatch(thunk(arg.payload)).unwrap();
             dispatch(toast(message, tone));
           } catch {
             dispatch(toast(t('app.errorTitle'), 'danger'));
+          }
+        },
+      ),
+    );
+  };
+
+  const usage = exam.usage ?? { unlocks: 0, practice_sessions: 0, reports: 0 };
+  const hasHistory = usage.unlocks + usage.practice_sessions + usage.reports > 0;
+
+  const deletePaper = () => {
+    dispatch(
+      confirmAction(
+        {
+          title: t('exams.confirmDelete'),
+          body: t('exams.confirmDeleteBody', { questions: exam.question_count, leaves: exam.leaf_question_count }),
+          confirmLabel: t('exams.delete'),
+          tone: 'danger',
+        },
+        async () => {
+          try {
+            await dispatch(deleteExam(id)).unwrap();
+            dispatch(toast(t('exams.deleted'), 'success'));
+            navigate('/exams');
+          } catch (error) {
+            dispatch(
+              toast(
+                error?.code === 'EXAM_HAS_HISTORY' ? t('exams.deleteBlocked') : t('app.errorTitle'),
+                'danger',
+                error?.code === 'EXAM_HAS_HISTORY' ? t('exams.deleteBlockedDetail', usage) : null,
+              ),
+            );
           }
         },
       ),
@@ -162,29 +215,73 @@ export default function ExamDetailPage() {
             <Icon name="refresh" size={14} />
             {t('app.refresh')}
           </button>
-          {exam.status === 'published' ? (
-            <button
-              type="button"
-              className="btn btn--outline btn--sm"
-              disabled={detail.saving}
-              onClick={() =>
-                run(unpublishExam, { payload: { id }, confirm: 'Unpublish' }, t('exams.unpublished'), 'warning')
-              }
-            >
-              <Icon name="eye" size={14} />
-              {t('exams.unpublish')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--success btn--sm"
-              disabled={detail.saving || exam.status === 'blocked'}
-              onClick={() => run(publishExam, { payload: { id }, confirm: 'Publish' }, t('exams.published'))}
-            >
-              <Icon name="check" size={14} />
-              {t('exams.publish')}
-            </button>
-          )}
+          {canWrite && exam.status !== 'archived' ? (
+            exam.status === 'published' ? (
+              <button
+                type="button"
+                className="btn btn--outline btn--sm"
+                disabled={detail.saving}
+                onClick={() =>
+                  run(unpublishExam, { payload: { id }, confirm: 'Unpublish' }, t('exams.unpublished'), 'warning')
+                }
+              >
+                <Icon name="eye" size={14} />
+                {t('exams.unpublish')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--success btn--sm"
+                disabled={detail.saving || exam.status === 'blocked'}
+                onClick={() => run(publishExam, { payload: { id }, confirm: 'Publish' }, t('exams.published'))}
+              >
+                <Icon name="check" size={14} />
+                {t('exams.publish')}
+              </button>
+            )
+          ) : null}
+          {canWrite ? (
+            exam.status === 'archived' ? (
+              <button
+                type="button"
+                className="btn btn--success btn--sm"
+                disabled={detail.saving}
+                onClick={() =>
+                  run(
+                    unarchiveExam,
+                    { payload: { id }, confirm: 'Unarchive', title: t('exams.confirmUnarchive'), confirmLabel: t('exams.unarchive') },
+                    t('exams.unarchived'),
+                  )
+                }
+              >
+                <Icon name="refresh" size={14} />
+                {t('exams.unarchive')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--outline btn--sm"
+                disabled={detail.saving || exam.status === 'blocked'}
+                title={exam.status === 'blocked' ? t('exams.archiveBlockedHint') : undefined}
+                onClick={() =>
+                  run(
+                    archiveExam,
+                    {
+                      payload: { id },
+                      confirm: 'Archive',
+                      title: t('exams.confirmArchive'),
+                      confirmLabel: t('exams.archive'),
+                    },
+                    t('exams.archived'),
+                    'warning',
+                  )
+                }
+              >
+                <Icon name="box" size={14} />
+                {t('exams.archive')}
+              </button>
+            )
+          ) : null}
           {canBlock && exam.status !== 'blocked' ? (
             <button
               type="button"
@@ -196,6 +293,18 @@ export default function ExamDetailPage() {
               {t('exams.block')}
             </button>
           ) : null}
+          {canDelete && !isPrivate ? (
+            <button
+              type="button"
+              className="btn btn--danger btn--sm"
+              disabled={detail.saving || hasHistory}
+              title={hasHistory ? t('exams.deleteBlockedHint', usage) : undefined}
+              onClick={deletePaper}
+            >
+              <Icon name="trash" size={14} />
+              {t('exams.delete')}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -204,10 +313,30 @@ export default function ExamDetailPage() {
       {exam.status === 'blocked' ? (
         <div className="notice notice--danger">
           <Icon name="lock" />
-          <span>
+          <span className="grow">
             <strong>{t('exams.blockReason')}: </strong>
             {exam.blocked_reason ?? '—'}
           </span>
+          {canBlock ? (
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              disabled={detail.saving}
+              onClick={() =>
+                run(unblockExam, { payload: { id }, confirm: 'Unblock' }, t('exams.unblocked'), 'success')
+              }
+            >
+              <Icon name="refresh" size={14} />
+              {t('exams.unblock')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {exam.status === 'archived' ? (
+        <div className="notice">
+          <Icon name="box" />
+          <span className="grow">{t('exams.archiveHint')}</span>
         </div>
       ) : null}
 
@@ -239,20 +368,22 @@ export default function ExamDetailPage() {
             </div>
             <div className="card__body">
               {exam.stimuli?.length ? (
-                <div className="stack">
-                  {exam.stimuli.map((stimulus) => (
-                    <div key={stimulus.id} className="field">
-                      <span className="field__label row">
-                        <Ltr className="mono">{stimulus.stimulus_key}</Ltr>
-                        <Badge tone="neutral" plain>
-                          {stimulus.kind}
-                        </Badge>
-                        {stimulus.title ? <span>{stimulus.title}</span> : null}
-                      </span>
-                      <p style={{ whiteSpace: 'pre-wrap' }}>{stimulus.text}</p>
-                    </div>
-                  ))}
-                </div>
+                <FigureProvider subject={exam.subject}>
+                  <div className="stack">
+                    {exam.stimuli.map((stimulus) => (
+                      <div key={stimulus.id} className="field">
+                        <span className="field__label row">
+                          <Ltr className="mono">{stimulus.stimulus_key}</Ltr>
+                          <Badge tone="neutral" plain>
+                            {stimulus.kind}
+                          </Badge>
+                          {stimulus.title ? <span>{stimulus.title}</span> : null}
+                        </span>
+                        <FigureText value={stimulus.text} />
+                      </div>
+                    ))}
+                  </div>
+                </FigureProvider>
               ) : (
                 <EmptyState text={t('exams.noStimuli')} />
               )}
@@ -320,6 +451,9 @@ export default function ExamDetailPage() {
                     <span>{t('exams.practiceEligible')}</span>
                   </span>
                 </label>
+                {config.practiceEnabled && exam.status !== 'published' ? (
+                  <p className="field__hint">{t('exams.practiceDraftHint')}</p>
+                ) : null}
 
                 <button type="submit" className="btn btn--primary" disabled={detail.saving}>
                   {detail.saving ? <span className="spinner" aria-hidden="true" /> : <Icon name="check" />}
@@ -345,15 +479,23 @@ export default function ExamDetailPage() {
         </div>
       </div>
 
+      <ReviewPanel scopeType="exam" scopeId={exam.id} />
+
       <div className="card">
         <div className="card__head">
           <Icon name="tag" />
           <h2 className="grow">{t('exams.tree')}</h2>
         </div>
         <div className="card__body">
-          <QuestionTree questions={exam.questions ?? []} language={exam.language} />
+          <QuestionTree
+            questions={exam.questions ?? []}
+            language={exam.language}
+            onEdit={canEditQuestions ? setEditing : undefined}
+          />
         </div>
       </div>
+
+      {editing ? <QuestionEditor exam={exam} question={editing} onClose={() => setEditing(null)} /> : null}
 
       {blockOpen ? (
         <Modal

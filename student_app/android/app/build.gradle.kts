@@ -35,6 +35,14 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        jniLibs {
+            // Store the native libraries compressed; Android unpacks them at
+            // install. Roughly halves the APK download from Drive.
+            useLegacyPackaging = true
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {

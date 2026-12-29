@@ -57,7 +57,7 @@ describe('payments slice', () => {
     expect(urlOf(fetchMock.mock.calls[0])).toContain('/admin/payments?status=submitted&limit=50&skip=0');
   });
 
-  it('marks the list and detail approved and records the granted credits', async () => {
+  it('removes an approved request from the submitted queue and records the credits', async () => {
     stubFetch((url) => {
       if (url.endsWith('/approve')) return jsonResponse({ message: 'Payment approved', request_id: 'p1', credits: 300 });
       if (url.endsWith('/admin/payments/p1')) return jsonResponse(detail());
@@ -68,12 +68,30 @@ describe('payments slice', () => {
     await store.dispatch(approvePayment({ id: 'p1', checklist: CHECKLIST }));
 
     const state = store.getState().payments;
-    expect(state.items[0].status).toBe('approved');
-    expect(state.items[0].decided_at).toBeTruthy();
+    expect(state.items).toEqual([]);
+    expect(state.total).toBe(0);
     expect(state.detail.byId.p1.status).toBe('approved');
     expect(state.detail.byId.p1.checklist).toEqual(CHECKLIST);
     expect(state.detail.saving).toBe(false);
     expect(state.lastDecision).toEqual({ id: 'p1', status: 'approved', credits: 300 });
+  });
+
+  it('keeps the row when the current filter includes the decided status', async () => {
+    stubFetch((url) => {
+      if (url.endsWith('/approve')) return jsonResponse({ message: 'Payment approved', request_id: 'p1', credits: 300 });
+      if (url.endsWith('/admin/payments/p1')) return jsonResponse(detail());
+      return jsonResponse({ items: [row()], total: 1 });
+    });
+    const store = makeStore();
+    await store.dispatch(fetchPayments({ filters: { status: '' }, skip: 0 }));
+    await store.dispatch(fetchPayment('p1'));
+
+    await store.dispatch(approvePayment({ id: 'p1', checklist: CHECKLIST }));
+
+    const state = store.getState().payments;
+    expect(state.items[0].status).toBe('approved');
+    expect(state.items[0].decided_at).toBeTruthy();
+    expect(state.total).toBe(1);
   });
 
   it('sends the checklist exactly as the reviewer ticked it', async () => {
@@ -110,7 +128,7 @@ describe('payments slice', () => {
     expect(state.lastDecision).toBeNull();
   });
 
-  it('records the rejection reason on both the list row and the detail', async () => {
+  it('removes a rejected request from the submitted queue and keeps the reason on the detail', async () => {
     const fetchMock = stubFetch((url) => {
       if (url.endsWith('/reject')) return jsonResponse({ message: 'Payment rejected', request_id: 'p1' });
       if (url.endsWith('/admin/payments/p1')) return jsonResponse(detail());
@@ -121,9 +139,10 @@ describe('payments slice', () => {
     await store.dispatch(rejectPayment({ id: 'p1', reason: 'المبلغ غير مطابق' }));
 
     const state = store.getState().payments;
-    expect(state.items[0].status).toBe('rejected');
-    expect(state.items[0].reject_reason).toBe('المبلغ غير مطابق');
+    expect(state.items).toEqual([]);
+    expect(state.total).toBe(0);
     expect(state.detail.byId.p1.status).toBe('rejected');
+    expect(state.detail.byId.p1.reject_reason).toBe('المبلغ غير مطابق');
     expect(state.lastDecision).toEqual({ id: 'p1', status: 'rejected', credits: null });
     const call = fetchMock.mock.calls.find((entry) => urlOf(entry).endsWith('/reject'));
     expect(JSON.parse(call[1].body)).toEqual({ reason: 'المبلغ غير مطابق' });

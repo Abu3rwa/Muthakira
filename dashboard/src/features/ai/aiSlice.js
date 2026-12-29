@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { api } from '../../lib/api.js';
-import { initialListState, mergeQuery, patchItem, reject } from '../listState.js';
+import { initialListState, mergeQuery, reject } from '../listState.js';
 
 export const fetchAiUsage = createAsyncThunk('ai/usage', async (arg = {}, { getState, rejectWithValue }) => {
   try {
@@ -9,26 +9,6 @@ export const fetchAiUsage = createAsyncThunk('ai/usage', async (arg = {}, { getS
     return rejectWithValue(reject(error));
   }
 });
-
-export const fetchAiReviews = createAsyncThunk('ai/reviews', async (arg = {}, { getState, rejectWithValue }) => {
-  try {
-    return await api.get('/admin/ai/reviews', mergeQuery(getState().ai.reviews, arg));
-  } catch (error) {
-    return rejectWithValue(reject(error));
-  }
-});
-
-export const resolveAiReview = createAsyncThunk(
-  'ai/resolveReview',
-  async ({ id, status, note }, { rejectWithValue }) => {
-    try {
-      const body = note ? { status, note } : { status };
-      return await api.post(`/admin/ai/reviews/${id}/resolve`, body);
-    } catch (error) {
-      return rejectWithValue(reject(error));
-    }
-  },
-);
 
 export const runAiTest = createAsyncThunk('ai/test', async (_arg, { rejectWithValue }) => {
   try {
@@ -69,41 +49,13 @@ const aiSlice = createSlice({
   name: 'ai',
   initialState: {
     usage: { ...initialListState({ feature: '' }, 50), summary: null },
-    reviews: initialListState({ status: 'pending', kind: '' }, 50),
-    saving: false,
-    saveError: null,
     test: { running: false, result: null, error: null },
-  },
-  reducers: {
-    clearAiError(state) {
-      state.saveError = null;
-    },
   },
   extraReducers: (builder) => {
     addNestedListCases(builder, fetchAiUsage, 'usage', (state, action) => {
       state.usage.summary = action.payload.summary ?? null;
     });
-    addNestedListCases(builder, fetchAiReviews, 'reviews');
     builder
-      .addCase(resolveAiReview.pending, (state) => {
-        state.saving = true;
-        state.saveError = null;
-      })
-      .addCase(resolveAiReview.fulfilled, (state, action) => {
-        state.saving = false;
-        const resolved = action.payload;
-        const list = state.reviews;
-        if (resolved.status === list.filters.status) {
-          patchItem(list, resolved.id, { status: resolved.status });
-        } else {
-          list.items = list.items.filter((item) => item.id !== resolved.id);
-          list.total = Math.max(0, list.total - 1);
-        }
-      })
-      .addCase(resolveAiReview.rejected, (state, action) => {
-        state.saving = false;
-        state.saveError = action.payload;
-      })
       .addCase(runAiTest.pending, (state) => {
         state.test.running = true;
         state.test.result = null;
@@ -120,5 +72,4 @@ const aiSlice = createSlice({
   },
 });
 
-export const { clearAiError } = aiSlice.actions;
 export default aiSlice.reducer;

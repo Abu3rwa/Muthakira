@@ -24,7 +24,12 @@ sealed class AppFailure {
     required int status,
     Map<String, String> fieldErrors = const <String, String>{},
     String? requestId,
-  }) => ApiFailure(code: code, status: status, fieldErrors: fieldErrors, requestId: requestId);
+  }) => ApiFailure(
+    code: code,
+    status: status,
+    fieldErrors: fieldErrors,
+    requestId: requestId,
+  );
 
   final FailureKind kind;
   final String code;
@@ -32,28 +37,35 @@ sealed class AppFailure {
   final Map<String, String> fieldErrors;
   final String? requestId;
 
-  bool get isOffline => kind == FailureKind.network || kind == FailureKind.timeout;
+  bool get isOffline =>
+      kind == FailureKind.network || kind == FailureKind.timeout;
   bool get isTimeout => kind == FailureKind.timeout;
   bool get isServer => kind == FailureKind.server;
   bool get isBlocked => code == 'ACCOUNT_BLOCKED';
-  bool get isAuthExpired => code == 'INVALID_REFRESH_TOKEN' || code == 'UNAUTHORIZED' || code == 'INVALID_TOKEN';
+  bool get isAuthExpired =>
+      code == 'INVALID_REFRESH_TOKEN' ||
+      code == 'UNAUTHORIZED' ||
+      code == 'INVALID_TOKEN';
 
   String? fieldError(String field) {
     final String? direct = fieldErrors[field];
     if (direct != null) return direct;
     for (final MapEntry<String, String> entry in fieldErrors.entries) {
-      if (entry.key == field || entry.key.endsWith('.$field')) return entry.value;
+      if (entry.key == field || entry.key.endsWith('.$field'))
+        return entry.value;
     }
     return null;
   }
 }
 
 class NetworkFailure extends AppFailure {
-  const NetworkFailure() : super(kind: FailureKind.network, code: 'NETWORK_ERROR');
+  const NetworkFailure()
+    : super(kind: FailureKind.network, code: 'NETWORK_ERROR');
 }
 
 class TimeoutFailure extends AppFailure {
-  const TimeoutFailure() : super(kind: FailureKind.timeout, code: 'NETWORK_ERROR');
+  const TimeoutFailure()
+    : super(kind: FailureKind.timeout, code: 'NETWORK_ERROR');
 }
 
 class CancelledFailure extends AppFailure {
@@ -66,12 +78,17 @@ class ServerFailure extends AppFailure {
 }
 
 class ApiFailure extends AppFailure {
-  const ApiFailure({required super.code, required super.status, super.fieldErrors, super.requestId})
-    : super(kind: FailureKind.api);
+  const ApiFailure({
+    required super.code,
+    required super.status,
+    super.fieldErrors,
+    super.requestId,
+  }) : super(kind: FailureKind.api);
 }
 
 class UnknownFailure extends AppFailure {
-  const UnknownFailure([this.message = '']) : super(kind: FailureKind.unknown, code: 'UNKNOWN_ERROR');
+  const UnknownFailure([this.message = ''])
+    : super(kind: FailureKind.unknown, code: 'UNKNOWN_ERROR');
 
   final String message;
 }

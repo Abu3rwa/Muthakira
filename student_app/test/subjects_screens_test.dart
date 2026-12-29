@@ -11,8 +11,12 @@ import 'package:student_app/core/l10n/formatters.dart';
 import 'package:student_app/core/l10n/generated/app_localizations.dart';
 import 'package:student_app/core/l10n/locale_controller.dart';
 import 'package:student_app/core/storage/prefs_store.dart';
+import 'package:student_app/core/storage/user_scope.dart';
 import 'package:student_app/core/theme/app_theme.dart';
+import 'package:student_app/core/theme/manuscript.dart';
+import 'package:student_app/core/theme/theme_controller.dart';
 import 'package:student_app/core/utils/screen_state.dart';
+import 'package:student_app/features/auth/domain/entities.dart';
 import 'package:student_app/features/auth/presentation/auth_controller.dart';
 import 'package:student_app/features/exams/domain/exam_models.dart';
 import 'package:student_app/features/exams/domain/exam_repository.dart';
@@ -37,8 +41,11 @@ import 'package:student_app/features/subjects/presentation/study_scope_sheet.dar
 import 'package:student_app/features/subjects/presentation/study_session_screen.dart';
 import 'package:student_app/features/subjects/presentation/subject_detail_screen.dart';
 import 'package:student_app/features/subjects/presentation/subjects_hub_screen.dart';
+import 'package:student_app/features/subjects/presentation/tutor_screen.dart';
 import 'package:student_app/features/wallet/domain/entities.dart';
 import 'package:student_app/features/wallet/presentation/wallet_controller.dart';
+import 'package:student_app/shared/manuscript/book_cover.dart';
+import 'package:student_app/shared/manuscript/gold_progress.dart';
 import 'package:student_app/shared/widgets/primary_button.dart';
 
 class _MockServices extends Mock implements AppServices {}
@@ -54,6 +61,10 @@ class _MockWallet extends Mock implements WalletController {}
 class _MockPrefs extends Mock implements PrefsStore {}
 
 class _MockPractice extends Mock implements PracticeRepository {}
+
+class _MockTheme extends Mock implements ThemeController {}
+
+class _MockAi extends Mock implements StudyAiRepository {}
 
 class _FailLibrary implements StudyLibrarySource {
   @override
@@ -279,6 +290,19 @@ const String _noContent =
     'subject,book_title,unit,chapter,lesson,page_start,page_end\n'
     '"الأحياء","كتاب بلا نص","الوحدة ١","الفصل ١","درس بلا نص",4,5\n';
 
+const String _twoUnits =
+    'subject,book_title,unit,chapter,lesson,page_start,page_end,content\n'
+    '"الأحياء","كتاب الطالب","الوحدة ١","الفصل ١","الدرس الأول",10,11,"محتوى الدرس الأول"\n'
+    '"الأحياء","كتاب الطالب","الوحدة ٢","الفصل ٢","الدرس الثاني",12,13,"محتوى الدرس الثاني"\n';
+
+const String _longToc =
+    'subject,book_title,unit,chapter,lesson,page_start,page_end,content\n'
+    '"الأحياء","كتاب الطالب في علم الأحياء للصف الثالث الثانوي",'
+    '"الوحدة الأولى في علم الأحياء الجزيئي والخلوي",'
+    '"الفصل الأول عن تركيب الخلية ووظائف أعضائها المختلفة",'
+    '"الدرس الأول عن الغشاء البلازمي والسيتوبلازم والنواة وعضيات الخلية",'
+    '10,12,"محتوى الدرس"\n';
+
 void main() {
   late StudyDatabase database;
   late StudyAccess access;
@@ -319,6 +343,9 @@ void main() {
     when(() => services.auth).thenReturn(auth);
     when(() => services.examRepository).thenReturn(exams);
     when(() => services.wallet).thenReturn(wallet);
+    final _MockTheme theme = _MockTheme();
+    when(() => theme.themeMode).thenReturn(ThemeMode.system);
+    when(() => services.theme).thenReturn(theme);
     when(() => services.usesFakeApi).thenReturn(false);
     final _MockPrefs prefs = _MockPrefs();
     when(() => prefs.lastAttempts).thenReturn(const <String, String>{});
@@ -335,11 +362,18 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => services.prefs).thenReturn(prefs);
+    when(() => prefs.activitiesSeen).thenReturn(true);
+    when(() => services.scope).thenReturn(UserScope());
     when(() => services.practiceRepository).thenReturn(_MockPractice());
     when(() => locale.languageCode).thenReturn('ar');
     when(() => auth.profile).thenReturn(null);
     when(() => auth.user).thenReturn(null);
-    when(() => wallet.state).thenReturn(const ScreenLoading<WalletSnapshot>());
+    when(() => wallet.state).thenReturn(
+      const ScreenData<WalletSnapshot>(
+        WalletSnapshot(balance: 120, reserved: 0, available: 120),
+      ),
+    );
+    when(() => wallet.available).thenReturn(120);
     when(() => wallet.isRefreshing).thenReturn(false);
     when(() => wallet.refresh()).thenAnswer((_) async {});
   });
@@ -502,10 +536,42 @@ void main() {
   AppLocalizations l10nOf(WidgetTester tester) =>
       AppLocalizations.of(tester.element(find.byType(Scaffold).first));
 
-  Future<void> pumpHub(WidgetTester tester, {String language = 'ar'}) => pump(
+  Future<void> pumpHub(
+    WidgetTester tester, {
+    String language = 'ar',
+    double width = 390,
+    double height = 900,
+    double scale = 1,
+    bool dark = false,
+  }) => pump(
     tester,
     buildRouter(Routes.subjects, (_) => const SubjectsHubScreen()),
     language: language,
+    width: width,
+    height: height,
+    scale: scale,
+    dark: dark,
+  );
+
+  Future<void> pumpDetail(
+    WidgetTester tester,
+    Subject subject, {
+    String language = 'ar',
+    double width = 390,
+    double height = 900,
+    double scale = 1,
+    bool dark = false,
+  }) => pump(
+    tester,
+    buildRouter(
+      Routes.subjects,
+      (_) => SubjectDetailScreen(subjectId: subject.id),
+    ),
+    language: language,
+    width: width,
+    height: height,
+    scale: scale,
+    dark: dark,
   );
 
   Future<void> pumpHome(
@@ -513,6 +579,7 @@ void main() {
     String language = 'ar',
     double width = 390,
     double scale = 1,
+    bool dark = false,
   }) async {
     when(
       () => exams.list(
@@ -556,9 +623,17 @@ void main() {
       language: language,
       width: width,
       scale: scale,
+      dark: dark,
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('home fits a small English screen in the dark at large text', (
+    tester,
+  ) async {
+    await pumpHome(tester, language: 'en', width: 320, scale: 2, dark: true);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('home applies an unpublish without opening the subjects hub', (
     tester,
@@ -604,6 +679,8 @@ void main() {
     expect(find.text(l10n.subjectsEmpty), findsNothing);
 
     library.fail = false;
+    await tester.ensureVisible(find.byTooltip(l10n.retry));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(l10n.retry));
     await tester.pumpAndSettle();
 
@@ -626,7 +703,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(l10n.subjectsIntro), findsOneWidget);
-    expect(find.byTooltip(l10n.subjectsRefresh), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -646,7 +722,7 @@ void main() {
       final AppLocalizations l10n = l10nOf(tester);
 
       expect(find.text(l10n.subjectsSyncFailedTitle), findsOneWidget);
-      expect(find.text(l10n.subjectsSyncFailedHint), findsOneWidget);
+      expect(find.textContaining(l10n.subjectsSyncFailedHint), findsOneWidget);
       expect(find.text(l10n.subjectsEmpty), findsNothing);
       expect(tester.takeException(), isNull);
 
@@ -672,9 +748,9 @@ void main() {
     await pumpHub(tester);
     final AppLocalizations l10n = l10nOf(tester);
 
-    expect(find.text(l10n.subjectsSyncStale), findsOneWidget);
+    expect(find.textContaining(l10n.subjectsSyncStale), findsOneWidget);
     expect(find.text(subject.name), findsOneWidget);
-    expect(find.text(l10n.subjectsBookCount(1)), findsOneWidget);
+    expect(find.text(l10n.bookMeta(1, 2), findRichText: true), findsOneWidget);
     expect(find.text(l10n.subjectsEmpty), findsNothing);
     expect(find.text(l10n.subjectsSyncFailedTitle), findsNothing);
     expect(tester.takeException(), isNull);
@@ -692,14 +768,26 @@ void main() {
     );
 
     expect(find.text(subject.name), findsOneWidget);
-    expect(find.text(l10n.subjectsBookCount(1)), findsOneWidget);
-    expect(find.text(l10n.subjectsLessonCount(2)), findsOneWidget);
-    expect(find.text(l10n.subjectsNewCards(0)), findsOneWidget);
-    final LinearProgressIndicator progress = tester
-        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+    expect(find.text(l10n.bookMeta(1, 2), findRichText: true), findsOneWidget);
+    final GoldProgress progress = tester.widget<GoldProgress>(
+      find.byType(GoldProgress),
+    );
+    expect(progress.value, 0);
+    final Semantics semantics = tester.widget<Semantics>(
+      find
+          .ancestor(
+            of: find.byType(BookCover),
+            matching: find.byType(Semantics),
+          )
+          .first,
+    );
     expect(
-      progress.semanticsLabel,
-      l10n.subjectsProgress(fmt.integer(0), fmt.integer(2)),
+      semantics.properties.label,
+      <String>[
+        subject.name,
+        l10n.subjectsLessonCount(2),
+        l10n.completedPercent(fmt.integer(0)),
+      ].join('، '),
     );
     expect(find.text(l10n.subjectsIntro), findsOneWidget);
 
@@ -710,6 +798,277 @@ void main() {
     expect(find.text('كتاب الطالب'), findsOneWidget);
     expect(find.text('الدرس الأول'), findsOneWidget);
     expect(find.text('الدرس الثاني'), findsOneWidget);
+  });
+
+  testWidgets('the continue action follows the first incomplete lesson', (
+    tester,
+  ) async {
+    final Subject subject = await importBook(_twoLessons);
+    final List<Lesson> lessons = <Lesson>[
+      for (final BookTree tree in await repository.treesFor(subject.id))
+        for (final UnitNode unit in tree.units) ...unit.lessons,
+    ];
+    expect(lessons.map((Lesson lesson) => lesson.title), <String>[
+      'الدرس الأول',
+      'الدرس الثاني',
+    ]);
+
+    await pumpDetail(tester, subject);
+    final AppLocalizations l10n = l10nOf(tester);
+    expect(find.text(l10n.continueLesson('الدرس الأول')), findsOneWidget);
+    expect(find.text(l10n.startStudy), findsNothing);
+
+    await tester.tap(find.text(l10n.continueLesson('الدرس الأول')));
+    await tester.pumpAndSettle();
+    expect(find.text('محتوى الدرس الأول'), findsOneWidget);
+
+    await repository.setLessonCompleted(lessons.first.id, completed: true);
+    await pumpDetail(tester, subject);
+    expect(find.text(l10n.continueLesson('الدرس الثاني')), findsOneWidget);
+    expect(find.text(l10n.lessonCurrent), findsOneWidget);
+
+    await tester.tap(find.text(l10n.continueLesson('الدرس الثاني')));
+    await tester.pumpAndSettle();
+    expect(find.text('محتوى الدرس الثاني'), findsOneWidget);
+
+    await repository.setLessonCompleted(lessons.last.id, completed: true);
+    await pumpDetail(tester, subject);
+    expect(find.text(l10n.startStudy), findsOneWidget);
+    expect(find.text(l10n.lessonCurrent), findsNothing);
+
+    await tester.tap(find.text(l10n.startStudy));
+    await tester.pumpAndSettle();
+    expect(find.byType(StudySessionScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the current lesson row is styled and announced', (tester) async {
+    final Subject subject = await importBook(_twoLessons);
+    final List<Lesson> lessons = <Lesson>[
+      for (final BookTree tree in await repository.treesFor(subject.id))
+        for (final UnitNode unit in tree.units) ...unit.lessons,
+    ];
+    await repository.setLessonCompleted(lessons.first.id, completed: true);
+    await pumpDetail(tester, subject);
+    final AppLocalizations l10n = l10nOf(tester);
+    final Formatters fmt = Provider.of<Formatters>(
+      tester.element(find.byType(SubjectDetailScreen)),
+      listen: false,
+    );
+
+    Finder rowAnnounced(String title, int page, String status) =>
+        find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is Semantics &&
+              widget.properties.button == true &&
+              widget.properties.label ==
+                  <String>[
+                    title,
+                    l10n.subjectLessonPage(fmt.integer(page)),
+                    status,
+                  ].join('، '),
+        );
+    final Finder current = rowAnnounced(
+      'الدرس الثاني',
+      12,
+      l10n.lessonStatusCurrent,
+    );
+    expect(current, findsOneWidget);
+    expect(
+      rowAnnounced('الدرس الأول', 10, l10n.subjectLessonComplete),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.text(l10n.lessonCurrent), findsOneWidget);
+
+    final ManuscriptTheme manuscript = Theme.of(
+      tester.element(find.byType(SubjectDetailScreen)),
+    ).extension<ManuscriptTheme>()!;
+    final Material highlight = tester.widget<Material>(
+      find.descendant(of: current, matching: find.byType(Material)).first,
+    );
+    expect(highlight.color, manuscript.selected);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('only the unit holding the current lesson starts expanded', (
+    tester,
+  ) async {
+    final Subject subject = await importBook(_twoUnits);
+    final List<UnitNode> units = (await repository.treesFor(
+      subject.id,
+    )).single.units;
+    expect(units, hasLength(2));
+
+    await pumpDetail(tester, subject);
+    expect(find.text('الوحدة ٢'), findsOneWidget);
+    expect(find.text('الدرس الأول'), findsOneWidget);
+    expect(find.text('الدرس الثاني'), findsNothing);
+
+    await repository.setLessonCompleted(
+      units.first.lessons.single.id,
+      completed: true,
+    );
+    await pumpDetail(tester, subject);
+    expect(find.text('الدرس الثاني'), findsOneWidget);
+    expect(find.text('الدرس الأول'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the table of contents fits long titles on a small screen', (
+    tester,
+  ) async {
+    final Subject subject = await importBook(_longToc);
+    await pumpDetail(tester, subject, width: 320, height: 640, scale: 2);
+    expect(find.byType(SubjectDetailScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the shelf ribbon appears only when cards are waiting', (
+    tester,
+  ) async {
+    final Subject subject = await importBook(_twoLessons);
+    await pumpHub(tester);
+    final AppLocalizations l10n = l10nOf(tester);
+    expect(find.text(l10n.reviewAction), findsNothing);
+
+    await repository.createCard(
+      subjectId: subject.id,
+      front: 'ما وظيفة النواة؟',
+      back: 'تنظيم الخلية',
+    );
+    await pumpHub(tester);
+    expect(find.text(l10n.reviewNew(1)), findsOneWidget);
+    expect(find.text(l10n.reviewFrom(1)), findsOneWidget);
+    expect(find.text(l10n.reviewAction), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the shelf ribbon counts only due cards when none are new', (
+    tester,
+  ) async {
+    final Subject subject = await importBook(_twoLessons);
+    final Flashcard card = await repository.createCard(
+      subjectId: subject.id,
+      front: 'ما وظيفة النواة؟',
+      back: 'تنظيم الخلية',
+    );
+    final StudySession session = await repository.startSession(
+      subjectId: subject.id,
+    );
+    final CardWithState queued = (await repository.queue(
+      subjectId: subject.id,
+    )).single;
+    await repository.rateCard(
+      sessionId: session.id,
+      eventId: 'event-1',
+      cardId: card.id,
+      grade: SrsGrade.good,
+      expectedRevision: queued.state.revision,
+    );
+    // The card is scheduled for 2026-05-02; the hub reads three days later.
+    when(() => services.studyRepository).thenReturn(
+      LocalStudyRepository(
+        database: database,
+        access: access,
+        environmentId: 'test-env',
+        clock: () => DateTime.utc(2026, 5, 3, 9),
+      ),
+    );
+
+    await pumpHub(tester);
+    final AppLocalizations l10n = l10nOf(tester);
+    expect(find.text(l10n.reviewToday(1)), findsOneWidget);
+    expect(find.text(l10n.reviewNew(1)), findsNothing);
+    expect(find.text(l10n.reviewFrom(1)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the shelf hides progress for a subject with no lessons', (
+    tester,
+  ) async {
+    await repository.createSubject(
+      name: 'الرياضيات',
+      classLevel: '3',
+      language: 'ar',
+    );
+    await pumpHub(tester);
+    final AppLocalizations l10n = l10nOf(tester);
+
+    expect(find.text('الرياضيات'), findsOneWidget);
+    expect(find.text(l10n.bookMeta(0, 0), findRichText: true), findsOneWidget);
+    expect(find.byType(GoldProgress), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the shelf groups subjects by class with the own class first', (
+    tester,
+  ) async {
+    final Subject own = await importBook(_twoLessons);
+    await repository.createSubject(
+      name: 'الرياضيات',
+      classLevel: '2',
+      language: 'ar',
+    );
+    when(
+      () => auth.profile,
+    ).thenReturn(const StudentProfile(classLevel: 'secondary_3'));
+    await pumpHub(tester);
+    final AppLocalizations l10n = l10nOf(tester);
+
+    expect(find.text(l10n.shelfOf(l10n.secondary3)), findsOneWidget);
+    expect(find.text(l10n.shelfOf(l10n.secondary2)), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(l10n.shelfOf(l10n.secondary3))).dy,
+      lessThan(tester.getTopLeft(find.text(l10n.shelfOf(l10n.secondary2))).dy),
+    );
+    expect(find.text(own.name), findsOneWidget);
+    expect(find.text('الرياضيات'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the shelf and detail render in both directions and sizes', (
+    tester,
+  ) async {
+    final Subject subject = await importBook(_twoLessons);
+    await repository.createCard(
+      subjectId: subject.id,
+      front: 'ما وظيفة النواة؟',
+      back: 'تنظيم الخلية',
+    );
+    for (final (String language, bool dark, double width, double scale)
+        in <(String, bool, double, double)>[
+          ('ar', false, 320, 2),
+          ('en', true, 360, 1),
+        ]) {
+      await pumpHub(
+        tester,
+        language: language,
+        width: width,
+        scale: scale,
+        dark: dark,
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'hub $language ${width}dp ×$scale',
+      );
+
+      await pumpDetail(
+        tester,
+        subject,
+        language: language,
+        width: width,
+        scale: scale,
+        dark: dark,
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'detail $language ${width}dp ×$scale',
+      );
+    }
   });
 
   testWidgets(
@@ -792,7 +1151,8 @@ void main() {
     expect(find.text(l10n.subjectExport), findsNothing);
     expect(find.byTooltip(l10n.subjectExport), findsNothing);
     expect(find.byIcon(Icons.more_vert), findsNothing);
-    expect(find.byTooltip(l10n.tutorTitle), findsOneWidget);
+    expect(find.text(l10n.tutorShort), findsOneWidget);
+    expect(find.byTooltip(l10n.downloadsTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -848,6 +1208,8 @@ void main() {
       ),
     );
     expect(find.text(l10n.subjectsTitle), findsOneWidget);
+    await tester.ensureVisible(find.text(l10n.subjectsTitle));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.subjectsTitle));
     await tester.pumpAndSettle();
     expect(find.text('SUBJECTS-HOME'), findsOneWidget);
@@ -915,7 +1277,16 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             expect(find.byType(SubjectDetailScreen), findsOneWidget);
-            await tester.scrollUntilVisible(find.text('الدرس الأول'), 200);
+            await tester.scrollUntilVisible(
+              find.text('الدرس الأول'),
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(SubjectDetailScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
             expect(find.text('الدرس الأول'), findsOneWidget);
           },
         );
@@ -1142,8 +1513,10 @@ void main() {
       buildRouter(Routes.subjects, (_) => const SubjectsHubScreen()),
     );
     await tester.pumpAndSettle();
+    final AppLocalizations l10n = l10nOf(tester);
 
-    await tester.tap(find.byIcon(Icons.alarm_rounded));
+    expect(find.text(l10n.reviewNew(1)), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, l10n.reviewAction));
     await tester.pumpAndSettle();
 
     expect(find.byType(StudySessionScreen), findsOneWidget);
@@ -1661,6 +2034,27 @@ void main() {
           .partId,
       'part-intro',
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tutor loads its setup instead of spinning forever', (
+    tester,
+  ) async {
+    final (Subject subject, _) = await seedRichLibrary();
+    final _MockAi ai = _MockAi();
+    when(
+      () => ai.capabilities(),
+    ).thenAnswer((_) async => AiCapabilities.offline);
+    when(() => services.studyAiRepository).thenReturn(ai);
+
+    await pump(
+      tester,
+      buildRouter(Routes.subjects, (_) => TutorScreen(subjectId: subject.id)),
+    );
+
+    final AppLocalizations l10n = l10nOf(tester);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text(l10n.tutorIntro), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

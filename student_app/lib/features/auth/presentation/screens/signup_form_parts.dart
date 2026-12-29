@@ -10,7 +10,11 @@ import '../../../../core/l10n/generated/app_localizations.dart';
 import '../../../../core/theme/tokens.dart';
 
 class PreferredLanguageField extends StatelessWidget {
-  const PreferredLanguageField({super.key, required this.language, required this.onChanged});
+  const PreferredLanguageField({
+    super.key,
+    required this.language,
+    required this.onChanged,
+  });
 
   final String language;
   final ValueChanged<String> onChanged;
@@ -21,12 +25,21 @@ class PreferredLanguageField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(l10n.preferredLanguage, style: Theme.of(context).textTheme.labelLarge),
+        Text(
+          l10n.preferredLanguage,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
         const SizedBox(height: AppSpacing.xxs),
         SegmentedButton<String>(
           segments: <ButtonSegment<String>>[
-            ButtonSegment<String>(value: 'ar', label: Text(l10n.languageArabic)),
-            ButtonSegment<String>(value: 'en', label: Text(l10n.languageEnglish)),
+            ButtonSegment<String>(
+              value: 'ar',
+              label: Text(l10n.languageArabic),
+            ),
+            ButtonSegment<String>(
+              value: 'en',
+              label: Text(l10n.languageEnglish),
+            ),
           ],
           selected: <String>{language},
           onSelectionChanged: (Set<String> value) => onChanged(value.first),
@@ -44,7 +57,12 @@ class PreferredLanguageField extends StatelessWidget {
 }
 
 class TermsCheckbox extends StatelessWidget {
-  const TermsCheckbox({super.key, required this.value, required this.onChanged, this.errorText});
+  const TermsCheckbox({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.errorText,
+  });
 
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -58,12 +76,18 @@ class TermsCheckbox extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Checkbox(value: value, onChanged: (bool? next) => onChanged(next ?? false)),
+            Checkbox(
+              value: value,
+              onChanged: (bool? next) => onChanged(next ?? false),
+            ),
             Expanded(
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  Text(l10n.termsAccept, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(
+                    l10n.termsAccept,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                   InkWell(
                     onTap: () => context.push(Routes.terms),
                     child: Text(
@@ -84,7 +108,9 @@ class TermsCheckbox extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
             child: Text(
               errorText!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
             ),
           ),
       ],

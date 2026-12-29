@@ -21,7 +21,13 @@ export const fetchExam = createAsyncThunk('exams/detail', async (id, { rejectWit
 export const dryRunImport = createAsyncThunk('exams/dryRun', async (files, { rejectWithValue }) => {
   try {
     const result = await api.post('/admin/exams/import', { ...files, dryRun: true });
-    return { ok: true, errors: [], warnings: result.warnings ?? [], exams: result.exams ?? [] };
+    return {
+      ok: true,
+      errors: [],
+      warnings: result.warnings ?? [],
+      exams: result.exams ?? [],
+      figures: result.figures ?? [],
+    };
   } catch (error) {
     if (error.code === 'EXAM_IMPORT_INVALID') {
       return {
@@ -29,6 +35,7 @@ export const dryRunImport = createAsyncThunk('exams/dryRun', async (files, { rej
         errors: error.details?.errors ?? [],
         warnings: error.details?.warnings ?? [],
         exams: [],
+        figures: [],
       };
     }
     return rejectWithValue(reject(error));
@@ -38,10 +45,16 @@ export const dryRunImport = createAsyncThunk('exams/dryRun', async (files, { rej
 export const applyImport = createAsyncThunk('exams/apply', async (files, { rejectWithValue }) => {
   try {
     const result = await api.post('/admin/exams/import', { ...files, dryRun: false });
-    return { ok: true, errors: [], warnings: result.warnings ?? [], exams: result.exams ?? [] };
+    return {
+      ok: true,
+      errors: [],
+      warnings: result.warnings ?? [],
+      exams: result.exams ?? [],
+      figures: result.figures ?? [],
+    };
   } catch (error) {
     if (error.code === 'EXAM_IMPORT_INVALID') {
-      return { ok: false, errors: error.details?.errors ?? [], warnings: error.details?.warnings ?? [], exams: [] };
+      return { ok: false, errors: error.details?.errors ?? [], warnings: error.details?.warnings ?? [], exams: [], figures: [] };
     }
     return rejectWithValue(reject(error));
   }
@@ -59,7 +72,29 @@ const mutation = (name, fn) =>
 export const publishExam = mutation('publish', (id) => api.post(`/admin/exams/${id}/publish`));
 export const unpublishExam = mutation('unpublish', (id) => api.post(`/admin/exams/${id}/unpublish`));
 export const blockExam = mutation('block', (id, body) => api.post(`/admin/exams/${id}/block`, body));
+export const unblockExam = mutation('unblock', (id) => api.post(`/admin/exams/${id}/unblock`));
+export const archiveExam = mutation('archive', (id) => api.post(`/admin/exams/${id}/archive`));
+export const unarchiveExam = mutation('unarchive', (id) => api.post(`/admin/exams/${id}/unarchive`));
 export const configExam = mutation('config', (id, body) => api.patch(`/admin/exams/${id}/config`, body));
+
+export const deleteExam = createAsyncThunk('exams/delete', async (id, { rejectWithValue }) => {
+  try {
+    return await api.delete(`/admin/exams/${id}`);
+  } catch (error) {
+    return rejectWithValue(reject(error));
+  }
+});
+
+export const updateQuestion = createAsyncThunk(
+  'exams/updateQuestion',
+  async ({ id, questionId, ...body }, { rejectWithValue }) => {
+    try {
+      return await api.patch(`/admin/exams/${id}/questions/${questionId}`, body);
+    } catch (error) {
+      return rejectWithValue(reject(error));
+    }
+  },
+);
 
 const emptyImport = {
   phase: 'idle',
@@ -67,6 +102,7 @@ const emptyImport = {
   errors: [],
   warnings: [],
   exams: [],
+  figures: [],
   error: null,
 };
 
@@ -107,6 +143,28 @@ const examsSlice = createSlice({
         state.detail.error = action.payload;
       });
 
+    builder
+      .addCase(updateQuestion.pending, (state) => {
+        state.detail.saving = true;
+        state.detail.error = null;
+      })
+      .addCase(updateQuestion.fulfilled, (state, action) => {
+        state.detail.saving = false;
+        const examId = action.meta.arg.id;
+        const exam = state.detail.byId[examId];
+        if (exam) {
+          exam.questions = (exam.questions ?? []).map((question) =>
+            question.id === action.payload.question.id ? action.payload.question : question,
+          );
+          exam.total_marks = action.payload.total_marks;
+        }
+        patchItem(state, examId, { total_marks: action.payload.total_marks });
+      })
+      .addCase(updateQuestion.rejected, (state, action) => {
+        state.detail.saving = false;
+        state.detail.error = action.payload;
+      });
+
     for (const [thunk, phase] of [
       [dryRunImport, 'checking'],
       [applyImport, 'applying'],
@@ -122,6 +180,7 @@ const examsSlice = createSlice({
             errors: action.payload.errors,
             warnings: action.payload.warnings,
             exams: action.payload.exams,
+            figures: action.payload.figures ?? [],
             error: null,
           };
         })
@@ -130,7 +189,25 @@ const examsSlice = createSlice({
         });
     }
 
-    for (const thunk of [publishExam, unpublishExam, blockExam, configExam]) {
+    builder
+      .addCase(deleteExam.pending, (state) => {
+        state.detail.saving = true;
+        state.detail.error = null;
+      })
+      .addCase(deleteExam.fulfilled, (state, action) => {
+        state.detail.saving = false;
+        delete state.detail.byId[action.payload.id];
+        if (state.detail.currentId === action.payload.id) state.detail.currentId = null;
+        const remaining = state.items.filter((item) => item.id !== action.payload.id);
+        if (remaining.length !== state.items.length) state.total = Math.max(0, state.total - 1);
+        state.items = remaining;
+      })
+      .addCase(deleteExam.rejected, (state, action) => {
+        state.detail.saving = false;
+        state.detail.error = action.payload;
+      });
+
+    for (const thunk of [publishExam, unpublishExam, blockExam, unblockExam, archiveExam, unarchiveExam, configExam]) {
       builder
         .addCase(thunk.pending, (state) => {
           state.detail.saving = true;

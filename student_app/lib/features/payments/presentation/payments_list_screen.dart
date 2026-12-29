@@ -25,7 +25,8 @@ class PaymentsListScreen extends StatefulWidget {
 class _PaymentsListScreenState extends State<PaymentsListScreen> {
   late Future<List<PaymentRequest>> _future = _load();
 
-  Future<List<PaymentRequest>> _load() => context.services.paymentRepository.myRequests();
+  Future<List<PaymentRequest>> _load() =>
+      context.services.paymentRepository.myRequests();
 
   Future<void> _refresh() async {
     final Future<List<PaymentRequest>> next = _load();
@@ -50,62 +51,74 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
       ],
       child: FutureBuilder<List<PaymentRequest>>(
         future: _future,
-        builder: (BuildContext context, AsyncSnapshot<List<PaymentRequest>> snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            final Object error = snapshot.error!;
-            return ErrorView(
-              failure: error is AppFailure ? error : const AppFailure.network(),
-              onRetry: _refresh,
-            );
-          }
-          final List<PaymentRequest> requests = snapshot.data!;
-          if (requests.isEmpty) {
-            return EmptyView(
-              title: context.l10n.paymentsEmpty,
-              message: context.l10n.paymentsEmptyHint,
-              icon: Icons.receipt_long_outlined,
-              action: PrimaryButton(
-                label: context.l10n.addCredit,
-                expanded: false,
-                icon: Icons.add_card_outlined,
-                onPressed: () => context.push(Routes.packages),
-              ),
-            );
-          }
-          final List<PaymentRequest> open = requests.where((PaymentRequest r) => r.status.isOpen).toList(growable: false);
-          final List<PaymentRequest> history = requests.where((PaymentRequest r) => !r.status.isOpen).toList(growable: false);
-          return RefreshIndicator(
-            onRefresh: _refresh,
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.gutterOf(context),
-                AppSpacing.sm,
-                AppSpacing.gutterOf(context),
-                AppSpacing.xl,
-              ),
-              children: <Widget>[
-                if (open.isNotEmpty) ...<Widget>[
-                  SectionHeader(title: context.l10n.openPayments),
-                  for (final PaymentRequest request in open) _RequestTile(request: request),
-                  const SizedBox(height: AppSpacing.lg),
-                ],
-                if (history.isNotEmpty) ...<Widget>[
-                  SectionHeader(title: context.l10n.paymentHistory),
-                  for (final PaymentRequest request in history) _RequestTile(request: request),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                PrimaryButton(
-                  label: context.l10n.addCredit,
-                  icon: Icons.add_card_outlined,
-                  onPressed: () => context.push(Routes.packages),
+        builder:
+            (
+              BuildContext context,
+              AsyncSnapshot<List<PaymentRequest>> snapshot,
+            ) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                final Object error = snapshot.error!;
+                return ErrorView(
+                  failure: error is AppFailure
+                      ? error
+                      : const AppFailure.network(),
+                  onRetry: _refresh,
+                );
+              }
+              final List<PaymentRequest> requests = snapshot.data!;
+              if (requests.isEmpty) {
+                return EmptyView(
+                  title: context.l10n.paymentsEmpty,
+                  message: context.l10n.paymentsEmptyHint,
+                  icon: Icons.receipt_long_outlined,
+                  action: PrimaryButton(
+                    label: context.l10n.addCredit,
+                    expanded: false,
+                    icon: Icons.add_card_outlined,
+                    onPressed: () => context.push(Routes.packages),
+                  ),
+                );
+              }
+              final List<PaymentRequest> open = requests
+                  .where((PaymentRequest r) => r.status.isOpen)
+                  .toList(growable: false);
+              final List<PaymentRequest> history = requests
+                  .where((PaymentRequest r) => !r.status.isOpen)
+                  .toList(growable: false);
+              return RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.gutterOf(context),
+                    AppSpacing.sm,
+                    AppSpacing.gutterOf(context),
+                    AppSpacing.xl,
+                  ),
+                  children: <Widget>[
+                    if (open.isNotEmpty) ...<Widget>[
+                      SectionHeader(title: context.l10n.openPayments),
+                      for (final PaymentRequest request in open)
+                        _RequestTile(request: request),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
+                    if (history.isNotEmpty) ...<Widget>[
+                      SectionHeader(title: context.l10n.paymentHistory),
+                      for (final PaymentRequest request in history)
+                        _RequestTile(request: request),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    PrimaryButton(
+                      label: context.l10n.addCredit,
+                      icon: Icons.add_card_outlined,
+                      onPressed: () => context.push(Routes.packages),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          );
-        },
+              );
+            },
       ),
     );
   }
@@ -120,7 +133,9 @@ class _RequestTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final String name = request.package.name.resolve(context.localeController.languageCode);
+    final String name = request.package.name.resolve(
+      context.localeController.languageCode,
+    );
     final StatusTone tone = statusTone(context, request.status);
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -146,7 +161,9 @@ class _RequestTile extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         '${context.fmt.sdg(request.expectedAmountSdg)} · ${context.fmt.dateTime(request.createdAt)}',
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xxs),
                       Row(
@@ -154,12 +171,17 @@ class _RequestTile extends StatelessWidget {
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: BoxDecoration(color: tone.foreground, shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                              color: tone.foreground,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                           const SizedBox(width: AppSpacing.xxs),
                           Text(
                             statusLabel(context, request.status),
-                            style: theme.textTheme.labelMedium?.copyWith(color: tone.foreground),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: tone.foreground,
+                            ),
                           ),
                         ],
                       ),

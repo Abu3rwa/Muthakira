@@ -62,8 +62,14 @@ function initFor(method, body, extraHeaders, signal) {
   if (session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
   const init = { method, headers, signal };
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    init.body = JSON.stringify(body);
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      // The browser writes the multipart boundary itself.
+      init.body = body;
+      delete headers['Content-Type'];
+    } else {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
   }
   return init;
 }
@@ -76,11 +82,16 @@ async function refreshTokens() {
   if (!session?.refreshToken) {
     throw new ApiClientError({ status: 401, code: 'NO_SESSION', message: 'Sign in again' });
   }
-  const response = await fetch(`${API_BASE}/auth/refresh`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ refreshToken: session.refreshToken }),
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ refreshToken: session.refreshToken }),
+    });
+  } catch (error) {
+    throw transportError(error);
+  }
   if (!response.ok) throw await toApiError(response);
   const data = await response.json();
   const next = {
@@ -132,14 +143,20 @@ export async function request(path, options = {}) {
     try {
       await refreshOnce();
     } catch (error) {
-      throw expire(error);
+      // A refused refresh means the session is gone. A network or server
+      // failure does not — keep the stored session so a retry can work.
+      if (error?.status === 401 || error?.status === 403) throw expire(error);
+      throw error;
     }
     try {
       response = await send(path, rest);
     } catch (error) {
       throw transportError(error);
     }
-    if (response.status === 401) throw expire(await toApiError(response));
+  }
+
+  if (response.status === 401 && readSession()) {
+    throw expire(await toApiError(response));
   }
 
   if (!response.ok) throw await toApiError(response);
@@ -159,5 +176,13 @@ export const api = {
   post: (path, body, options) => request(path, { ...options, method: 'POST', body }),
   put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
   patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
+  delete: (path, body, options) => request(path, { ...options, method: 'DELETE', body }),
+  // Multipart submissions default to POST; callers may override the method
+  // (the activity metadata route is PUT).
+  form: (path, formData, options) => request(path, { method: 'POST', ...options, body: formData }),
+  text: async (path, options) => {
+    const response = await request(path, { ...options, raw: true, headers: { Accept: 'text/plain' } });
+    return response.text();
+  },
   blob: fetchBlob,
 };

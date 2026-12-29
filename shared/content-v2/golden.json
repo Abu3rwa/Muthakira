@@ -1,0 +1,2236 @@
+{
+  "content_version": 2,
+  "catalog": {
+    "content_version": 2,
+    "block_types": [
+      {
+        "id": "text",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "direct",
+        "labels": {
+          "en": "Text",
+          "ar": "نص"
+        }
+      },
+      {
+        "id": "heading",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "none",
+        "labels": {
+          "en": "Heading",
+          "ar": "عنوان"
+        }
+      },
+      {
+        "id": "list",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "direct",
+        "labels": {
+          "en": "List",
+          "ar": "قائمة"
+        }
+      },
+      {
+        "id": "quote",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "direct",
+        "labels": {
+          "en": "Quotation",
+          "ar": "اقتباس"
+        }
+      },
+      {
+        "id": "callout",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "none",
+        "labels": {
+          "en": "Callout",
+          "ar": "تنبيه"
+        }
+      },
+      {
+        "id": "glossary",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "excerpt",
+        "labels": {
+          "en": "Glossary",
+          "ar": "مصطلحات"
+        }
+      },
+      {
+        "id": "poetry",
+        "engine": "passages",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "excerpt",
+        "labels": {
+          "en": "Poetry",
+          "ar": "شعر"
+        }
+      },
+      {
+        "id": "scripture",
+        "engine": "passages",
+        "schema_version": 2,
+        "features": [
+          "religious_passage"
+        ],
+        "card_support": "excerpt",
+        "labels": {
+          "en": "Religious passage",
+          "ar": "نص ديني"
+        }
+      },
+      {
+        "id": "dialogue",
+        "engine": "passages",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "none",
+        "labels": {
+          "en": "Dialogue",
+          "ar": "حوار"
+        }
+      },
+      {
+        "id": "annotated_text",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [
+          "annotations"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Annotated text",
+          "ar": "نص مشروح"
+        }
+      },
+      {
+        "id": "footnotes",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [
+          "annotations"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Footnotes",
+          "ar": "حواشٍ"
+        }
+      },
+      {
+        "id": "math",
+        "engine": "math_science",
+        "schema_version": 2,
+        "features": [
+          "math"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Formula",
+          "ar": "صيغة رياضية"
+        }
+      },
+      {
+        "id": "equation_steps",
+        "engine": "math_science",
+        "schema_version": 2,
+        "features": [
+          "math"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Equation steps",
+          "ar": "خطوات المعادلة"
+        }
+      },
+      {
+        "id": "chemistry",
+        "engine": "math_science",
+        "schema_version": 2,
+        "features": [
+          "chemistry"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Chemical notation",
+          "ar": "صيغة كيميائية"
+        }
+      },
+      {
+        "id": "worked_example",
+        "engine": "steps",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "none",
+        "labels": {
+          "en": "Worked example",
+          "ar": "مثال محلول"
+        }
+      },
+      {
+        "id": "procedure",
+        "engine": "steps",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "none",
+        "labels": {
+          "en": "Procedure",
+          "ar": "إجراء"
+        }
+      },
+      {
+        "id": "table",
+        "engine": "tables",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "direct",
+        "labels": {
+          "en": "Table",
+          "ar": "جدول"
+        }
+      },
+      {
+        "id": "image",
+        "engine": "figures",
+        "schema_version": 2,
+        "features": [
+          "assets"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Image",
+          "ar": "صورة"
+        }
+      },
+      {
+        "id": "figure",
+        "engine": "figures",
+        "schema_version": 2,
+        "features": [
+          "figures"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Figure",
+          "ar": "شكل"
+        }
+      },
+      {
+        "id": "gallery",
+        "engine": "figures",
+        "schema_version": 2,
+        "features": [
+          "assets"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Gallery",
+          "ar": "معرض صور"
+        }
+      },
+      {
+        "id": "diagram",
+        "engine": "figures",
+        "schema_version": 2,
+        "features": [
+          "assets",
+          "diagrams"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Diagram",
+          "ar": "رسم توضيحي"
+        }
+      },
+      {
+        "id": "chart",
+        "engine": "figures",
+        "schema_version": 2,
+        "features": [
+          "charts"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Chart",
+          "ar": "رسم بياني"
+        }
+      },
+      {
+        "id": "map",
+        "engine": "figures",
+        "schema_version": 2,
+        "features": [
+          "assets"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Map",
+          "ar": "خريطة"
+        }
+      },
+      {
+        "id": "timeline",
+        "engine": "figures",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "none",
+        "labels": {
+          "en": "Timeline",
+          "ar": "خط زمني"
+        }
+      },
+      {
+        "id": "audio",
+        "engine": "media_documents",
+        "schema_version": 2,
+        "features": [
+          "assets",
+          "audio"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Audio",
+          "ar": "صوت"
+        }
+      },
+      {
+        "id": "video",
+        "engine": "media_documents",
+        "schema_version": 2,
+        "features": [
+          "assets",
+          "video"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Video",
+          "ar": "فيديو"
+        }
+      },
+      {
+        "id": "code",
+        "engine": "media_documents",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "direct",
+        "labels": {
+          "en": "Code",
+          "ar": "شيفرة"
+        }
+      },
+      {
+        "id": "document",
+        "engine": "media_documents",
+        "schema_version": 2,
+        "features": [
+          "assets"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Document",
+          "ar": "وثيقة"
+        }
+      },
+      {
+        "id": "source_link",
+        "engine": "rich_text",
+        "schema_version": 2,
+        "features": [
+          "links"
+        ],
+        "card_support": "direct",
+        "labels": {
+          "en": "Source link",
+          "ar": "رابط مصدر"
+        }
+      },
+      {
+        "id": "exercise_ref",
+        "engine": "practice",
+        "schema_version": 2,
+        "features": [
+          "practice"
+        ],
+        "card_support": "none",
+        "labels": {
+          "en": "Exercise reference",
+          "ar": "إحالة إلى تدريب"
+        }
+      },
+      {
+        "id": "layout",
+        "engine": "relationships",
+        "schema_version": 2,
+        "features": [],
+        "card_support": "none",
+        "labels": {
+          "en": "Paired layout",
+          "ar": "تخطيط مقارن"
+        }
+      }
+    ],
+    "limits": {
+      "id_max": 80,
+      "heading_max": 300,
+      "sections_max": 200,
+      "blocks_per_section_max": 100,
+      "blocks_max": 2000,
+      "nested_depth_max": 3,
+      "lesson_text_max": 100000,
+      "lesson_bytes_max": 1048576,
+      "rich_text_max": 5000,
+      "runs_max": 400,
+      "list_items_max": 100,
+      "list_depth_max": 2,
+      "table_columns_max": 24,
+      "table_rows_max": 200,
+      "table_cells_max": 4800,
+      "table_cell_max": 1000,
+      "table_header_rows_max": 3,
+      "math_max": 4000,
+      "steps_max": 100,
+      "diagram_nodes_max": 100,
+      "diagram_edges_max": 200,
+      "chart_series_max": 10,
+      "chart_points_max": 2000,
+      "timeline_entries_max": 200,
+      "hotspots_max": 100,
+      "gallery_items_max": 20,
+      "source_refs_max": 500,
+      "annotations_max": 500,
+      "footnote_notes_max": 500,
+      "glossary_entries_max": 500,
+      "dialogue_turns_max": 500,
+      "media_cues_max": 2000,
+      "media_duration_ms_max": 1800000
+    },
+    "section_roles": [
+      "objectives",
+      "prerequisite_review",
+      "introduction",
+      "source_material",
+      "terminology",
+      "explanation",
+      "reasoning",
+      "example",
+      "procedure",
+      "investigation",
+      "activity",
+      "summary",
+      "assessment",
+      "answer_feedback",
+      "reflection_extension",
+      "reference",
+      "unclassified"
+    ],
+    "knowledge_kinds": [
+      "definition",
+      "fact",
+      "concept",
+      "vocabulary",
+      "notation",
+      "measurement_unit",
+      "property",
+      "classification",
+      "structure",
+      "component",
+      "function",
+      "structure_function",
+      "process",
+      "cycle",
+      "sequence",
+      "mechanism",
+      "cause_effect",
+      "comparison",
+      "principle",
+      "rule",
+      "law",
+      "formula",
+      "theorem",
+      "proof",
+      "derivation",
+      "condition",
+      "exception",
+      "evidence",
+      "argument",
+      "interpretation",
+      "application",
+      "misconception",
+      "worked_solution",
+      "procedure",
+      "observation",
+      "data",
+      "conclusion",
+      "safety",
+      "quran_verse",
+      "hadith",
+      "verse_meaning",
+      "exegesis",
+      "revelation_context",
+      "hadith_narrator",
+      "tajweed_rule",
+      "belief",
+      "religious_ruling",
+      "religious_evidence",
+      "biography",
+      "guidance",
+      "reading_text",
+      "poetry",
+      "prose",
+      "author_background",
+      "text_context",
+      "theme",
+      "literary_device",
+      "grammar_rule",
+      "morphology",
+      "parsing",
+      "spelling",
+      "prosody",
+      "writing_model",
+      "chemical_equation",
+      "reaction",
+      "reaction_condition",
+      "preparation_method",
+      "identification_test",
+      "periodic_trend",
+      "historical_event",
+      "historical_figure",
+      "date",
+      "treaty",
+      "historical_document"
+    ]
+  },
+  "registry_contract": [
+    "allowedContainerChildren",
+    "cardSupport",
+    "collectAnchors",
+    "collectDependencies",
+    "engine",
+    "flutter",
+    "id",
+    "labels",
+    "normalize",
+    "privacyProjection",
+    "projectText",
+    "requiredFeatures",
+    "schema_version",
+    "validate",
+    "webEditor",
+    "webRenderer"
+  ],
+  "blocks": {
+    "text": {
+      "labels": {
+        "en": "Text",
+        "ar": "نص"
+      },
+      "engine": "rich_text",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "نص تعليمي واضح.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "text-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "text-1",
+          "label": "text"
+        }
+      ]
+    },
+    "heading": {
+      "labels": {
+        "en": "Heading",
+        "ar": "عنوان"
+      },
+      "engine": "rich_text",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "عنوان فرعي",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "heading-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "heading-1",
+          "label": "heading"
+        }
+      ]
+    },
+    "list": {
+      "labels": {
+        "en": "List",
+        "ar": "قائمة"
+      },
+      "engine": "rich_text",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "الخطوة الأولى\nالخطوة الثانية\nتوضيح فرعي",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "list-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "list-1",
+          "label": "list"
+        },
+        {
+          "kind": "list_item",
+          "id": "item-1",
+          "block_id": "list-1",
+          "label": "الخطوة الأولى"
+        },
+        {
+          "kind": "list_item",
+          "id": "item-2",
+          "block_id": "list-1",
+          "label": "الخطوة الثانية"
+        },
+        {
+          "kind": "list_item",
+          "id": "item-2-1",
+          "block_id": "list-1",
+          "label": "توضيح فرعي"
+        }
+      ]
+    },
+    "quote": {
+      "labels": {
+        "en": "Quotation",
+        "ar": "اقتباس"
+      },
+      "engine": "rich_text",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "اقتباس من المصدر.\n\nالمؤلف",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "quote-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "quote-1",
+          "label": "quote"
+        }
+      ]
+    },
+    "callout": {
+      "labels": {
+        "en": "Callout",
+        "ar": "تنبيه"
+      },
+      "engine": "rich_text",
+      "required_features": [],
+      "allowed_container_children": [
+        "text",
+        "list",
+        "math",
+        "image",
+        "source_link"
+      ],
+      "projection": "تذكّر\n\nاحفظ الوحدة.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "callout-1",
+          "callout-text"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "callout-1",
+          "label": "callout"
+        },
+        {
+          "kind": "block",
+          "id": "callout-text",
+          "label": "text"
+        }
+      ]
+    },
+    "glossary": {
+      "labels": {
+        "en": "Glossary",
+        "ar": "مصطلحات"
+      },
+      "engine": "rich_text",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "الكتلة\n\nكمية المادة في الجسم\n\nالرمز\n\nm",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "glossary-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [
+          "term-1"
+        ],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "glossary-1",
+          "label": "glossary"
+        },
+        {
+          "kind": "glossary_entry",
+          "id": "term-1",
+          "block_id": "glossary-1",
+          "label": "الكتلة"
+        }
+      ]
+    },
+    "poetry": {
+      "labels": {
+        "en": "Poetry",
+        "ar": "شعر"
+      },
+      "engine": "passages",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "قصيدة تجريبية\n\nالصدر الأول\n\nالعجز الثاني\n\n1",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "poetry-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "poetry-1",
+          "label": "poetry"
+        },
+        {
+          "kind": "poetry_stanza",
+          "id": "stanza-1",
+          "block_id": "poetry-1",
+          "label": "الصدر الأول"
+        },
+        {
+          "kind": "poetry_line",
+          "id": "verse-1",
+          "block_id": "poetry-1",
+          "label": "الصدر الأول\n\nالعجز الثاني"
+        }
+      ]
+    },
+    "scripture": {
+      "labels": {
+        "en": "Religious passage",
+        "ar": "نص ديني"
+      },
+      "engine": "passages",
+      "required_features": [
+        "religious_passage"
+      ],
+      "allowed_container_children": [],
+      "projection": "نص ديني تجريبي غير منسوب إلى كتاب.\n\nسورة تجريبية\n\n1\n\n1\n\nsynthetic-fixture",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [
+          "scripture-source"
+        ],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "scripture-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "religious_passage"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "scripture-1",
+          "label": "scripture"
+        }
+      ]
+    },
+    "dialogue": {
+      "labels": {
+        "en": "Dialogue",
+        "ar": "حوار"
+      },
+      "engine": "passages",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "[object Object]\n\nما هذه الكلمة؟\n\n[object Object]\n\nكلمة جديدة.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "dialogue-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "dialogue-1",
+          "label": "dialogue"
+        },
+        {
+          "kind": "dialogue_turn",
+          "id": "turn-1",
+          "block_id": "dialogue-1",
+          "label": "ما هذه الكلمة؟"
+        },
+        {
+          "kind": "dialogue_turn",
+          "id": "turn-2",
+          "block_id": "dialogue-1",
+          "label": "كلمة جديدة."
+        }
+      ]
+    },
+    "annotated_text": {
+      "labels": {
+        "en": "Annotated text",
+        "ar": "نص مشروح"
+      },
+      "engine": "rich_text",
+      "required_features": [
+        "annotations"
+      ],
+      "allowed_container_children": [],
+      "projection": "جاء الطالبُ.\n\nمرفوع\n\nالطالبُ\n\nفاعل مرفوع.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "annotated-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "annotations"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "annotated-1",
+          "label": "annotated_text"
+        },
+        {
+          "kind": "annotation",
+          "id": "annotation-1",
+          "block_id": "annotated-1",
+          "label": "مرفوع"
+        }
+      ]
+    },
+    "footnotes": {
+      "labels": {
+        "en": "Footnotes",
+        "ar": "حواشٍ"
+      },
+      "engine": "rich_text",
+      "required_features": [
+        "annotations"
+      ],
+      "allowed_container_children": [],
+      "projection": "*\n\nحاشية توضيحية.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "footnotes-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "annotations"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [
+          "note-1"
+        ],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "footnotes-1",
+          "label": "footnotes"
+        },
+        {
+          "kind": "footnote",
+          "id": "note-1",
+          "block_id": "footnotes-1",
+          "label": "حاشية توضيحية."
+        }
+      ]
+    },
+    "math": {
+      "labels": {
+        "en": "Formula",
+        "ar": "صيغة رياضية"
+      },
+      "engine": "math_science",
+      "required_features": [
+        "math"
+      ],
+      "allowed_container_children": [],
+      "projection": "M يساوي I مقسومًا على A",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "math-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "math"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "math-1",
+          "label": "math"
+        }
+      ]
+    },
+    "equation_steps": {
+      "labels": {
+        "en": "Equation steps",
+        "ar": "خطوات المعادلة"
+      },
+      "engine": "math_science",
+      "required_features": [
+        "math"
+      ],
+      "allowed_container_children": [],
+      "projection": "س زائد اثنين يساوي خمسة\n\nنطرح اثنين من الطرفين.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "steps-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "math"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "steps-1",
+          "label": "equation_steps"
+        },
+        {
+          "kind": "equation_step",
+          "id": "eq-step-1",
+          "block_id": "steps-1",
+          "label": "س زائد اثنين يساوي خمسة"
+        }
+      ]
+    },
+    "chemistry": {
+      "labels": {
+        "en": "Chemical notation",
+        "ar": "صيغة كيميائية"
+      },
+      "engine": "math_science",
+      "required_features": [
+        "chemistry"
+      ],
+      "allowed_container_children": [],
+      "projection": "H two O",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "chemistry-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "chemistry"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "chemistry-1",
+          "label": "chemistry"
+        }
+      ]
+    },
+    "worked_example": {
+      "labels": {
+        "en": "Worked example",
+        "ar": "مثال محلول"
+      },
+      "engine": "steps",
+      "required_features": [],
+      "allowed_container_children": [
+        "text",
+        "list",
+        "math",
+        "equation_steps",
+        "chemistry",
+        "table",
+        "image",
+        "diagram",
+        "chart",
+        "source_link"
+      ],
+      "projection": "أوجد قيمة س.\n\nس يساوي ثلاثة\n\nإذن س = 3.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "worked-1",
+          "worked-problem",
+          "worked-conclusion",
+          "worked-math"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "math"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "worked-1",
+          "label": "worked_example"
+        },
+        {
+          "kind": "step",
+          "id": "worked-step-1",
+          "block_id": "worked-1",
+          "label": ""
+        },
+        {
+          "kind": "block",
+          "id": "worked-problem",
+          "label": "text"
+        },
+        {
+          "kind": "block",
+          "id": "worked-conclusion",
+          "label": "text"
+        },
+        {
+          "kind": "block",
+          "id": "worked-math",
+          "label": "math"
+        }
+      ]
+    },
+    "procedure": {
+      "labels": {
+        "en": "Procedure",
+        "ar": "إجراء"
+      },
+      "engine": "steps",
+      "required_features": [],
+      "allowed_container_children": [
+        "text",
+        "list",
+        "image",
+        "diagram",
+        "table",
+        "math",
+        "chemistry",
+        "source_link"
+      ],
+      "projection": "تجربة قياس\n\nكأس\n\nماء\n\nاسكب الماء في الكأس.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "procedure-1",
+          "procedure-text"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "procedure-1",
+          "label": "procedure"
+        },
+        {
+          "kind": "step",
+          "id": "procedure-step-1",
+          "block_id": "procedure-1",
+          "label": ""
+        },
+        {
+          "kind": "block",
+          "id": "procedure-text",
+          "label": "text"
+        }
+      ]
+    },
+    "table": {
+      "labels": {
+        "en": "Table",
+        "ar": "جدول"
+      },
+      "engine": "tables",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "المادة | الكتلة\nماء | 10",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "table-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "table-1",
+          "label": "table"
+        },
+        {
+          "kind": "table_row",
+          "id": "row-1",
+          "block_id": "table-1",
+          "label": "ماء | 10"
+        }
+      ]
+    },
+    "image": {
+      "labels": {
+        "en": "Image",
+        "ar": "صورة"
+      },
+      "engine": "figures",
+      "required_features": [
+        "assets"
+      ],
+      "allowed_container_children": [],
+      "projection": "رسم توضيحي لخلية",
+      "dependencies": {
+        "assets": [
+          "asset-image"
+        ],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "image-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "assets"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "image-1",
+          "label": "image"
+        }
+      ]
+    },
+    "figure": {
+      "labels": {
+        "en": "Figure",
+        "ar": "شكل"
+      },
+      "engine": "figures",
+      "required_features": [
+        "figures"
+      ],
+      "allowed_container_children": [],
+      "projection": "[[fig:climate-map]]",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "figure-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "figures"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": [
+          "climate-map"
+        ]
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "figure-1",
+          "label": "figure"
+        }
+      ]
+    },
+    "gallery": {
+      "labels": {
+        "en": "Gallery",
+        "ar": "معرض صور"
+      },
+      "engine": "figures",
+      "required_features": [
+        "assets"
+      ],
+      "allowed_container_children": [],
+      "projection": "الصورة الأولى\n\nالصورة الثانية",
+      "dependencies": {
+        "assets": [
+          "asset-gallery-1",
+          "asset-gallery-2"
+        ],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "gallery-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "assets"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "gallery-1",
+          "label": "gallery"
+        }
+      ]
+    },
+    "diagram": {
+      "labels": {
+        "en": "Diagram",
+        "ar": "رسم توضيحي"
+      },
+      "engine": "figures",
+      "required_features": [
+        "assets",
+        "diagrams"
+      ],
+      "allowed_container_children": [],
+      "projection": "مخطط من البداية إلى النهاية\n\nتنتقل العملية من البداية إلى النهاية.\n\nالبداية\n\nالنهاية\n\nnode-1\n\nnode-2",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "diagram-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "assets",
+          "diagrams"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "diagram-1",
+          "label": "diagram"
+        },
+        {
+          "kind": "diagram_node",
+          "id": "node-1",
+          "block_id": "diagram-1",
+          "label": "البداية"
+        },
+        {
+          "kind": "diagram_node",
+          "id": "node-2",
+          "block_id": "diagram-1",
+          "label": "النهاية"
+        }
+      ]
+    },
+    "chart": {
+      "labels": {
+        "en": "Chart",
+        "ar": "رسم بياني"
+      },
+      "engine": "figures",
+      "required_features": [
+        "charts"
+      ],
+      "allowed_container_children": [],
+      "projection": "القيمة ب أكبر من القيمة أ.\n\nالقيم\n\nأ\n\n2\n\nب\n\n3",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "chart-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "charts"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "chart-1",
+          "label": "chart"
+        },
+        {
+          "kind": "chart_series",
+          "id": "series-1",
+          "block_id": "chart-1",
+          "label": "القيم"
+        }
+      ]
+    },
+    "map": {
+      "labels": {
+        "en": "Map",
+        "ar": "خريطة"
+      },
+      "engine": "figures",
+      "required_features": [
+        "assets"
+      ],
+      "allowed_container_children": [],
+      "projection": "خريطة تجريبية\n\nخريطة تعرض منطقتين.\n\nالمنطقة الأولى",
+      "dependencies": {
+        "assets": [
+          "asset-map"
+        ],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "map-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "assets"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "map-1",
+          "label": "map"
+        }
+      ]
+    },
+    "timeline": {
+      "labels": {
+        "en": "Timeline",
+        "ar": "خط زمني"
+      },
+      "engine": "figures",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "1900\n\nحدث تجريبي\n\nوصف الحدث.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "timeline-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "timeline-1",
+          "label": "timeline"
+        },
+        {
+          "kind": "timeline_entry",
+          "id": "event-1",
+          "block_id": "timeline-1",
+          "label": "1900\n\nحدث تجريبي"
+        }
+      ]
+    },
+    "audio": {
+      "labels": {
+        "en": "Audio",
+        "ar": "صوت"
+      },
+      "engine": "media_documents",
+      "required_features": [
+        "assets",
+        "audio"
+      ],
+      "allowed_container_children": [],
+      "projection": "نص صوتي تجريبي.\n\nالجزء الأول\n\nالجزء الثاني",
+      "dependencies": {
+        "assets": [
+          "asset-audio"
+        ],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "audio-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "assets",
+          "audio"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "audio-1",
+          "label": "audio"
+        },
+        {
+          "kind": "media_cue",
+          "id": "cue-1",
+          "block_id": "audio-1",
+          "label": "الجزء الأول"
+        },
+        {
+          "kind": "media_cue",
+          "id": "cue-2",
+          "block_id": "audio-1",
+          "label": "الجزء الثاني"
+        }
+      ]
+    },
+    "video": {
+      "labels": {
+        "en": "Video",
+        "ar": "فيديو"
+      },
+      "engine": "media_documents",
+      "required_features": [
+        "assets",
+        "video"
+      ],
+      "allowed_container_children": [],
+      "projection": "نص فيديو تجريبي.",
+      "dependencies": {
+        "assets": [
+          "asset-video",
+          "asset-poster",
+          "asset-captions"
+        ],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "video-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "assets",
+          "video"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "video-1",
+          "label": "video"
+        }
+      ]
+    },
+    "code": {
+      "labels": {
+        "en": "Code",
+        "ar": "شيفرة"
+      },
+      "engine": "media_documents",
+      "required_features": [],
+      "allowed_container_children": [],
+      "projection": "for i in range(3):\n    print(i)",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "code-1"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "code-1",
+          "label": "code"
+        }
+      ]
+    },
+    "document": {
+      "labels": {
+        "en": "Document",
+        "ar": "وثيقة"
+      },
+      "engine": "media_documents",
+      "required_features": [
+        "assets"
+      ],
+      "allowed_container_children": [
+        "text",
+        "heading",
+        "list",
+        "quote",
+        "table",
+        "image",
+        "math",
+        "code"
+      ],
+      "projection": "رسالة تجريبية\n\nنص رسالة تجريبي.",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "document-1",
+          "document-text"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "assets"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "document-1",
+          "label": "document"
+        },
+        {
+          "kind": "block",
+          "id": "document-text",
+          "label": "text"
+        }
+      ]
+    },
+    "source_link": {
+      "labels": {
+        "en": "Source link",
+        "ar": "رابط مصدر"
+      },
+      "engine": "rich_text",
+      "required_features": [
+        "links"
+      ],
+      "allowed_container_children": [],
+      "projection": "مصدر آمن\n\nhttps://example.org/resource",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "link-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "links"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "link-1",
+          "label": "source_link"
+        }
+      ]
+    },
+    "exercise_ref": {
+      "labels": {
+        "en": "Exercise reference",
+        "ar": "إحالة إلى تدريب"
+      },
+      "engine": "practice",
+      "required_features": [
+        "practice"
+      ],
+      "allowed_container_children": [
+        "text",
+        "table",
+        "image",
+        "math",
+        "audio",
+        "video"
+      ],
+      "projection": "تدريب",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [
+          "exercise-remote-1"
+        ],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "exercise-1"
+        ],
+        "block_ref_ids": [],
+        "features": [
+          "practice"
+        ],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "exercise-1",
+          "label": "exercise_ref"
+        }
+      ]
+    },
+    "layout": {
+      "labels": {
+        "en": "Paired layout",
+        "ar": "تخطيط مقارن"
+      },
+      "engine": "relationships",
+      "required_features": [],
+      "allowed_container_children": [
+        "text",
+        "heading",
+        "list",
+        "quote",
+        "callout",
+        "glossary",
+        "poetry",
+        "scripture",
+        "dialogue",
+        "annotated_text",
+        "footnotes",
+        "math",
+        "equation_steps",
+        "chemistry",
+        "worked_example",
+        "procedure",
+        "table",
+        "image",
+        "gallery",
+        "diagram",
+        "chart",
+        "map",
+        "timeline",
+        "audio",
+        "video",
+        "code",
+        "document",
+        "source_link",
+        "exercise_ref",
+        "figure"
+      ],
+      "projection": "النص الأصلي\n\nالترجمة",
+      "dependencies": {
+        "assets": [],
+        "source_ids": [],
+        "source_ref_ids": [],
+        "exercise_ids": [],
+        "book_ids": [],
+        "lesson_ids": [],
+        "external_targets": [],
+        "section_ids": [],
+        "section_ref_ids": [],
+        "block_ids": [
+          "layout-1",
+          "layout-primary",
+          "layout-secondary"
+        ],
+        "block_ref_ids": [],
+        "features": [],
+        "glossary_entry_ids": [],
+        "glossary_entry_ref_ids": [],
+        "footnote_ids": [],
+        "footnote_ref_ids": [],
+        "figure_keys": []
+      },
+      "anchors": [
+        {
+          "kind": "block",
+          "id": "layout-1",
+          "label": "layout"
+        },
+        {
+          "kind": "block",
+          "id": "layout-primary",
+          "label": "text"
+        },
+        {
+          "kind": "block",
+          "id": "layout-secondary",
+          "label": "text"
+        }
+      ]
+    }
+  },
+  "lesson": {
+    "projection": "الشرح\n\nنص تعليمي مع كلمة مهمة.\n\nM equals I divided by A\n\nملاحظة داخل التنبيه.\n\nجاء الطالبُ.\n\nفاعل\n\nالطالبُ\n\nفاعل مرفوع.\n\n*\n\nحاشية.\n\nالمقياس\n\nنسبة مقارنة\n\nارجع إلى المصدر\n\n12\n\nالنص الأصلي\n\nالترجمة\n\nمثال\n\nأوجد المقياس.\n\nM equals one thousand\n\nالمقياس 1000.\n\nرسم توضيحي",
+    "dependencies": {
+      "assets": [
+        "asset-one"
+      ],
+      "source_ids": [
+        "source-synthetic"
+      ],
+      "source_ref_ids": [
+        "source-page-12"
+      ],
+      "exercise_ids": [],
+      "book_ids": [],
+      "lesson_ids": [],
+      "external_targets": [],
+      "section_ids": [
+        "section-explanation",
+        "section-example"
+      ],
+      "section_ref_ids": [],
+      "block_ids": [
+        "block-text",
+        "block-math",
+        "block-callout",
+        "block-callout-text",
+        "block-annotated",
+        "block-footnotes",
+        "block-glossary",
+        "block-source-link",
+        "block-layout",
+        "layout-primary",
+        "layout-secondary",
+        "block-worked",
+        "worked-problem",
+        "worked-conclusion",
+        "worked-math",
+        "block-image"
+      ],
+      "block_ref_ids": [
+        "block-text"
+      ],
+      "features": [
+        "math",
+        "annotations",
+        "links",
+        "assets"
+      ],
+      "glossary_entry_ids": [
+        "term-1"
+      ],
+      "glossary_entry_ref_ids": [],
+      "footnote_ids": [
+        "note-1"
+      ],
+      "footnote_ref_ids": [],
+      "figure_keys": []
+    },
+    "anchors": [
+      {
+        "kind": "section",
+        "id": "section-explanation",
+        "label": "الشرح"
+      },
+      {
+        "kind": "block",
+        "id": "block-text",
+        "label": "text"
+      },
+      {
+        "kind": "block",
+        "id": "block-math",
+        "label": "math"
+      },
+      {
+        "kind": "block",
+        "id": "block-callout",
+        "label": "callout"
+      },
+      {
+        "kind": "block",
+        "id": "block-callout-text",
+        "label": "text"
+      },
+      {
+        "kind": "block",
+        "id": "block-annotated",
+        "label": "annotated_text"
+      },
+      {
+        "kind": "annotation",
+        "id": "annotation-1",
+        "block_id": "block-annotated",
+        "label": "فاعل"
+      },
+      {
+        "kind": "block",
+        "id": "block-footnotes",
+        "label": "footnotes"
+      },
+      {
+        "kind": "footnote",
+        "id": "note-1",
+        "block_id": "block-footnotes",
+        "label": "حاشية."
+      },
+      {
+        "kind": "block",
+        "id": "block-glossary",
+        "label": "glossary"
+      },
+      {
+        "kind": "glossary_entry",
+        "id": "term-1",
+        "block_id": "block-glossary",
+        "label": "المقياس"
+      },
+      {
+        "kind": "block",
+        "id": "block-source-link",
+        "label": "source_link"
+      },
+      {
+        "kind": "block",
+        "id": "block-layout",
+        "label": "layout"
+      },
+      {
+        "kind": "block",
+        "id": "layout-primary",
+        "label": "text"
+      },
+      {
+        "kind": "block",
+        "id": "layout-secondary",
+        "label": "text"
+      },
+      {
+        "kind": "section",
+        "id": "section-example",
+        "label": "مثال"
+      },
+      {
+        "kind": "block",
+        "id": "block-worked",
+        "label": "worked_example"
+      },
+      {
+        "kind": "step",
+        "id": "worked-step",
+        "block_id": "block-worked",
+        "label": ""
+      },
+      {
+        "kind": "block",
+        "id": "worked-problem",
+        "label": "text"
+      },
+      {
+        "kind": "block",
+        "id": "worked-conclusion",
+        "label": "text"
+      },
+      {
+        "kind": "block",
+        "id": "worked-math",
+        "label": "math"
+      },
+      {
+        "kind": "block",
+        "id": "block-image",
+        "label": "image"
+      }
+    ],
+    "stats": {
+      "blocks": 16,
+      "chart_points": 0,
+      "annotations": 1,
+      "projected_code_points": 266,
+      "serialized_bytes": 3477
+    }
+  }
+}

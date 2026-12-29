@@ -55,12 +55,18 @@ class MaterialCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               '${material.subject} · ${gradeLabel(context.l10n, material.classLevel)} · ${_kindLabel(context, material)}',
-              style: context.text.bodySmall?.copyWith(color: context.scheme.onSurfaceVariant),
+              style: context.text.bodySmall?.copyWith(
+                color: context.scheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
-              context.l10n.materialCreatedAt(context.fmt.date(material.createdAt)),
-              style: context.text.labelSmall?.copyWith(color: context.scheme.onSurfaceVariant),
+              context.l10n.materialCreatedAt(
+                context.fmt.date(material.createdAt),
+              ),
+              style: context.text.labelSmall?.copyWith(
+                color: context.scheme.onSurfaceVariant,
+              ),
             ),
             if (current?.status == GenerationStatus.failed) ...<Widget>[
               const SizedBox(height: AppSpacing.xs),
@@ -68,7 +74,9 @@ class MaterialCard extends StatelessWidget {
                 current?.errorCode == 'AI_CONTENT_UNSAFE'
                     ? context.l10n.generationUnsafe
                     : context.l10n.generationFailedBody,
-                style: context.text.bodySmall?.copyWith(color: context.scheme.error),
+                style: context.text.bodySmall?.copyWith(
+                  color: context.scheme.error,
+                ),
               ),
             ],
             const SizedBox(height: AppSpacing.sm),
@@ -111,7 +119,8 @@ class MaterialCard extends StatelessWidget {
   };
 
   static String _kindLabel(BuildContext context, MaterialItem material) {
-    if (material.kind == MaterialKind.image) return context.l10n.materialSourcePhoto;
+    if (material.kind == MaterialKind.image)
+      return context.l10n.materialSourcePhoto;
     if (material.isPastedText) return context.l10n.materialSourcePaste;
     return context.l10n.materialSourceFile;
   }
@@ -126,17 +135,50 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final SemanticColors colors = context.semantics;
     final (String label, Color foreground, Color background) = switch (status) {
-      null => (context.l10n.materialNoGeneration, context.scheme.onSurfaceVariant, context.scheme.surfaceContainerHigh),
-      GenerationStatus.review => (context.l10n.materialStatusReview, colors.warning, colors.warningContainer),
-      GenerationStatus.ready => (context.l10n.materialStatusReady, colors.success, colors.successContainer),
-      GenerationStatus.failed => (context.l10n.materialStatusFailed, context.scheme.error, context.scheme.errorContainer),
-      GenerationStatus.rejected => (context.l10n.materialStatusRejected, context.scheme.error, context.scheme.errorContainer),
-      GenerationStatus.unknown => (context.l10n.generationUnknown, context.scheme.onSurfaceVariant, context.scheme.surfaceContainerHigh),
+      null => (
+        context.l10n.materialNoGeneration,
+        context.scheme.onSurfaceVariant,
+        context.scheme.surfaceContainerHigh,
+      ),
+      GenerationStatus.review => (
+        context.l10n.materialStatusReview,
+        colors.warning,
+        colors.warningContainer,
+      ),
+      GenerationStatus.ready => (
+        context.l10n.materialStatusReady,
+        colors.success,
+        colors.successContainer,
+      ),
+      GenerationStatus.failed => (
+        context.l10n.materialStatusFailed,
+        context.scheme.error,
+        context.scheme.errorContainer,
+      ),
+      GenerationStatus.rejected => (
+        context.l10n.materialStatusRejected,
+        context.scheme.error,
+        context.scheme.errorContainer,
+      ),
+      GenerationStatus.unknown => (
+        context.l10n.generationUnknown,
+        context.scheme.onSurfaceVariant,
+        context.scheme.surfaceContainerHigh,
+      ),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 2),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadii.pill)),
-      child: Text(label, style: context.text.labelSmall?.copyWith(color: foreground)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Text(
+        label,
+        style: context.text.labelSmall?.copyWith(color: foreground),
+      ),
     );
   }
 }

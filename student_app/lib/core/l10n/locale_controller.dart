@@ -11,7 +11,8 @@ class LocaleController extends ChangeNotifier {
   final PrefsStore _prefs;
   Locale _locale;
 
-  static Locale _initial(String saved) => saved == 'en' ? const Locale('en') : const Locale('ar');
+  static Locale _initial(String saved) =>
+      saved == 'en' ? const Locale('en') : const Locale('ar');
 
   Locale get locale => _locale;
   bool get isArabic => _locale.languageCode == 'ar';

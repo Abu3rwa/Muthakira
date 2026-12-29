@@ -26,17 +26,24 @@ const Map<String, String> _arabicDigits = <String, String>{
 String _latinDigits(String text) {
   final StringBuffer buffer = StringBuffer();
   for (final int rune in text.runes) {
-    buffer.write(_arabicDigits[String.fromCharCode(rune)] ?? String.fromCharCode(rune));
+    buffer.write(
+      _arabicDigits[String.fromCharCode(rune)] ?? String.fromCharCode(rune),
+    );
   }
   return buffer.toString();
 }
 
 ({int rows, int columns})? _parseDimensions(List<String> options) {
   if (options.length != 1) return null;
-  final String raw = _latinDigits(options.first).replaceAll(' ', '').replaceAll('×', 'x').replaceAll('*', 'x');
+  final String raw = _latinDigits(
+    options.first,
+  ).replaceAll(' ', '').replaceAll('×', 'x').replaceAll('*', 'x');
   final RegExpMatch? match = RegExp(r'^([1-6])x([1-6])$').firstMatch(raw);
   if (match == null) return null;
-  return (rows: int.parse(match.group(1)!), columns: int.parse(match.group(2)!));
+  return (
+    rows: int.parse(match.group(1)!),
+    columns: int.parse(match.group(2)!),
+  );
 }
 
 class MatrixInput extends StatefulWidget {
@@ -58,8 +65,11 @@ class MatrixInput extends StatefulWidget {
 }
 
 class _MatrixInputState extends State<MatrixInput> {
-  late final ({int rows, int columns})? _dimensions = _parseDimensions(widget.question.options);
-  final Map<String, TextEditingController> _cells = <String, TextEditingController>{};
+  late final ({int rows, int columns})? _dimensions = _parseDimensions(
+    widget.question.options,
+  );
+  final Map<String, TextEditingController> _cells =
+      <String, TextEditingController>{};
 
   @override
   void initState() {
@@ -77,7 +87,9 @@ class _MatrixInputState extends State<MatrixInput> {
     ];
     for (var r = 0; r < dimensions.rows; r += 1) {
       for (var c = 0; c < dimensions.columns; c += 1) {
-        final String? value = r < values.length && c < values[r].length ? values[r][c] : null;
+        final String? value = r < values.length && c < values[r].length
+            ? values[r][c]
+            : null;
         _cells['$r.$c'] = TextEditingController(text: value ?? '');
       }
     }
@@ -96,7 +108,10 @@ class _MatrixInputState extends State<MatrixInput> {
     if (dimensions == null) return;
     widget.onChanged(<List<String>>[
       for (var r = 0; r < dimensions.rows; r += 1)
-        <String>[for (var c = 0; c < dimensions.columns; c += 1) _cells['$r.$c']!.text.trim()],
+        <String>[
+          for (var c = 0; c < dimensions.columns; c += 1)
+            _cells['$r.$c']!.text.trim(),
+        ],
     ]);
   }
 
@@ -113,7 +128,9 @@ class _MatrixInputState extends State<MatrixInput> {
         ),
         child: Text(
           context.l10n.structureUnavailable,
-          style: context.text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          style: context.text.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         ),
       );
     }
@@ -131,7 +148,9 @@ class _MatrixInputState extends State<MatrixInput> {
                   _bracket(context, open: true),
                   for (var c = 0; c < dimensions.columns; c += 1)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xxs,
+                      ),
                       child: SizedBox(
                         width: 72,
                         child: TextField(
@@ -148,9 +167,18 @@ class _MatrixInputState extends State<MatrixInput> {
                           style: context.text.bodyMedium,
                           decoration: InputDecoration(
                             isDense: true,
-                            hintText: context.l10n.cellLabel('${r + 1}', '${c + 1}'),
-                            hintStyle: context.text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.input)),
+                            hintText: context.l10n.cellLabel(
+                              '${r + 1}',
+                              '${c + 1}',
+                            ),
+                            hintStyle: context.text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.input,
+                              ),
+                            ),
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.xs,
                               vertical: AppSpacing.xs,
@@ -174,7 +202,9 @@ class _MatrixInputState extends State<MatrixInput> {
       child: Text(
         open ? '[' : ']',
         textAlign: TextAlign.center,
-        style: context.text.headlineSmall?.copyWith(color: context.scheme.onSurfaceVariant),
+        style: context.text.headlineSmall?.copyWith(
+          color: context.scheme.onSurfaceVariant,
+        ),
       ),
     );
   }

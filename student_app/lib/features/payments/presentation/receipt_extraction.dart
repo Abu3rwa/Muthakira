@@ -42,7 +42,8 @@ ReceiptRead applyReceiptFields({
 }) {
   final String extracted = (receipt.extractedReference ?? '').trim();
   final String name = (receipt.extractedSenderName ?? '').trim();
-  if (extracted.isNotEmpty && reference.text.trim().isEmpty) reference.text = extracted;
+  if (extracted.isNotEmpty && reference.text.trim().isEmpty)
+    reference.text = extracted;
   if (name.isNotEmpty && sender.text.trim().isEmpty) sender.text = name;
   return extracted.isEmpty ? ReceiptRead.manual : ReceiptRead.filled;
 }

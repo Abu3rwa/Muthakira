@@ -31,7 +31,10 @@ class PrimaryButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        if (icon != null) ...<Widget>[Icon(icon, size: 20), const SizedBox(width: 10)],
+        if (icon != null) ...<Widget>[
+          Icon(icon, size: 20),
+          const SizedBox(width: 10),
+        ],
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );
@@ -40,13 +43,19 @@ class PrimaryButton extends StatelessWidget {
             alignment: Alignment.center,
             children: <Widget>[
               Opacity(opacity: 0, child: labelRow),
-              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
             ],
           )
         : labelRow;
     final Widget button = FilledButton(
       onPressed: disabled ? null : onPressed,
-      style: FilledButton.styleFrom(minimumSize: const Size(64, AppSpacing.minTapTarget)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, AppSpacing.minTapTarget),
+      ),
       child: child,
     );
     return expanded ? SizedBox(width: double.infinity, child: button) : button;
@@ -73,7 +82,10 @@ class SecondaryButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        if (icon != null) ...<Widget>[Icon(icon, size: 20), const SizedBox(width: 10)],
+        if (icon != null) ...<Widget>[
+          Icon(icon, size: 20),
+          const SizedBox(width: 10),
+        ],
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );
@@ -86,7 +98,11 @@ class SecondaryButton extends StatelessWidget {
                 alignment: Alignment.center,
                 children: <Widget>[
                   Opacity(opacity: 0, child: labelRow),
-                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 ],
               )
             : labelRow,

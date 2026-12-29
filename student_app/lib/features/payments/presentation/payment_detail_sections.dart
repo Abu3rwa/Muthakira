@@ -10,7 +10,11 @@ import '../../../shared/widgets/primary_button.dart';
 import '../domain/payment_models.dart';
 
 class TransferInstructionsCard extends StatelessWidget {
-  const TransferInstructionsCard({super.key, required this.request, required this.onOpenBankak});
+  const TransferInstructionsCard({
+    super.key,
+    required this.request,
+    required this.onOpenBankak,
+  });
 
   final PaymentRequest request;
   final VoidCallback onOpenBankak;
@@ -32,21 +36,33 @@ class TransferInstructionsCard extends StatelessWidget {
             _Step(index: 4, text: context.l10n.stepReceipt),
             _Step(index: 5, text: context.l10n.stepStatus, last: true),
             const SizedBox(height: AppSpacing.md),
-            if (bank != null) CopyField(label: context.l10n.bankName, value: bank),
+            if (bank != null)
+              CopyField(label: context.l10n.bankName, value: bank),
             if (bank != null) const SizedBox(height: AppSpacing.sm),
-            if (holder != null) CopyField(label: context.l10n.accountName, value: holder),
+            if (holder != null)
+              CopyField(label: context.l10n.accountName, value: holder),
             if (holder != null) const SizedBox(height: AppSpacing.sm),
-            CopyField(label: context.l10n.accountNumber, value: request.receivingAccount, monospace: true),
+            CopyField(
+              label: context.l10n.accountNumber,
+              value: request.receivingAccount,
+              monospace: true,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Icon(Icons.fact_check_outlined, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.fact_check_outlined,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     context.l10n.manualReviewNotice,
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -76,19 +92,33 @@ class PaymentTimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<({String title, DateTime? at, bool done})> entries = <({String title, DateTime? at, bool done})>[
-      (title: context.l10n.timelineCreated, at: request.createdAt, done: true),
-      (title: context.l10n.timelineSubmitted, at: request.submittedAt, done: request.submittedAt != null),
-      (
-        title: context.l10n.timelineReviewed,
-        at: null,
-        done: request.status == PaymentStatus.underReview ||
-            request.status == PaymentStatus.approved ||
-            request.status == PaymentStatus.rejected ||
-            request.status == PaymentStatus.needsInfo,
-      ),
-      (title: context.l10n.timelineDecided, at: request.decidedAt, done: request.decidedAt != null),
-    ];
+    final List<({String title, DateTime? at, bool done})> entries =
+        <({String title, DateTime? at, bool done})>[
+          (
+            title: context.l10n.timelineCreated,
+            at: request.createdAt,
+            done: true,
+          ),
+          (
+            title: context.l10n.timelineSubmitted,
+            at: request.submittedAt,
+            done: request.submittedAt != null,
+          ),
+          (
+            title: context.l10n.timelineReviewed,
+            at: null,
+            done:
+                request.status == PaymentStatus.underReview ||
+                request.status == PaymentStatus.approved ||
+                request.status == PaymentStatus.rejected ||
+                request.status == PaymentStatus.needsInfo,
+          ),
+          (
+            title: context.l10n.timelineDecided,
+            at: request.decidedAt,
+            done: request.decidedAt != null,
+          ),
+        ];
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -127,11 +157,19 @@ class _Step extends StatelessWidget {
             width: 24,
             height: 24,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
-            child: Text(context.fmt.integer(index), style: Theme.of(context).textTheme.labelSmall),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              context.fmt.integer(index),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+          ),
         ],
       ),
     );
@@ -139,7 +177,12 @@ class _Step extends StatelessWidget {
 }
 
 class _TimelineRow extends StatelessWidget {
-  const _TimelineRow({required this.title, required this.at, required this.done, required this.last});
+  const _TimelineRow({
+    required this.title,
+    required this.at,
+    required this.done,
+    required this.last,
+  });
 
   final String title;
   final DateTime? at;
@@ -165,7 +208,10 @@ class _TimelineRow extends StatelessWidget {
                   border: Border.all(color: dot, width: 2),
                 ),
               ),
-              if (!last) Expanded(child: Container(width: 2, color: scheme.outlineVariant)),
+              if (!last)
+                Expanded(
+                  child: Container(width: 2, color: scheme.outlineVariant),
+                ),
             ],
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -179,7 +225,9 @@ class _TimelineRow extends StatelessWidget {
                   if (at != null)
                     Text(
                       context.fmt.dateTime(at),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),

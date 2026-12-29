@@ -1,4 +1,4 @@
-/// In-memory stand-in for the Mothakira API.
+/// In-memory stand-in for the Bakir API.
 ///
 /// Enable with `--dart-define=USE_FAKE_API=true`. It plugs in at the dio
 /// adapter level, so the real repositories, caches, auth interceptor and UI
@@ -21,9 +21,12 @@ part 'fake_backend_payments.dart';
 part 'fake_backend_practice.dart';
 
 class FakeReply {
-  const FakeReply.json(this.status, this.body) : bytes = null, contentType = 'application/json';
+  const FakeReply.json(this.status, this.body)
+    : bytes = null,
+      contentType = 'application/json';
 
-  const FakeReply.bytes(this.status, this.bytes, this.contentType) : body = null;
+  const FakeReply.bytes(this.status, this.bytes, this.contentType)
+    : body = null;
 
   final int status;
   final Object? body;
@@ -38,7 +41,10 @@ class FakeBackend {
 
   FakeReply handle(RequestOptions options) {
     final String method = options.method.toUpperCase();
-    final List<String> segments = options.path.split('/').where((String part) => part.isNotEmpty).toList();
+    final List<String> segments = options.path
+        .split('/')
+        .where((String part) => part.isNotEmpty)
+        .toList();
     try {
       if (segments.isEmpty) {
         throw const _FakeHttpError(404, ErrorCodes.notFound, 'No route');
@@ -60,7 +66,9 @@ class FakeBackend {
           return _questions(options, method, segments);
         case 'packages':
           _authorize(options);
-          return const FakeReply.json(200, <String, Object?>{'items': FakeStore.packages});
+          return const FakeReply.json(200, <String, Object?>{
+            'items': FakeStore.packages,
+          });
         case 'payments':
           _authorize(options);
           return _payments(options, method, segments);
@@ -68,14 +76,22 @@ class FakeBackend {
           _authorize(options);
           return _ai(options, method, segments);
         default:
-          throw _FakeHttpError(404, ErrorCodes.notFound, 'No route for $method ${options.path}');
+          throw _FakeHttpError(
+            404,
+            ErrorCodes.notFound,
+            'No route for $method ${options.path}',
+          );
       }
     } on _FakeHttpError catch (error) {
       return FakeReply.json(error.status, _error(error.code, error.message));
     }
   }
 
-  FakeReply _auth(RequestOptions options, String method, List<String> segments) {
+  FakeReply _auth(
+    RequestOptions options,
+    String method,
+    List<String> segments,
+  ) {
     final String path = segments.skip(1).join('/');
     if (path == 'me' && method == 'GET') {
       _authorize(options);
@@ -96,9 +112,15 @@ class FakeBackend {
       case 'refresh':
         final String refreshToken = _string(_body(options)['refreshToken']);
         if (!refreshToken.startsWith('fake-refresh-')) {
-          throw const _FakeHttpError(401, ErrorCodes.invalidRefreshToken, 'Refresh token is invalid');
+          throw const _FakeHttpError(
+            401,
+            ErrorCodes.invalidRefreshToken,
+            'Refresh token is invalid',
+          );
         }
-        return FakeReply.json(200, <String, Object?>{'tokens': store.issueTokens()});
+        return FakeReply.json(200, <String, Object?>{
+          'tokens': store.issueTokens(),
+        });
       case 'password/forgot':
         return const FakeReply.json(200, <String, Object?>{'expires_in': 600});
       case 'password/reset':
@@ -106,9 +128,15 @@ class FakeBackend {
       case 'recovery/reset':
         final String code = _string(_body(options)['recoveryCode']);
         if (code.isEmpty) {
-          throw const _FakeHttpError(422, ErrorCodes.invalidRecoveryCode, 'Recovery code is invalid');
+          throw const _FakeHttpError(
+            422,
+            ErrorCodes.invalidRecoveryCode,
+            'Recovery code is invalid',
+          );
         }
-        return const FakeReply.json(200, <String, Object?>{'recovery_code': 'MOTH-7K2P-4XQ9'});
+        return const FakeReply.json(200, <String, Object?>{
+          'recovery_code': 'MOTH-7K2P-4XQ9',
+        });
       default:
         throw const _FakeHttpError(404, ErrorCodes.notFound, 'No route');
     }
@@ -120,20 +148,36 @@ class FakeBackend {
     final String name = _string(body['name']);
     final String classLevel = _string(body['classLevel']);
     if (!email.contains('@')) {
-      throw const _FakeHttpError(422, ErrorCodes.invalidEmail, 'Enter a valid email address');
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.invalidEmail,
+        'Enter a valid email address',
+      );
     }
     if (password.length < 8) {
-      throw const _FakeHttpError(422, ErrorCodes.validationError, 'Password must be at least 8 characters');
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.validationError,
+        'Password must be at least 8 characters',
+      );
     }
     if (name.isEmpty || classLevel.isEmpty) {
-      throw const _FakeHttpError(422, ErrorCodes.validationError, 'Name and class are required');
+      throw const _FakeHttpError(
+        422,
+        ErrorCodes.validationError,
+        'Name and class are required',
+      );
     }
     store
       ..email = email
       ..userName = name
       ..classLevel = classLevel
-      ..stream = _string(body['stream']).isEmpty ? null : _string(body['stream'])
-      ..language = _string(body['language']).isEmpty ? 'ar' : _string(body['language']);
+      ..stream = _string(body['stream']).isEmpty
+          ? null
+          : _string(body['stream'])
+      ..language = _string(body['language']).isEmpty
+          ? 'ar'
+          : _string(body['language']);
     return <String, Object?>{
       'tokens': store.issueTokens(),
       'user': store.userJson(),
@@ -146,7 +190,11 @@ class FakeBackend {
     final String email = _string(body['email']);
     final String password = _string(body['password']);
     if (!email.contains('@') || password.length < 8) {
-      throw const _FakeHttpError(401, ErrorCodes.invalidCredentials, 'Email or password is incorrect');
+      throw const _FakeHttpError(
+        401,
+        ErrorCodes.invalidCredentials,
+        'Email or password is incorrect',
+      );
     }
     store.email = email;
     return <String, Object?>{
@@ -161,10 +209,16 @@ class FakeBackend {
       if (method != 'GET') {
         throw const _FakeHttpError(404, ErrorCodes.notFound, 'No route');
       }
-      final List<Map<String, Object?>> items = List<Map<String, Object?>>.of(store.ledger)
-        ..sort((Map<String, Object?> left, Map<String, Object?> right) =>
-            _string(right['created_at']).compareTo(_string(left['created_at'])));
-      return FakeReply.json(200, <String, Object?>{'items': items, 'next_cursor': null});
+      final List<Map<String, Object?>> items =
+          List<Map<String, Object?>>.of(store.ledger)..sort(
+            (Map<String, Object?> left, Map<String, Object?> right) => _string(
+              right['created_at'],
+            ).compareTo(_string(left['created_at'])),
+          );
+      return FakeReply.json(200, <String, Object?>{
+        'items': items,
+        'next_cursor': null,
+      });
     }
     if (method != 'GET') {
       throw const _FakeHttpError(404, ErrorCodes.notFound, 'No route');
@@ -175,7 +229,11 @@ class FakeBackend {
   void _authorize(RequestOptions options) {
     final Object? header = options.headers['Authorization'];
     if (header is! String || !header.startsWith('Bearer fake-access-')) {
-      throw const _FakeHttpError(401, ErrorCodes.unauthorized, 'Sign in to continue');
+      throw const _FakeHttpError(
+        401,
+        ErrorCodes.unauthorized,
+        'Sign in to continue',
+      );
     }
   }
 }
@@ -208,7 +266,7 @@ class FakeStore {
 
   final String userId = 'stu_fake_001';
   String userName = 'طالب تجريبي';
-  String email = 'demo@mothakira.sd';
+  String email = 'demo@bakir.sd';
   String classLevel = 'الصف الثالث متوسط';
   String? stream;
   String language = 'ar';
@@ -218,11 +276,13 @@ class FakeStore {
   int _tokenCount = 10;
 
   final Map<String, FakeExam> exams = buildFakeExams();
-  final Map<String, Map<String, Object?>> unlocks = <String, Map<String, Object?>>{};
+  final Map<String, Map<String, Object?>> unlocks =
+      <String, Map<String, Object?>>{};
   final List<Map<String, Object?>> ledger = <Map<String, Object?>>[];
   final Map<String, FakeAttemptState> attempts = <String, FakeAttemptState>{};
   final List<Map<String, Object?>> payments = <Map<String, Object?>>[];
-  final Map<String, Map<String, Object?>> receipts = <String, Map<String, Object?>>{};
+  final Map<String, Map<String, Object?>> receipts =
+      <String, Map<String, Object?>>{};
   final Map<String, List<int>> receiptFiles = <String, List<int>>{};
   final List<FakeMaterial> materials = <FakeMaterial>[];
   final List<FakeGenerationJob> jobs = <FakeGenerationJob>[];
@@ -263,7 +323,13 @@ class FakeStore {
     };
   }
 
-  void addLedger({required String type, required int amount, String? lotId, String? paymentId, String? reason}) {
+  void addLedger({
+    required String type,
+    required int amount,
+    String? lotId,
+    String? paymentId,
+    String? reason,
+  }) {
     ledger.add(<String, Object?>{
       'id': nextId('ledger'),
       'entry_type': type,

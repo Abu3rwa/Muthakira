@@ -28,7 +28,8 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
 
   ReceiptFile get _receipt => widget.request.receipt!;
 
-  Future<Uint8List> _load() => context.services.paymentRepository.receiptBytes(_receipt.id);
+  Future<Uint8List> _load() =>
+      context.services.paymentRepository.receiptBytes(_receipt.id);
 
   Future<void> _openFile(Uint8List bytes) async {
     setState(() => _opening = true);
@@ -37,12 +38,16 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
         <XFile>[
           XFile.fromData(
             bytes,
-            name: _receipt.isPdf ? 'receipt-${_receipt.id}.pdf' : 'receipt-${_receipt.id}.jpg',
+            name: _receipt.isPdf
+                ? 'receipt-${_receipt.id}.pdf'
+                : 'receipt-${_receipt.id}.jpg',
             mimeType: _receipt.contentType,
           ),
         ],
         fileNameOverrides: <String>[
-          _receipt.isPdf ? 'receipt-${_receipt.id}.pdf' : 'receipt-${_receipt.id}.jpg',
+          _receipt.isPdf
+              ? 'receipt-${_receipt.id}.pdf'
+              : 'receipt-${_receipt.id}.jpg',
         ],
       );
     } on Exception {
@@ -63,14 +68,26 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.xs, 0),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.xs,
+                0,
+              ),
               child: Row(
                 children: <Widget>[
-                  Expanded(child: Text(context.l10n.receiptPreview, style: theme.textTheme.titleMedium)),
+                  Expanded(
+                    child: Text(
+                      context.l10n.receiptPreview,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                   ),
                 ],
               ),
@@ -80,7 +97,9 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
               child: Row(
                 children: <Widget>[
                   Icon(
-                    _receipt.isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                    _receipt.isPdf
+                        ? Icons.picture_as_pdf_outlined
+                        : Icons.image_outlined,
                     size: 18,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -88,7 +107,9 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
                   Expanded(
                     child: Text(
                       '${context.fmt.dateTime(_receipt.uploadedAt)} · ${_sizeLabel(_receipt.sizeBytes)}',
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -98,76 +119,98 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
             Flexible(
               child: FutureBuilder<Uint8List>(
                 future: _bytes,
-                builder: (BuildContext context, AsyncSnapshot<Uint8List> snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const CircularProgressIndicator(),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(context.l10n.loading, style: theme.textTheme.bodySmall),
-                        ],
-                      ),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    final Object error = snapshot.error!;
-                    return Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            failureMessage(
-                              context.l10n,
-                              error is AppFailure ? error : const AppFailure.network(),
-                            ),
-                            textAlign: TextAlign.center,
+                builder:
+                    (BuildContext context, AsyncSnapshot<Uint8List> snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return Padding(
+                          padding: const EdgeInsets.all(AppSpacing.xl),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const CircularProgressIndicator(),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                context.l10n.loading,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          TextButton(
-                            onPressed: () => setState(() => _bytes = _load()),
-                            child: Text(context.l10n.retry),
+                        );
+                      }
+                      if (snapshot.hasError) {
+                        final Object error = snapshot.error!;
+                        return Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                failureMessage(
+                                  context.l10n,
+                                  error is AppFailure
+                                      ? error
+                                      : const AppFailure.network(),
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _bytes = _load();
+                                }),
+                                child: Text(context.l10n.retry),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    );
-                  }
-                  final Uint8List bytes = snapshot.data!;
-                  if (_receipt.isPdf) {
-                    return Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(Icons.picture_as_pdf_outlined, size: 64, color: theme.colorScheme.outline),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(context.l10n.receiptLabel, style: theme.textTheme.titleSmall),
-                          const SizedBox(height: AppSpacing.md),
-                          FilledButton.icon(
-                            onPressed: _opening ? null : () => _openFile(bytes),
-                            icon: _opening
-                                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Icon(Icons.open_in_new_rounded),
-                            label: Text(context.l10n.openReceiptFile),
+                        );
+                      }
+                      final Uint8List bytes = snapshot.data!;
+                      if (_receipt.isPdf) {
+                        return Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                Icons.picture_as_pdf_outlined,
+                                size: 64,
+                                color: theme.colorScheme.outline,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                context.l10n.receiptLabel,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              FilledButton.icon(
+                                onPressed: _opening
+                                    ? null
+                                    : () => _openFile(bytes),
+                                icon: _opening
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.open_in_new_rounded),
+                                label: Text(context.l10n.openReceiptFile),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    );
-                  }
-                  return InteractiveViewer(
-                    maxScale: 4,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadii.input),
-                        child: Image.memory(bytes, gaplessPlayback: true),
-                      ),
-                    ),
-                  );
-                },
+                        );
+                      }
+                      return InteractiveViewer(
+                        maxScale: 4,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadii.input),
+                            child: Image.memory(bytes, gaplessPlayback: true),
+                          ),
+                        ),
+                      );
+                    },
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -178,7 +221,9 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
   }
 
   String _sizeLabel(int bytes) {
-    if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
     if (bytes >= 1024) return '${(bytes / 1024).round()} KB';
     return '$bytes B';
   }

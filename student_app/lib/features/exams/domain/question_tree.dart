@@ -6,11 +6,13 @@ class PracticeEntry {
     required this.question,
     this.sections = const [],
     this.stimulus,
+    this.figureStimulus,
   });
 
   final Question question;
   final List<Question> sections;
   final Stimulus? stimulus;
+  final Stimulus? figureStimulus;
 }
 
 /// Flattens the paper tree into the ordered list of answerable leaves.
@@ -19,7 +21,8 @@ class QuestionTree {
 
   static List<PracticeEntry> flatten(ExamDetail exam) {
     final byId = {for (final question in exam.questions) question.id: question};
-    final sorted = [...exam.questions]..sort((left, right) => comparePaths(left.path, right.path));
+    final sorted = [...exam.questions]
+      ..sort((left, right) => comparePaths(left.path, right.path));
     final entries = <PracticeEntry>[];
 
     for (final question in sorted) {
@@ -36,16 +39,35 @@ class QuestionTree {
       }
       // A matching_item has no options of its own; the bank sits on the matching
       // container, so borrow it to render the choices the student picks from.
-      final answerable = question.type == 'matching_item' && question.options.isEmpty && matchingParent != null
+      final answerable =
+          question.type == 'matching_item' &&
+              question.options.isEmpty &&
+              matchingParent != null
           ? question.withOptions(matchingParent.options)
           : question;
-      final stimulusId = question.stimulusId ??
-          sections.reversed.map((section) => section.stimulusId).firstWhere((id) => id != null, orElse: () => null);
+      // Absent wire IDs can be empty strings rather than null.
+      final stimulusIds =
+          <String?>[
+                question.stimulusId,
+                ...sections.reversed.map((section) => section.stimulusId),
+              ]
+              .map((id) => id?.trim())
+              .whereType<String>()
+              .where((id) => id.isNotEmpty);
+      final stimulusId = stimulusIds.firstOrNull;
+      final figureStimulus = stimulusIds
+          .map((id) => exam.stimuli.where((item) => item.id == id).firstOrNull)
+          .whereType<Stimulus>()
+          .where((item) => item.kind == 'figure')
+          .firstOrNull;
       entries.add(
         PracticeEntry(
           question: answerable,
           sections: sections,
-          stimulus: stimulusId == null ? null : exam.stimuli.where((item) => item.id == stimulusId).firstOrNull,
+          figureStimulus: figureStimulus,
+          stimulus: stimulusId == null
+              ? null
+              : exam.stimuli.where((item) => item.id == stimulusId).firstOrNull,
         ),
       );
     }
@@ -54,7 +76,11 @@ class QuestionTree {
 
   /// Where a session opens: an explicit jump wins, otherwise the first
   /// unanswered question, otherwise the start.
-  static int resumeIndex(List<PracticeEntry> entries, Set<String> answeredIds, {int requested = 0}) {
+  static int resumeIndex(
+    List<PracticeEntry> entries,
+    Set<String> answeredIds, {
+    int requested = 0,
+  }) {
     if (entries.isEmpty) return 0;
     if (requested > 0) return requested.clamp(0, entries.length - 1);
     for (var index = 0; index < entries.length; index += 1) {

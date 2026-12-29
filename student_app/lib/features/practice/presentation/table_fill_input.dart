@@ -25,11 +25,16 @@ _Grid? _parseGrid(String text) {
   final List<List<String>> lines = <List<String>>[];
   for (final String raw in text.split('\n')) {
     if (!raw.contains('|')) continue;
-    final List<String> cells = raw.split('|').map((String c) => c.trim()).toList();
+    final List<String> cells = raw
+        .split('|')
+        .map((String c) => c.trim())
+        .toList();
     if (cells.isNotEmpty && cells.first.isEmpty) cells.removeAt(0);
     if (cells.isNotEmpty && cells.last.isEmpty) cells.removeLast();
     if (cells.isEmpty) continue;
-    final bool separator = cells.every((String c) => RegExp(r'^:?-{2,}:?$').hasMatch(c));
+    final bool separator = cells.every(
+      (String c) => RegExp(r'^:?-{2,}:?$').hasMatch(c),
+    );
     if (separator) continue;
     lines.add(cells);
   }
@@ -38,7 +43,10 @@ _Grid? _parseGrid(String text) {
   final int width = headers.length;
   final List<List<String>> rows = lines
       .skip(1)
-      .map((List<String> r) => List<String>.generate(width, (int i) => i < r.length ? r[i] : ''))
+      .map(
+        (List<String> r) =>
+            List<String>.generate(width, (int i) => i < r.length ? r[i] : ''),
+      )
       .toList();
   return _Grid(headers, rows);
 }
@@ -63,14 +71,17 @@ class TableFillInput extends StatefulWidget {
 
 class _TableFillInputState extends State<TableFillInput> {
   late final _Grid? _grid = _parseGrid(widget.question.text);
-  final Map<String, TextEditingController> _cells = <String, TextEditingController>{};
+  final Map<String, TextEditingController> _cells =
+      <String, TextEditingController>{};
 
   @override
   void initState() {
     super.initState();
     final _Grid? grid = _grid;
     if (grid == null) return;
-    final Map<Object?, Object?> saved = widget.initial is Map ? widget.initial as Map : const <Object?, Object?>{};
+    final Map<Object?, Object?> saved = widget.initial is Map
+        ? widget.initial as Map
+        : const <Object?, Object?>{};
     for (var r = 1; r <= grid.rows.length; r += 1) {
       for (var c = 1; c <= grid.columns; c += 1) {
         final String key = '$r.$c';
@@ -109,7 +120,9 @@ class _TableFillInputState extends State<TableFillInput> {
         ),
         child: Text(
           context.l10n.structureUnavailable,
-          style: context.text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          style: context.text.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         ),
       );
     }
@@ -142,8 +155,12 @@ class _TableFillInputState extends State<TableFillInput> {
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: context.l10n.cellLabel('${r + 1}', '$c'),
-                        hintStyle: context.text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.input)),
+                        hintStyle: context.text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.input),
+                        ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.xs,
                           vertical: AppSpacing.xs,

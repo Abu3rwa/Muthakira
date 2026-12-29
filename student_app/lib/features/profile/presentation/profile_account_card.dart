@@ -25,7 +25,9 @@ class ProfileAccountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final String trimmed = name.trim();
-    final String initial = trimmed.isEmpty ? '?' : String.fromCharCode(trimmed.runes.first);
+    final String initial = trimmed.isEmpty
+        ? '?'
+        : String.fromCharCode(trimmed.runes.first);
     return Card(
       color: scheme.primaryContainer,
       child: Padding(
@@ -36,7 +38,10 @@ class ProfileAccountCard extends StatelessWidget {
               radius: 28,
               backgroundColor: scheme.primary,
               foregroundColor: scheme.onPrimary,
-              child: Text(initial, style: Theme.of(context).textTheme.titleLarge),
+              child: Text(
+                initial,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -45,17 +50,23 @@ class ProfileAccountCard extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     name,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: scheme.onPrimaryContainer),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
                   ),
                   if ((email ?? '').isNotEmpty)
                     Text(
                       email!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
                     ),
                   if ((phone ?? '').isNotEmpty)
                     Text(
                       phone!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
                     ),
                   if (classLabel != null || streamLabel != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
@@ -87,14 +98,19 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.xxs,
+      ),
       decoration: BoxDecoration(
         color: scheme.onPrimaryContainer.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onPrimaryContainer),
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(color: scheme.onPrimaryContainer),
       ),
     );
   }

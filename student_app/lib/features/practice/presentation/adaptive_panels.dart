@@ -9,7 +9,11 @@ import '../../../app/app_routes.dart';
 import '../../../core/theme/tokens.dart';
 
 class AdaptiveHeader extends StatelessWidget {
-  const AdaptiveHeader({super.key, required this.asked, required this.remaining});
+  const AdaptiveHeader({
+    super.key,
+    required this.asked,
+    required this.remaining,
+  });
 
   final int asked;
   final int remaining;
@@ -26,7 +30,9 @@ class AdaptiveHeader extends StatelessWidget {
         ),
         Text(
           context.l10n.adaptiveRemaining(remaining),
-          style: context.text.labelSmall?.copyWith(color: context.scheme.onSurfaceVariant),
+          style: context.text.labelSmall?.copyWith(
+            color: context.scheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -35,7 +41,11 @@ class AdaptiveHeader extends StatelessWidget {
 
 /// The server returned no next question: say why and what genuinely works.
 class AdaptiveTerminal extends StatelessWidget {
-  const AdaptiveTerminal({super.key, required this.exhausted, required this.onFinish});
+  const AdaptiveTerminal({
+    super.key,
+    required this.exhausted,
+    required this.onFinish,
+  });
 
   final bool exhausted;
   final VoidCallback onFinish;
@@ -63,7 +73,9 @@ class AdaptiveTerminal extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          exhausted ? context.l10n.adaptiveExhausted : context.l10n.adaptiveNoAccess,
+          exhausted
+              ? context.l10n.adaptiveExhausted
+              : context.l10n.adaptiveNoAccess,
           style: context.text.bodyMedium?.copyWith(
             color: context.scheme.onSurfaceVariant,
             height: 1.6,
