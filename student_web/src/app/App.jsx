@@ -37,6 +37,9 @@ const wallet = () => import('../features/wallet/WalletScreens.jsx');
 const exams = () => import('../features/exams/ExamScreens.jsx');
 const practice = () => import('../features/practice/screens.js');
 const subjects = () => import('../features/subjects/SubjectScreen.jsx');
+const cards = () => import('../features/cards/CardsScreen.jsx');
+const study = () => import('../features/cards/StudyScreen.jsx');
+const deck = () => import('../features/cards/LessonCardsScreen.jsx');
 const lessons = () => import('../features/subjects/LessonScreen.jsx');
 const exercises = () => import('../features/exercises/screens.js');
 const materials = () => import('../features/materials/MaterialScreens.jsx');
@@ -83,7 +86,11 @@ export const routes = [{
         children: [
           { path: '/home', element: <HomeScreen /> },
           { path: '/subjects', element: <SubjectsScreen /> },
+          { path: '/subjects/study', lazy: screen(study, 'StudyAllScreen') },
           { path: '/subjects/:id', lazy: screen(subjects, 'SubjectScreen') },
+          { path: '/subjects/:id/study', lazy: screen(study, 'StudyScreen') },
+          { path: '/subjects/:id/cards', lazy: screen(cards, 'CardsScreen') },
+          { path: '/subjects/:id/lessons/:lessonId/cards', lazy: screen(deck, 'LessonCardsScreen') },
           { path: '/subjects/:id/lessons/:lessonId', lazy: screen(lessons, 'LessonScreen') },
           { path: '/subjects/:id/lessons/:lessonId/exercises', lazy: screen(exercises, 'ExerciseSessionScreen') },
           { path: '/subjects/:id/lessons/:lessonId/exercises/result/:attemptId', lazy: screen(exercises, 'ExerciseResultScreen') },

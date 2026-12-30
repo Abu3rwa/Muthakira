@@ -10,7 +10,7 @@ import { Blocks } from './content/Blocks.jsx';
 import { Rich } from './content/Rich.jsx';
 import { blocksOf, searchLesson } from './content/text.js';
 import { useBook } from './library.js';
-import { isDone, savePlace, setLessonDone, setMark, useStudy } from './study.js';
+import { bookStats, isDone, savePlace, setLessonDone, setMark, useStudy } from './study.js';
 import { PART_ROLES, nameFrom } from './taxonomy.js';
 
 export function LessonScreen() {
@@ -41,6 +41,7 @@ function Lesson({ book, unit, lesson }) {
   const [resumed, setResumed] = useState(false);
   const done = isDone(study, lesson.id);
   const parts = lesson.parts;
+  const cards = book.cards.filter((card) => card.lesson_id === lesson.id).map((card) => card.id);
   const structured = parts.some((part) => blocksOf(part.blocks).length > 0);
   const titleOf = useCallback((part) => part.heading?.trim() || nameFrom(PART_ROLES, part.role, locale), [locale]);
   const pages = useCallback((from, to) => (!Number.isFinite(from) ? '' : !Number.isFinite(to) || to === from ? t('subjectLessonPage', { page: fmt.integer(from) }) : t('subjectLessonRange', { start: fmt.integer(from), end: fmt.integer(to) })), [t, fmt]);
@@ -114,6 +115,7 @@ function Lesson({ book, unit, lesson }) {
       <div className="stack stretch gap-sm lesson-end">
         <Button variant="outlined" icon={done ? 'check_circle_rounded' : 'check_circle_outline_rounded'} aria-pressed={done} disabled={!study.ready} onClick={finish}>{t(done ? 'readerIncomplete' : 'readerComplete')}</Button>
         {lesson.exercises > 0 && <PracticeTile count={lesson.exercises} to={`/subjects/${book.id}/lessons/${lesson.id}/exercises`} />}
+        {cards.length > 0 && <CardsTile count={cards.length} due={bookStats(study, { cards }).due} to={`/subjects/${book.id}/lessons/${lesson.id}/cards`} />}
         <nav className="lesson-nav" aria-label={t('lessonContents')}>
           <Button variant="outlined" iconSize={18} icon="arrow_back_rounded" {...way(-1)}>{t('readerPrevious')}</Button>
           <Button variant="outlined" iconSize={18} icon="arrow_forward_rounded" className="icon-last" {...way(1)}>{t('readerNext')}</Button>
@@ -151,6 +153,18 @@ function PracticeTile({ count, to }) {
     </>
   );
   return online ? <Link className="card study-tile" to={to}>{inside}</Link> : <div className="card study-tile off" aria-disabled="true">{inside}</div>;
+}
+
+/** The lesson's cards are already in this browser, so they need no connection. */
+function CardsTile({ count, due, to }) {
+  const { t } = useApp();
+  return (
+    <Link className="card study-tile cards" to={to}>
+      <Icon name="style_outlined" />
+      <span className="grow"><span className="t-title-small">{t('lessonCardsPractice', { count })}</span><span className="t-body-small">{due > 0 ? t('lessonCardsDue', { count: due }) : t('lessonCardsAllNote')}</span></span>
+      <Chevron />
+    </Link>
+  );
 }
 
 function Resume({ place, lesson, structured, titleOf, onResume, onClose }) {

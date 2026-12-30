@@ -66,6 +66,22 @@ const market = lesson('en-market', 'At the market', [
 ]);
 
 export const sampleLessons = { 'lib-ar': poem, 'lib-math': scale, 'lib-his': nile, 'lib-bio': seed, 'lib-en': market };
+const textBlock = (id, text) => ({ id, type: 'text', role: 'prompt', data: { text } });
+const card = (id, lesson_id, front, back, rest = {}) => ({ id, lesson_id, front, back, hint: null, tags: [], front_blocks: [], hint_blocks: [], back_blocks: [], source_refs: [], study_format: 'recall', knowledge_kinds: [], assessment_action: null, content_version: 1, content_revision: 1, ...rest });
+const from = (lesson_id, part_id, page_start, quote) => ({ origin: 'admin_library', lesson_id, part_id, page_start, page_end: page_start, quote, lesson_revision: 1 });
+export const sampleCards = {
+  'lib-ar': [
+    card('ac1', 'ar-poem', 'ما معنى «العزائم»؟', 'جمع عزيمة، وهي الإرادة القوية.', { hint: 'فكّر في كلمة «عزم».', tags: ['مفردات'], knowledge_kinds: ['vocabulary'], source_refs: [from('ar-poem', 'words', 15, 'العزائم: جمع عزيمة.')] }),
+    card('ac2', 'ar-poem', 'أكمل: على قدر أهل العزم …', 'تأتي العزائم.', { source_refs: [from('ar-poem', 'poem', 14, 'على قدر أهل العزم تأتي العزائم')] }),
+    card('ac3', 'ar-poem', 'من ممدوح القصيدة؟', 'سيف الدولة الحمداني.', { hint: 'أمير حلب.' }),
+    card('ac4', 'ar-poem', 'ما الصورة البلاغية في البيت الثاني؟', 'المقابلة', { back_blocks: [textBlock('b1', 'المقابلة بين الصغير والعظيم:'), { id: 'b2', type: 'list', role: 'explanation', data: { ordered: false, items: ['تعظم الصغار في عين الصغير', 'وتصغر العظائم في عين العظيم'] } }] }),
+  ],
+  'lib-math': [
+    card('mc1', 'math-scale', 'ما قانون مقياس الرسم؟', 'المقياس = الطول على الخريطة ÷ الطول الحقيقي', { back_blocks: [{ id: 'b1', type: 'math', role: 'answer', data: { tex: 'M = \\frac{I}{A}', plain_text: 'المقياس = الطول على الخريطة ÷ الطول الحقيقي' } }] }),
+    card('mc2', 'math-scale', 'كم سنتيمترًا في الكيلومتر؟', '100000 سم'),
+  ],
+};
+
 /** What a student answers after a lesson; `key`, `explanation` and `model_answer` stay on the server until an answer is marked. */
 const exercise = (id, type, text, marks, rest = {}) => ({ id, type, text, marks, options: [], stimulus_text: null, part_id: null, content_revision: 1, marking_method: ['short_answer', 'essay'].includes(type) ? 'ai_rubric' : 'auto_exact', ...rest });
 export const sampleExercises = {

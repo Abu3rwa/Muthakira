@@ -62,7 +62,9 @@
     "skipForward": "السؤال الذي يليه",
     "subjectsPrivateWeb": "هذه الكتب تنشرها مدرستك. ما تقرؤه وبطاقاتك محفوظ في هذا المتصفح وحده، فلا يظهر في تطبيق الهاتف ولا على جهاز آخر.",
     "downloadsHintWeb": "تُحفظ الصور والأصوات والمستندات في هذا المتصفح لهذا الحساب وحده.",
-    "readerMissingWeb": "لم تنشر مدرستك نص هذا الدرس بعد."
+    "readerMissingWeb": "لم تنشر مدرستك نص هذا الدرس بعد.",
+    "cardsEmptyWeb": "لم تنشر مدرستك بطاقات لهذه المادة بعد.",
+    "lessonCardsEmptyWeb": "لم تنشر مدرستك بطاقات لهذا الدرس بعد."
   },
   "en": {
     "activities": "Activities",
@@ -127,6 +129,8 @@
     "skipForward": "Skip to the next question",
     "subjectsPrivateWeb": "These books are published by your school. Your progress and cards are saved in this browser only, so they do not show in the phone app or on another device.",
     "downloadsHintWeb": "Figures, audio and documents are stored in this browser for this account only.",
-    "readerMissingWeb": "Your school has not published the text of this lesson yet."
+    "readerMissingWeb": "Your school has not published the text of this lesson yet.",
+    "cardsEmptyWeb": "Your school has not published cards for this subject yet.",
+    "lessonCardsEmptyWeb": "Your school has not published cards for this lesson yet."
   }
 }

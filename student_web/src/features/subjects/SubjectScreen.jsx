@@ -6,7 +6,7 @@ import { BookCover, GoldProgress, LibraryEmpty, LibraryPage, SectionRule, TopAct
 import { classLabel, streamLabel } from '../profile/labels.js';
 import { DownloadsSheet } from './DownloadsSheet.jsx';
 import { lessonsOf, useBook } from './library.js';
-import { isDone, useStudy } from './study.js';
+import { bookStats, isDone, useStudy } from './study.js';
 
 /** What to show while a book is opened, or when it can't be. */
 export function BookGate({ state, children }) {
@@ -35,9 +35,8 @@ function Subject({ book }) {
   const { t, fmt } = useApp();
   const study = useStudy();
   const lessons = lessonsOf(book);
-  const done = lessons.filter((lesson) => isDone(study, lesson.id)).length;
+  const { done, progress, due } = bookStats(study, { lessons: lessons.map((lesson) => lesson.id), cards: book.cards.map((card) => card.id) });
   const current = lessons.find((lesson) => !isDone(study, lesson.id)) ?? null;
-  const progress = lessons.length ? done / lessons.length : 0;
   const percent = fmt.integer(Math.round(progress * 100));
   const about = [classLabel(t, book.classLevel), streamLabel(t, book.stream)].filter(Boolean).join(' · ');
   return (
@@ -52,7 +51,9 @@ function Subject({ book }) {
         </div>
       </header>
       {current && <Link className="continue-btn" to={`/subjects/${book.id}/lessons/${current.id}`}><span className="gold"><Icon name="play_arrow_rounded" size={20} /></span><span className="one-line">{t('continueLesson', { title: current.title })}</span></Link>}
+      {!current && book.cards.length > 0 && <Link className="continue-btn" to={`/subjects/${book.id}/study`}><span className="gold"><Icon name="play_arrow_rounded" size={20} /></span><span className="one-line">{t('startStudy')}</span></Link>}
       <nav className="lib-chips" aria-label={book.name}>
+        <Link className="lib-chip" to={`/subjects/${book.id}/cards`}><span><Icon name="style_outlined" size={15} />{t('cardsShort')}{due > 0 && ` · ${fmt.integer(due)}`}</span></Link>
         <Link className="lib-chip" to={`/activities?subject=${encodeURIComponent(book.id)}`}><span><Icon name="widgets_outlined" size={15} />{t('activitiesShort')}</span></Link>
       </nav>
       <div style={{ paddingBlock: '14px 6px' }}><SectionRule title={t('contents')} /></div>

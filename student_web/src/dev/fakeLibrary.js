@@ -1,5 +1,5 @@
 import { figures } from './fakePaper.js';
-import { plainLesson, sampleFiles, sampleLessons } from './fakeLessons.js';
+import { plainLesson, sampleCards, sampleFiles, sampleLessons } from './fakeLessons.js';
 
 /** The published library, in the shape of GET /library: subjects, units and lessons. */
 const units = (count, lessons) => Array.from({ length: count }, (_, unit) => ({
@@ -11,7 +11,7 @@ const subject = (id, name, subject_family, lessons, extra = {}) => {
   // The first lesson is a full one, the second plain words, the others are still without text.
   built[0].lessons[0] = sampleLessons[id];
   Object.assign(built[0].lessons[1], plainLesson);
-  return { id, name, subject_family, class_level: '3', academic_year: '2026-2027', stream: null, language: 'ar', cards: [], figures: [figures[0]], units: built, ...extra };
+  return { id, name, subject_family, class_level: '3', academic_year: '2026-2027', stream: null, language: 'ar', cards: sampleCards[id] ?? [], figures: [figures[0]], units: built, ...extra };
 };
 
 export const fakeLibrary = () => structuredClone([

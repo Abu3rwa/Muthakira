@@ -27,7 +27,7 @@ export const IconButton = ({ icon, label, size = 22, tonal, ...rest }) => (
 );
 
 export function TextField({
-  label, value, onChange, error, hint, helper, type = 'text', multiline = false, rows = 4, dir, westernDigits = false, suffix, maxLength, disabled, onEnter, ...rest
+  label, value, onChange, error, hint, helper, type = 'text', multiline = false, rows = 4, dir, westernDigits = false, icon, suffix, maxLength, disabled, onEnter, ...rest
 }) {
   const id = useId();
   const note = error ?? helper;
@@ -35,7 +35,8 @@ export function TextField({
   const change = (event) => onChange(westernDigits ? toWesternDigits(event.target.value) : event.target.value);
   return (
     <div className={`field ${error ? 'invalid' : ''} ${disabled ? 'off' : ''}`}>
-      <div className={`field-box ${multiline ? 'tall' : ''}`}>
+      <div className={`field-box ${multiline ? 'tall' : ''} ${icon ? 'with-icon' : ''}`}>
+        {icon && <Icon name={icon} className="field-icon" />}
         <Tag
           id={id} className="field-input" value={value} onChange={change} placeholder={hint || ' '} dir={dir} maxLength={maxLength}
           disabled={disabled} aria-invalid={Boolean(error)} aria-describedby={note ? `${id}-note` : undefined}

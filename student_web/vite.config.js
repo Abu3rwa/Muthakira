@@ -12,7 +12,7 @@ const offlineShell = () => {
     configResolved(config) { base = config.base; },
     generateBundle(_, bundle) {
       const fonts = ['Regular', 'Medium', 'SemiBold', 'Bold'].map((weight) => `fonts/IBMPlexSansArabic-${weight}.woff2`);
-      const files = ['', ...Object.keys(bundle).filter((name) => /\.(js|css)$/.test(name)), ...fonts, 'fonts/Amiri-Regular.woff2', 'fonts/Amiri-Bold.woff2', 'icons/bakir-192.png'].map((file) => `${base}${file}`);
+      const files = ['', ...Object.keys(bundle).filter((name) => /\.(js|css|webp)$/.test(name)), ...fonts, 'fonts/Amiri-Regular.woff2', 'fonts/Amiri-Bold.woff2', 'icons/bakir-192.png'].map((file) => `${base}${file}`);
       const source = readFileSync(new URL('./src/offline/sw.js', import.meta.url), 'utf8');
       const version = createHash('sha256').update(JSON.stringify(files) + source).digest('hex').slice(0, 12);
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: source.replace('__VERSION__', version).replace('__BASE__', base).replace("['__FILES__']", JSON.stringify(files)) });

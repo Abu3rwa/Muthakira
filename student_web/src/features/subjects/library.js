@@ -106,6 +106,21 @@ export function useBook(id) {
   return { status: failure ? 'failed' : 'missing', book: null, failure, refresh };
 }
 
+/** Several whole books by id, for cards that come from more than one. Null until all are read. */
+export function useBooks(ids) {
+  const { userId, checkedAt } = useLibrary();
+  const wanted = ids.join('|');
+  const [found, setFound] = useState(null);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let here = true;
+    Promise.all((wanted ? wanted.split('|') : []).map((id) => db.get('books', room(userId) + id).catch(() => null)))
+      .then((books) => { if (here) setFound({ wanted, books: books.filter(Boolean) }); });
+    return () => { here = false; };
+  }, [userId, wanted, checkedAt]);
+  return found?.wanted === wanted ? found.books : null;
+}
+
 const forgetBooks = (userId) => db.clear('books', `${userId}|`).catch(() => {});
 
 // Signing out empties the shelf too. What the student did with the books stays.
